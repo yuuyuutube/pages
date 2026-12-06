@@ -3,7 +3,7 @@ import { iconButton } from '../../ui/buttons.js';
 import { el } from '../../ui/dom.js';
 import { field, segments } from '../../ui/fields.js';
 import { speech } from '../../ui/npc.js';
-import { firstYear, lastYear } from './bazi-calendar.js';
+import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { calculateBazi, flowYear } from './engine.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { openExports, positions } from './exports.js';

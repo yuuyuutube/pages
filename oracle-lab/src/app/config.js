@@ -24,7 +24,7 @@ export const routes = [
   { id: 'profiles', name: '人物資料', icon: 'profile', load: () => import('../modules/profiles/profiles.js') },
   { id: 'gallery', name: '元件展示', icon: 'gallery', load: () => import('../modules/gallery/gallery.js') },
   { id: 'bazi', name: '八字探索', icon: 'pillars', load: () => import('../modules/bazi/bazi.js') },
-  { id: 'ziwei', name: '紫微斗數', icon: 'stars' },
+  { id: 'ziwei', name: '紫微斗數', icon: 'stars', load: () => import('../modules/ziwei/ziwei.js') },
   { id: 'directions', name: '八宅命卦', icon: 'compass' },
   { id: 'timeline', name: '人生時光機', icon: 'timeline' },
   { id: 'lab', name: '命理實驗室', icon: 'flask' },

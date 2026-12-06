@@ -244,7 +244,8 @@ svg { display: block; }
   padding: 4px 8px;
   text-align: start;
 }
-.quick-option span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quick-person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quick-person .profile-tag-badges { margin-top: 3px; }
 .quick-option small { font-size: 11px; }
 .quick-option[aria-pressed="true"], .quick-option:hover { background: var(--card); }
 .quick-option[aria-pressed="true"] { box-shadow: inset 2px 0 var(--blue); }

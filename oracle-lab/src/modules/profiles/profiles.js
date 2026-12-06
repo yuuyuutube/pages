@@ -1,6 +1,6 @@
 import { config } from '../../app/config.js';
 import { copy } from '../../app/copy.js';
-import { profileTags } from '../../core/profile-tags.js';
+import { profileTagBadges } from '../../ui/profile-tags.js';
 import { displayDate, makeBackup, parseBackup } from '../../core/profiles-model.js';
 import { download } from '../../core/result-export.js';
 import { birthCardArt } from '../../ui/art.js';
@@ -111,8 +111,7 @@ export function mount({ store, signal }) {
       el('span', { class: 'person-icon' }, icon('profile')),
       el('span', { class: 'person-identity' },
         el('strong', {}, nickname), el('span', { class: 'data-text' }, displayDate(birth.date)),
-        profile.tags.length ? el('span', { class: 'profile-tag-badges' }, ...profileTags.filter(({ value }) => profile.tags.includes(value))
-          .map(({ value, label }) => el('span', { title: label, 'aria-label': label, role: 'img' }, icon(value)))) : null),
+        profileTagBadges(profile.tags)),
       isActive ? el('span', { class: 'person-current' }, icon('check'), el('span', { class: 'sr-only' }, '使用中')) : null);
     control.addEventListener('click', () => { void perform(() => store.select(id), `現在使用 ${nickname}。`, control); });
     const edit = iconButton('pencil', `編輯 ${nickname}`, () => editProfile(store, signal, profile, () => {

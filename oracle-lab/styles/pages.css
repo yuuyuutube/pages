@@ -487,3 +487,132 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .bazi-matches :is(.bazi-field-copy, .bazi-reading) p { display: block; border: 0; padding-bottom: 0; }
 .bazi-reading p + p { margin-top: 5px; }
 .bazi-reading a { font-size: 12px; }
+
+.zi-page { width: min(100%, 1160px); }
+.zi-box { padding: clamp(11px, 2vw, 19px); margin-bottom: 12px; min-width: 0; }
+.zi-box > h2 { margin-bottom: 9px; }
+.zi-setup { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.zi-setup > .field { flex: 1 1 210px; }
+.zi-setup .block, .zi-setup .form-error { width: 100%; }
+.zi-setup .inline-tools { flex-wrap: wrap; }
+.zi-summary dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px 6px; margin: 0 0 8px; }
+.zi-summary dt { grid-row: 1; font-size: 12px; color: var(--mute); }
+.zi-summary dd { grid-row: 2; font-weight: 700; margin: 0; font-size: clamp(14px, 2.2vw, 21px); }
+.zi-small { color: var(--mute); font-size: 12px; }
+.zi-candidate { color: #70355b; font-size: 13px; }
+.zi-warnings ul { padding-inline-start: 18px; list-style: disc; font-size: 14px; }
+.zi-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.zi-year-form { display: flex; align-items: end; gap: 6px; }
+.zi-year-form input { width: min(110px, 40vw); }
+.zi-layer-field { display: grid; gap: 5px; }
+.zi-layer-buttons { display: flex; flex-wrap: wrap; }
+.zi-layer-buttons .button + .button { margin-inline-start: -1px; }
+.zi-layer-buttons .button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.zi-motion { display: flex; align-items: center; gap: 5px; margin-inline-start: auto; }
+.zi-motion-status { color: var(--mute); font-size: 12px; }
+.zi-scope { min-height: 30px; font-size: 13px; padding-inline: 2px; }
+.zi-explorer { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(250px, 1fr); gap: 12px; align-items: start; margin-bottom: 12px; }
+.zi-chart {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(114px, auto));
+  gap: 4px;
+  padding: 5px;
+  background: #d8cfc6;
+  border: 1px solid #bcaea3;
+}
+.zi-palace {
+  grid-area: var(--row) / var(--column);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  padding: 6px 7px;
+  border: 1px solid #ded5ca;
+  background: var(--paper);
+  text-align: start;
+  line-height: 1.4;
+}
+.zi-palace[aria-pressed="true"] { background: #dceaf0; border-color: #246a88; box-shadow: inset 0 -2px #246a88; }
+.zi-palace[data-related]:not([aria-pressed="true"]) { background: #f0eadc; border-color: #b2a484; }
+.zi-palace[data-opposite]:not([aria-pressed="true"]) { background: #f0e3ea; border-color: #bc91aa; }
+.zi-palace-head { display: flex; justify-content: space-between; gap: 2px; align-items: baseline; }
+.zi-palace-head strong { font-size: clamp(12px, 1.55vw, 17px); white-space: nowrap; }
+.zi-ganzhi { font-size: 11px; color: var(--mute); white-space: nowrap; }
+.zi-chart-badges { display: flex; min-height: 17px; margin-block: 2px; gap: 4px; }
+.zi-chart-badges span { color: #e9f4f7; background: #225979; font-size: 10px; padding: 1px 3px; }
+.zi-chart-badges .zi-body { color: #40283f; background: #e9cfdd; }
+.zi-core-stars { display: flex; flex-wrap: wrap; gap: 2px 5px; font-size: clamp(11px, 1.35vw, 15px); font-weight: 650; }
+.zi-core-stars > span { white-space: nowrap; }
+.zi-purple-star { color: #6a3059; }
+.zi-fu-star { color: #185978; }
+.zi-no-star, .zi-chart-minor { color: var(--mute); font-size: 11px; }
+.zi-chart-minor { margin-top: 4px; }
+.zi-chart-chem { display: flex; flex-wrap: wrap; gap: 2px; margin-top: auto; padding-top: 3px; }
+.zi-transform { background: #e0e9e2; color: #274b3a; padding: 1px 3px; border-radius: 2px; font-size: 11px; }
+.zi-transform:is([data-transform="權"], [data-transform="化權"]) { color: #144666; background: #d9e8f1; }
+.zi-transform:is([data-transform="科"], [data-transform="化科"]) { color: #503d07; background: #f2e4b7; }
+.zi-transform:is([data-transform="忌"], [data-transform="化忌"]) { color: #682345; background: #efdae5; }
+.zi-center { grid-area: 2 / 2 / 4 / 4; display: grid; place-content: center; justify-items: center; padding: 7px; background: #e7dccf; text-align: center; }
+.zi-center svg { width: min(100%, 184px); max-height: 122px; }
+.zi-center-title { font-weight: 750; font-size: clamp(15px, 2.15vw, 22px); }
+.zi-center-label { color: var(--mute); font-size: 11px; }
+.zi-trine-line, .zi-opposite-line { fill: none; stroke: #366680; stroke-width: 1.4; }
+.zi-opposite-line { stroke: #854967; stroke-dasharray: 3 2; }
+.zi-node { fill: #baaa9e; }
+.zi-node-active { fill: #225979; }
+.zi-node-related { fill: #8c784e; }
+.zi-node-opposite { fill: #854967; }
+.zi-inspector { min-width: 0; }
+.zi-inspector .zi-box:last-child { margin-bottom: 0; }
+.zi-sihua-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.zi-sihua-key { display: flex; gap: 4px; align-items: center; justify-content: start; flex-wrap: wrap; border: 1px solid var(--line); text-align: start; background: var(--card); min-height: 44px; padding: 3px 5px; font-size: 12px; }
+.zi-sihua-key:hover:not(:disabled) { border-color: var(--blue); }
+.zi-sihua-key small { color: var(--mute); white-space: nowrap; }
+.zi-palace-reading h3 { font-size: 16px; margin: 0 0 5px; }
+.zi-palace-reading p { margin-bottom: 5px; overflow-wrap: anywhere; }
+.zi-empty-palace { margin-bottom: 5px; }
+.zi-star summary { display: flex; gap: 4px; align-items: center; justify-content: space-between; }
+.zi-star summary::after { content: '+'; color: var(--blue); font-size: 13px; }
+.zi-star[open] summary::after { content: '−'; }
+.zi-star-name { flex: 1; }
+.zi-star-name small { margin-inline-start: 5px; color: var(--mute); }
+.zi-current-links { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 6px; }
+.zi-current-links .button { font-size: 11px; padding: 2px 6px; }
+.zi-schedule { display: flex; gap: 6px; overflow-x: auto; padding: 3px; margin-bottom: 7px; }
+.zi-schedule li { flex: 0 0 97px; }
+.zi-schedule button { display: grid; justify-items: center; width: 100%; min-height: 60px; border: 1px solid var(--line); background: var(--card); font-size: 13px; }
+.zi-schedule button[aria-pressed="true"] { border-color: #246a88; background: #dceaf0; }
+.zi-schedule button:disabled { color: var(--mute); background: transparent; }
+.zi-schedule small { font-size: 11px; color: var(--mute); }
+.zi-book-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 7px 7px; gap: 4px 8px; }
+.zi-book > a { display: inline-block; margin-top: 9px; font-size: 13px; }
+.zi-export { display: grid; gap: 4px; }
+.zi-export .inline-tools { flex-wrap: wrap; margin-top: 8px; }
+.zi-map-output[data-reveal="0"] .zi-palace { animation: zi-palace-in .22s calc(var(--reveal) * 16ms) both var(--ease-out); }
+.zi-map-output[data-reveal="0"] :is(.zi-chart-badges, .zi-center, .zi-purple-star),
+.zi-map-output:is([data-reveal="0"], [data-reveal="1"]) .zi-purple-star,
+.zi-map-output:is([data-reveal="0"], [data-reveal="1"], [data-reveal="2"]) .zi-fu-star,
+.zi-map-output:is([data-reveal="0"], [data-reveal="1"], [data-reveal="2"], [data-reveal="3"]) .zi-chart-minor,
+.zi-map-output:not([data-reveal="5"])[data-reveal] :is(.zi-chart-chem, .zi-inspector) { visibility: hidden; }
+.zi-map-output[data-reveal="5"] :is(.zi-chart-chem, .zi-inspector) { animation: zi-palace-in .36s both var(--ease-out); }
+@keyframes zi-palace-in { from { opacity: 0; transform: translateY(4px); } }
+@media (max-width: 800px) {
+  .zi-explorer { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 500px) {
+  .zi-chart { grid-template-rows: repeat(4, minmax(86px, auto)); gap: 2px; padding: 3px; }
+  .zi-palace { padding: 3px; }
+  .zi-ganzhi { font-size: 10px; }
+  .zi-chart-minor { display: none; }
+  .zi-motion { margin-inline-start: 0; }
+  .zi-sihua-list { gap: 5px; }
+  .zi-book-terms { grid-template-columns: minmax(0, 1fr); }
+}
+
+.zi-birth-details { margin-bottom: 12px; }
+.zi-birth-details > summary { min-height: var(--tap); padding: 9px 13px; font-size: 14px; }
+.zi-birth-details[open] > summary { border-bottom: 1px solid var(--line); }
+.zi-birth-details .zi-box { margin-bottom: 0; }
+.zi-toolbar { scroll-margin-block-start: 8px; }
+.zi-toolbar .form-error { flex-basis: 100%; }

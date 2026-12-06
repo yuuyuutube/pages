@@ -1,4 +1,4 @@
-import { beijingSolar, civilSolar, convertDate, resolveCivilDate } from './bazi-calendar.js';
+import { beijingSolar, civilSolar, convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 import { describePillar, elements, relationships, sexagenaryName, symbolicStars } from './knowledge.js';
 
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */

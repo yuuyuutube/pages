@@ -1,6 +1,6 @@
-import upstream from '../../../vendor/lunar/lunar.js';
+import upstream from '../../vendor/lunar/lunar.js';
 
-/** @typedef {import('../../core/contracts.js').BirthDate} BirthDate */
+/** @typedef {import('./contracts.js').BirthDate} BirthDate */
 export const library = /** @type {import('./lunar-api.js').LunarLibrary} */ (/** @type {unknown} */ (upstream));
 
 export const firstYear = 1901;

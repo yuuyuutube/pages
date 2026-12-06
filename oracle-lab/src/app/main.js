@@ -3,10 +3,11 @@ import { copy } from './copy.js';
 import { ProfileStore } from '../core/profiles-store.js';
 import { iconButton, iconLink } from '../ui/buttons.js';
 import { openDialog } from '../ui/dialog.js';
-import { el } from '../ui/dom.js';
+import { el, idFor } from '../ui/dom.js';
 import { announce } from '../ui/feedback.js';
 import { icon } from '../ui/icons.js';
 import { speech } from '../ui/npc.js';
+import { profileTagBadges } from '../ui/profile-tags.js';
 import { soundEnabled, toggleSound } from '../ui/sound.js';
 
 
@@ -61,10 +62,17 @@ store.addEventListener('change', updateUser);
 /** @type {AbortController} */
 let page;
 
-/** @param {string} name @param {string | null} id @param {boolean} marked @param {boolean} pinned */
-function profileOption(name, id, marked, pinned) {
-  const option = el('button', { type: 'button', class: 'quick-option', 'aria-pressed': String(marked) },
-    icon(id ? 'profile' : 'globe'), el('span', {}, name), pinned ? el('small', {}, '預設') : null,
+/** @param {string} name @param {string | null} id @param {boolean} marked @param {boolean} pinned @param {string[]} [tags] */
+function profileOption(name, id, marked, pinned, tags = []) {
+  const nickname = el('span', { id: idFor('quick-name') }, name);
+  const defaultLabel = pinned ? el('small', { id: idFor('quick-default') }, '預設') : null;
+  const badges = profileTagBadges(tags);
+  if (badges) badges.id = idFor('quick-tags');
+  const option = el('button', {
+    type: 'button', class: 'quick-option', 'aria-pressed': String(marked),
+    'aria-labelledby': defaultLabel ? `${nickname.id} ${defaultLabel.id}` : nickname.id,
+    'aria-describedby': badges?.id,
+  }, icon(id ? 'profile' : 'globe'), el('span', { class: 'quick-person' }, nickname, badges), defaultLabel,
     marked ? icon('check') : null);
   option.addEventListener('click', async () => {
     option.disabled = true;
@@ -84,8 +92,8 @@ function profileOption(name, id, marked, pinned) {
 userButton.addEventListener('click', () => {
   const list = el('div', { class: 'quick-options', 'aria-label': '可用人物' },
     profileOption('訪客', null, store.current.activeId === null, false),
-    ...store.current.profiles.map(({ nickname, id }) =>
-      profileOption(nickname, id, id === store.current.activeId, id === store.current.defaultId)));
+    ...store.current.profiles.map(({ nickname, id, tags }) =>
+      profileOption(nickname, id, id === store.current.activeId, id === store.current.defaultId, tags)));
   const manage = el('a', { href: href('profiles'), class: 'button outline' }, '管理人物');
   const panel = el('div', { class: 'dialog-body quick-body' }, list, manage);
   const dialog = openDialog({ title: '切換人物', content: panel, sheet: true, signal: page?.signal });

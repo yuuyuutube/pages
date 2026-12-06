@@ -1,4 +1,4 @@
-import { library } from './bazi-calendar.js';
+import { library } from '../../core/chinese-calendar.js';
 
 export const stems = '甲乙丙丁戊己庚辛壬癸';
 export const branches = '子丑寅卯辰巳午未申酉戌亥';
