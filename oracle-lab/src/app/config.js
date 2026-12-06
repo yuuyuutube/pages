@@ -8,7 +8,7 @@ export const config = {
   maxBackupBytes: 2_000_000,
 };
 
-/** @typedef {'home' | 'profiles' | 'gallery' | 'bazi' | 'ziwei' | 'directions' | 'timeline' | 'lab'} RouteId */
+/** @typedef {'home' | 'profiles' | 'gallery' | 'bazi' | 'ziwei' | 'directions' | 'astrology' | 'human-design' | 'sukuyodo' | 'numerology' | 'vedic' | 'seven-luminaries' | 'nine-star-ki' | 'he-luo' | 'maya' | 'qimen-lifetime' | 'timeline' | 'lab' | 'personal-oracle'} RouteId */
 
 /** @typedef {{ node: HTMLElement; focus?: HTMLElement }} View */
 
@@ -16,7 +16,7 @@ export const config = {
 
 /** @typedef {{ store: ProfileStore; signal: AbortSignal }} PageContext */
 
-/** @typedef {{ id: RouteId; name: string; icon: string; load?: () => Promise<{mount: (context: PageContext) => View}> }} Route */
+/** @typedef {{ id: RouteId; name: string; icon: string; homePreview?: boolean; load?: () => Promise<{mount: (context: PageContext) => View}> }} Route */
 
 /** @type {Route[]} */
 export const routes = [
@@ -25,9 +25,20 @@ export const routes = [
   { id: 'gallery', name: '元件展示', icon: 'gallery', load: () => import('../modules/gallery/gallery.js') },
   { id: 'bazi', name: '八字探索', icon: 'pillars', load: () => import('../modules/bazi/bazi.js') },
   { id: 'ziwei', name: '紫微斗數', icon: 'stars', load: () => import('../modules/ziwei/ziwei.js') },
-  { id: 'directions', name: '八宅命卦', icon: 'compass' },
-  { id: 'timeline', name: '人生時光機', icon: 'timeline' },
-  { id: 'lab', name: '命理實驗室', icon: 'flask' },
+  { id: 'directions', name: '八宅命卦', icon: 'compass', load: () => import('../modules/directions/directions.js') },
+  { id: 'astrology', name: '西洋占星', icon: 'stars' },
+  { id: 'human-design', name: '人類圖', icon: 'profile' },
+  { id: 'sukuyodo', name: '宿曜占星', icon: 'stars' },
+  { id: 'numerology', name: '生命靈數', icon: 'pillars' },
+  { id: 'vedic', name: '印度占星', icon: 'stars' },
+  { id: 'seven-luminaries', name: '七政四餘', icon: 'stars' },
+  { id: 'nine-star-ki', name: '九星氣學', icon: 'compass' },
+  { id: 'he-luo', name: '河洛理數', icon: 'pillars' },
+  { id: 'maya', name: '瑪雅曆', icon: 'globe' },
+  { id: 'qimen-lifetime', name: '奇門終身局', icon: 'compass' },
+  { id: 'timeline', name: '人生時光機', icon: 'timeline', homePreview: true },
+  { id: 'lab', name: '命理實驗室', icon: 'flask', homePreview: true },
+  { id: 'personal-oracle', name: '個人命理總覽', icon: 'card' },
 ];
 
 export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery'].includes(route.id));

@@ -1,3 +1,4 @@
+import { directions } from '../../core/directions.js';
 import { el } from '../../ui/dom.js';
 
 /** @param {string} label @param {string[]} [children] */
@@ -19,7 +20,6 @@ export function palaceGrid(size, labels) {
 
 export function compass() {
   return el('div', { class: 'compass', role: 'img', 'aria-label': '八方羅盤。上北、右東、下南、左西。' },
-    ...['北', '東北', '東', '東南', '南', '西南', '西', '西北'].map((direction) =>
-      el('span', { class: 'direction', 'aria-hidden': 'true' }, direction)),
+    ...directions.map(({ label }) => el('span', { class: 'direction', 'aria-hidden': 'true' }, label)),
     el('div', { class: 'compass-pin', 'aria-hidden': 'true' }, el('i'), el('i')));
 }

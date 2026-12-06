@@ -1,4 +1,5 @@
 import { href, routes } from './config.js';
+import { openChapterMenu } from './chapter-menu.js';
 import { copy } from './copy.js';
 import { ProfileStore } from '../core/profiles-store.js';
 import { iconButton, iconLink } from '../ui/buttons.js';
@@ -18,7 +19,15 @@ const main = el('main', { id: 'main', tabindex: '-1', class: 'main-content' });
 const homeLink = iconLink('home', '首頁', href('home'));
 const backLink = iconLink('back', '返回首頁', href('home'));
 backLink.hidden = true;
-const libraryLink = iconLink('gallery', '元件展示', href('gallery'), 'tool-button');
+/** @type {import('./config.js').RouteId | undefined} */
+let activeRoute;
+const chapterButton = iconButton('gallery', '展示所有篇目', () => {
+  const dialog = openChapterMenu(activeRoute, page?.signal, chapterButton);
+  chapterButton.setAttribute('aria-expanded', 'true');
+  dialog.addEventListener('close', () => chapterButton.setAttribute('aria-expanded', 'false'), { once: true });
+}, 'tool-button');
+chapterButton.setAttribute('aria-haspopup', 'dialog');
+chapterButton.setAttribute('aria-expanded', 'false');
 const userName = el('span', { class: 'active-person-name' }, '訪客');
 const userButton = el('button', { class: 'profile-trigger', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '切換人物：訪客' },
   icon('profile'), userName, icon('chevron'));
@@ -39,7 +48,7 @@ window.addEventListener('oracle:soundchange', renderSound);
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
   el('div', { class: 'nav-side' }, homeLink, backLink),
   el('div', { class: 'nav-center' }, userButton),
-  el('div', { class: 'nav-side nav-tools' }, soundButton, libraryLink));
+  el('div', { class: 'nav-side nav-tools' }, soundButton, chapterButton));
 
 root.replaceChildren(nav, main);
 document.querySelector('.skip-link')?.addEventListener('click', (event) => {
@@ -126,9 +135,7 @@ async function navigate(initial = false) {
   root.classList.toggle('is-home', isHome);
   homeLink.hidden = !isHome;
   backLink.hidden = isHome;
-  libraryLink.toggleAttribute('data-active', route?.id === 'gallery');
-  if (route?.id === 'gallery') libraryLink.setAttribute('aria-current', 'page');
-  else libraryLink.removeAttribute('aria-current');
+  activeRoute = route?.id;
   document.title = `${isHome ? '生辰篇' : (route?.name ?? '找不到頁面')}｜ORACLE LAB`;
   main.setAttribute('aria-busy', 'true');
   main.replaceChildren(el('div', { class: 'skeleton', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));

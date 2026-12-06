@@ -28,7 +28,8 @@ export function mount({ store, signal }) {
     el('div', { class: 'desk-perspective' }, art, clerk),
     el('div', { class: 'desk-greeting' }, face(), bubble),
     el('div', { class: 'counter' }, action));
-  const list = el('ul', { class: 'chapter-list' }, ...chapters.map((chapter) => {
+  const homeChapters = chapters.filter((chapter) => chapter.load || chapter.homePreview);
+  const list = el('ul', { class: 'chapter-list' }, ...homeChapters.map((chapter) => {
     const content = [
       el('span', { class: 'chapter-glyph', 'aria-hidden': 'true' }, icon(chapter.icon)),
       el('div', { class: 'chapter-caption' },
