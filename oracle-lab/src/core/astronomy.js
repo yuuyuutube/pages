@@ -51,3 +51,22 @@ export function chartAngles(instant, latitude, longitude) {
   const midheaven = Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(obliquity));
   return { ascendant: circle(ascendant / radians), midheaven: circle(midheaven / radians), sidereal, obliquity };
 }
+
+/** @param {number} longitude @param {number} instant */
+export function previousSolarLongitude(longitude, instant) {
+  const day = 24 * hour;
+  const result = astronomy.SearchSunLongitude(circle(longitude), new Date(instant - 105 * day), 30);
+  if (!result) throw new Error('在預期時段內找不到設計太陽的位置。');
+  return result.date.getTime();
+}
+
+/** @param {number} instant */
+export function trueAscendingNode(instant) {
+  const date = new Date(instant);
+  const { x, y, z, vx, vy, vz } = astronomy.RotateState(
+    astronomy.Rotation_EQJ_ECT(date), astronomy.GeoMoonState(date));
+  // Cross the ecliptic pole with the orbital normal (position × velocity) to get the ascending node.
+  const nodeX = x * vz - z * vx;
+  const nodeY = y * vz - z * vy;
+  return circle(Math.atan2(nodeY, nodeX) / radians);
+}

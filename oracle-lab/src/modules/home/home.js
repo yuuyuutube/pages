@@ -28,19 +28,20 @@ export function mount({ store, signal }) {
     el('div', { class: 'desk-perspective' }, art, clerk),
     el('div', { class: 'desk-greeting' }, face(), bubble),
     el('div', { class: 'counter' }, action));
-  const homeChapters = chapters.filter((chapter) => chapter.load || chapter.homePreview);
-  const list = el('ul', { class: 'chapter-list' }, ...homeChapters.map((chapter) => {
-    const content = [
+  const homeChapters = chapters.filter((chapter) => chapter.load);
+  const upcoming = chapters.length - homeChapters.length;
+  const cards = homeChapters.map((chapter) =>
+    el('li', {}, el('a', { href: href(chapter.id), class: `chapter chapter-${chapter.id}` },
       el('span', { class: 'chapter-glyph', 'aria-hidden': 'true' }, icon(chapter.icon)),
-      el('div', { class: 'chapter-caption' },
-        el('span', { class: 'chapter-name' }, chapter.name),
-        chapter.load ? null : el('span', { class: 'chapter-status' }, '尚未開放')),
-      el('span', { class: 'chapter-lock', 'aria-hidden': 'true' }, icon(chapter.load ? 'arrow' : 'lock')),
-    ];
-    const className = `chapter chapter-${chapter.id}`;
-    return chapter.load ? el('li', {}, el('a', { href: href(chapter.id), class: className }, ...content))
-      : el('li', { class: className }, ...content);
-  }));
+      el('span', { class: 'chapter-name' }, chapter.name),
+      el('span', { class: 'chapter-lock', 'aria-hidden': 'true' }, icon('arrow')))));
+  const preview = upcoming ? el('li', { class: 'chapter chapter-upcoming' },
+    el('span', { class: 'chapter-glyph', 'aria-hidden': 'true' }, icon('gallery')),
+    el('div', { class: 'chapter-caption' },
+      el('span', { class: 'chapter-name', lang: 'en' }, `…and ${upcoming} more`),
+      el('span', { class: 'chapter-status' }, '尚未開放')),
+    el('span', { class: 'chapter-lock', 'aria-hidden': 'true' }, icon('lock'))) : null;
+  const list = el('ul', { class: 'chapter-list' }, ...cards, preview);
   const index = el('section', { class: 'chapter-index', 'aria-labelledby': 'chapter-title' },
     el('h2', { id: 'chapter-title' }, '生辰篇目'), list);
   const node = el('div', { class: 'home-layout' }, el('h1', { class: 'sr-only' }, '生辰篇'), service, index);

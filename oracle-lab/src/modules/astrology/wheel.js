@@ -1,6 +1,4 @@
 import { angularDifference } from '../../core/astronomy.js';
-import { el } from '../../ui/dom.js';
-import { iconButton } from '../../ui/buttons.js';
 import { signs } from './knowledge.js';
 import { planetPaths, zodiacPaths } from './symbols.js';
 
@@ -129,42 +127,4 @@ export function wheel(chart, onSelect) {
     });
   }
   return { svg, layers: [zodiac, cusps, bodies, aspects], emphasize };
-}
-
-/** @param {SVGElement[]} layers @param {AbortSignal} signal */
-export function wheelMotion(layers, signal) {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  /** @type {Animation[]} */
-  let animations = [];
-  const replay = iconButton('play', '重播星盤', () => start());
-  const skip = iconButton('skip', '跳過星盤動畫', () => stop());
-  const controls = el('div', { class: 'inline-tools astro-motion' }, replay, skip);
-  skip.disabled = true;
-  replay.disabled = reduced.matches;
-
-  function stop() {
-    animations.forEach((animation) => animation.cancel());
-    animations = [];
-    if (document.activeElement === skip && !signal.aborted && !replay.disabled) replay.focus();
-    skip.disabled = true;
-  }
-
-  function start() {
-    stop();
-    if (signal.aborted || reduced.matches) return;
-    skip.disabled = false;
-    const run = layers.map((layer, index) => layer.animate([{ opacity: 0 }, { opacity: 1 }],
-      { delay: 230 * index, duration: 370, fill: 'backwards', easing: 'ease-out' }));
-    animations = run;
-    void Promise.allSettled(run.map((animation) => animation.finished)).then(() => { if (animations === run) stop(); });
-  }
-  signal.addEventListener('abort', stop, { once: true });
-  reduced.addEventListener('change', () => {
-    stop();
-    replay.disabled = reduced.matches;
-  }, { signal });
-  document.addEventListener('keydown', (event) => {
-    if (animations.length && event.key === 'Escape' && !document.querySelector('dialog[open]')) stop();
-  }, { signal });
-  return { controls, start };
 }

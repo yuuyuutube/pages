@@ -16,7 +16,7 @@ export const config = {
 
 /** @typedef {{ store: ProfileStore; signal: AbortSignal }} PageContext */
 
-/** @typedef {{ id: RouteId; name: string; icon: string; homePreview?: boolean; load?: () => Promise<{mount: (context: PageContext) => View}> }} Route */
+/** @typedef {{ id: RouteId; name: string; icon: string; load?: () => Promise<{mount: (context: PageContext) => View}> }} Route */
 
 /** @type {Route[]} */
 export const routes = [
@@ -27,7 +27,7 @@ export const routes = [
   { id: 'ziwei', name: '紫微斗數', icon: 'stars', load: () => import('../modules/ziwei/ziwei.js') },
   { id: 'directions', name: '八宅命卦', icon: 'compass', load: () => import('../modules/directions/directions.js') },
   { id: 'astrology', name: '西洋占星', icon: 'stars', load: () => import('../modules/astrology/astrology.js') },
-  { id: 'human-design', name: '人類圖', icon: 'profile' },
+  { id: 'human-design', name: '人類圖', icon: 'bodygraph', load: () => import('../modules/human-design/human-design.js') },
   { id: 'sukuyodo', name: '宿曜占星', icon: 'stars' },
   { id: 'numerology', name: '生命靈數', icon: 'pillars' },
   { id: 'vedic', name: '印度占星', icon: 'stars' },
@@ -36,8 +36,8 @@ export const routes = [
   { id: 'he-luo', name: '河洛理數', icon: 'pillars' },
   { id: 'maya', name: '瑪雅曆', icon: 'globe' },
   { id: 'qimen-lifetime', name: '奇門終身局', icon: 'compass' },
-  { id: 'timeline', name: '人生時光機', icon: 'timeline', homePreview: true },
-  { id: 'lab', name: '命理實驗室', icon: 'flask', homePreview: true },
+  { id: 'timeline', name: '人生時光機', icon: 'timeline' },
+  { id: 'lab', name: '命理實驗室', icon: 'flask' },
   { id: 'personal-oracle', name: '個人命理總覽', icon: 'card' },
 ];
 

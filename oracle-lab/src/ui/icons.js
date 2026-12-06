@@ -34,6 +34,7 @@ const paths = {
   skip: 'm5 6 10 6-10 6zM18 6v12',
   card: 'M3 6h18v12H3zM7 10h4m-4 4h10',
   book: 'M12 6c-2.5-2-5.5-2-9-1v13c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V5c-3.5-1-6.5-1-9 1Zm0 0v13',
+  bodygraph: 'm12 3 3 5H9l3-5Zm0 5v3m-3 0h6v5H9zm-5 7h4v4H4zm12 0h4v4h-4zM9 15l-2 3m8-3 2 3',
 };
 
 /** @param {string} name @returns {SVGSVGElement} */

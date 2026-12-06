@@ -8,7 +8,8 @@ import { editProfile } from '../profiles/profile-form.js';
 import { calculateNatal, houseLabels, longitudeLabel, transitsAt } from './engine.js';
 import { openAstrologyExport } from './exports.js';
 import { aspectTypes, concepts, houses, planets, signs } from './knowledge.js';
-import { wheel, wheelMotion } from './wheel.js';
+import { diagramMotion } from '../../ui/diagram-motion.js';
+import { wheel } from './wheel.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('./engine.js').AstrologyResult} AstrologyResult */
@@ -76,7 +77,7 @@ function fullChart(chart, signal) {
   const selectedDetail = el('div', { class: 'astro-detail', 'aria-live': 'polite' });
   const aspectDetail = el('div', { class: 'astro-aspect-detail', 'aria-live': 'polite' });
   const view = wheel(chart, select);
-  const motion = wheelMotion(view.layers, signal);
+  const motion = diagramMotion(view.layers, signal, { replay: '重播星盤', skip: '跳過星盤動畫' });
   const positions = chart.bodies.map(({ id, longitude, house, motion: direction }) => {
     const control = el('button', { type: 'button', class: 'astro-position', 'aria-pressed': 'false' },
       el('span', { class: 'astro-glyph', 'aria-hidden': 'true' }, planets[id].glyph),

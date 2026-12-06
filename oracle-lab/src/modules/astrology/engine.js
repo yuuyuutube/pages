@@ -1,5 +1,5 @@
 import { angularDifference, bodyIds, bodyPosition, chartAngles, circle, eclipticPosition, ephemeris } from '../../core/astronomy.js';
-import { convertDate, firstYear, lastYear, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { convertDate, firstYear, lastYear, resolveCivilDate, sampleCivilWindow } from '../../core/chinese-calendar.js';
 import { isGregorianDate } from '../../core/profiles-model.js';
 import { aspectTypes, signs } from './knowledge.js';
 
@@ -20,8 +20,6 @@ export const references = [
 ];
 const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const radians = Math.PI / 180;
-const minuteMs = 60_000;
-const orbitStep = 20 * minuteMs;
 
 /** @param {number} longitude */
 export const signIndex = (longitude) => Math.floor(circle(longitude) / 30);
@@ -129,43 +127,6 @@ function natalChart(instant, place, system) {
   return { utc: new Date(instant).toISOString(), angles, cusps, bodies, aspects, elements, modes };
 }
 
-/** @param {string} value */
-const minuteOfDay = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-
-/** @param {number} minute */
-function localClock(minute) {
-  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-}
-
-/** @param {ReturnType<typeof resolveCivilDate>} civil @param {TimeWindow} window */
-function sampleRange(civil, { start, end }) {
-  if (!clockPattern.test(start) || !clockPattern.test(end) || start > end) {
-    throw new Error('請填同一出生日期的起訖時分，並讓結束時間晚於或等於開始時間。');
-  }
-  /** @type {Map<number, string>} */
-  const minutes = new Map();
-  for (let minute = minuteOfDay(start); minute <= minuteOfDay(end); minute++) {
-    const clock = localClock(minute);
-    for (const instant of civil.at(clock)) minutes.set(instant, clock);
-  }
-  const ordered = [...minutes.keys()].sort((a, b) => a - b);
-  if (!ordered.length) throw new Error('這段民用時間沒有對應時點，請調整範圍。');
-  const samples = new Set();
-  let next = ordered[0];
-  ordered.forEach((instant, index) => {
-    if (instant >= next || instant - ordered[index - 1] > minuteMs) {
-      samples.add(instant);
-      next = instant + orbitStep;
-    }
-    if (ordered[index + 1] !== instant + minuteMs) {
-      const clock = minutes.get(instant);
-      if (clock && civil.at(clock, 59).includes(instant + 59_000)) samples.add(instant + 59_000);
-      else samples.add(instant);
-    }
-  });
-  return [...samples].sort((a, b) => a - b);
-}
-
 /** @param {BirthInput} input @param {HouseSystem} system @param {TimeWindow | null} [window] */
 export function calculateNatal(input, system, window = null) {
   const normalized = convertDate(input.date);
@@ -186,7 +147,7 @@ export function calculateNatal(input, system, window = null) {
 
   if (!clock) {
     const range = window ?? { start: '00:00', end: '23:59' };
-    const samples = sampleRange(civil, range);
+    const samples = sampleCivilWindow(civil, range, 20);
     warnings.push({ kind: 'input', code: 'time-window', message: '出生時間未確定。每隔至多約 20 分鐘及各時段邊界取樣，列出觀察到的星座。' });
     return {
       ...metadata, kind: /** @type {const} */ ('window'), range, sampleCount: samples.length,

@@ -84,3 +84,43 @@ export function beijingSolar(instant) {
   const fixed = new Date(instant + 8 * hourMs).toISOString();
   return civilSolar(fixed.slice(0, 10), fixed.slice(11, 19));
 }
+
+const minuteMs = 60_000;
+const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+/** @param {string} value */
+const minuteOfDay = (value) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
+
+/** @param {number} minute */
+function localClock(minute) {
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
+
+/** @param {ReturnType<typeof resolveCivilDate>} civil @param {{ start: string, end: string }} window @param {number} stepMinutes */
+export function sampleCivilWindow(civil, { start, end }, stepMinutes) {
+  if (!clockPattern.test(start) || !clockPattern.test(end) || start > end) {
+    throw new Error('請填同一出生日期的起訖時分，並讓結束時間晚於或等於開始時間。');
+  }
+  /** @type {Map<number, string>} */
+  const minutes = new Map();
+  for (let minute = minuteOfDay(start); minute <= minuteOfDay(end); minute++) {
+    const clock = localClock(minute);
+    for (const instant of civil.at(clock)) minutes.set(instant, clock);
+  }
+  const ordered = [...minutes.keys()].sort((a, b) => a - b);
+  if (!ordered.length) throw new Error('這段民用時間沒有對應時點，請調整範圍。');
+  const samples = new Set();
+  let next = ordered[0];
+  ordered.forEach((instant, index) => {
+    if (instant >= next || instant - ordered[index - 1] > minuteMs) {
+      samples.add(instant);
+      next = instant + stepMinutes * minuteMs;
+    }
+    if (ordered[index + 1] !== instant + minuteMs) {
+      const clock = minutes.get(instant);
+      if (clock && civil.at(clock, 59).includes(instant + 59_000)) samples.add(instant + 59_000);
+      else samples.add(instant);
+    }
+  });
+  return [...samples].sort((a, b) => a - b);
+}
