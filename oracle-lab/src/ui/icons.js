@@ -33,6 +33,7 @@ const paths = {
   play: 'm8 5 12 7-12 7z',
   skip: 'm5 6 10 6-10 6zM18 6v12',
   card: 'M3 6h18v12H3zM7 10h4m-4 4h10',
+  book: 'M12 6c-2.5-2-5.5-2-9-1v13c3.5-1 6.5-1 9 1 2.5-2 5.5-2 9-1V5c-3.5-1-6.5-1-9 1Zm0 0v13',
 };
 
 /** @param {string} name @returns {SVGSVGElement} */

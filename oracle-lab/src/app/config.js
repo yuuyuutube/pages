@@ -26,7 +26,7 @@ export const routes = [
   { id: 'bazi', name: '八字探索', icon: 'pillars', load: () => import('../modules/bazi/bazi.js') },
   { id: 'ziwei', name: '紫微斗數', icon: 'stars', load: () => import('../modules/ziwei/ziwei.js') },
   { id: 'directions', name: '八宅命卦', icon: 'compass', load: () => import('../modules/directions/directions.js') },
-  { id: 'astrology', name: '西洋占星', icon: 'stars' },
+  { id: 'astrology', name: '西洋占星', icon: 'stars', load: () => import('../modules/astrology/astrology.js') },
   { id: 'human-design', name: '人類圖', icon: 'profile' },
   { id: 'sukuyodo', name: '宿曜占星', icon: 'stars' },
   { id: 'numerology', name: '生命靈數', icon: 'pillars' },
