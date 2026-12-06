@@ -265,6 +265,16 @@ svg { display: block; }
 .field input::placeholder { color: var(--mute); }
 .picker { display: flex; align-items: center; justify-content: space-between; text-align: start; font-size: 14px; }
 .picker.has-value { background: var(--ink); color: var(--paper); }
+.picker-search { display: block; width: calc(100% - 32px); min-height: var(--tap); margin: 8px 16px 0; padding: 7px 10px; border: 1px solid var(--ink); }
+.picker-empty { padding: 10px 16px; font-size: 13px; }
+.calendar-field { border: 0; min-width: 0; margin: 0; padding: 0; }
+.calendar-field > legend { padding: 0; margin-bottom: 5px; }
+.calendar-field-parts { display: grid; gap: 5px; }
+.calendar-date-parts { grid-template-columns: minmax(91px, 1.15fr) repeat(2, minmax(65px, 1fr)); }
+.calendar-time-parts { grid-template-columns: repeat(2, minmax(66px, 1fr)); }
+.calendar-field-parts .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.calendar-field-parts .picker { gap: 3px; padding-inline: 6px; white-space: nowrap; }
+.calendar-field-parts .picker .icon { width: 13px; height: 13px; flex-shrink: 0; }
 .picker-options { display: grid; padding: 8px 16px 16px; }
 .picker-options button {
   display: flex;

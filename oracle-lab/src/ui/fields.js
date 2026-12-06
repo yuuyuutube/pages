@@ -4,8 +4,9 @@ import { openDialog } from './dialog.js';
 
 /** @typedef {{value: string; label: string}} Option */
 
-/** @param {string} label @param {Option[]} options @param {string} value @param {(value: string) => void} onChange @param {AbortSignal} [signal] */
-export function picker(label, options, value, onChange, signal) {
+/** @param {string} label @param {Option[]} options @param {string} value @param {(value: string) => void} onChange
+ * @param {AbortSignal} [signal] @param {{searchAround: string}} [searchable] */
+export function picker(label, options, value, onChange, signal, searchable) {
   const caption = el('span', { class: 'field-label', id: idFor('picker') }, label);
   const trigger = el('button', {
     class: 'picker', type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
@@ -20,21 +21,39 @@ export function picker(label, options, value, onChange, signal) {
   update();
   trigger.addEventListener('click', () => {
     const list = el('div', { class: 'picker-options', role: 'listbox', 'aria-label': label });
-    const selectedIndex = options.findIndex((option) => option.value === value);
-    const buttons = options.map((option, i) => {
-      const choose = el('button', {
-        type: 'button', role: 'option', 'aria-selected': String(i === selectedIndex),
-        tabindex: i === Math.max(selectedIndex, 0) ? 0 : -1,
-      }, option.label, i === selectedIndex ? icon('check') : null);
-      choose.addEventListener('click', () => {
-        value = option.value;
-        update();
-        onChange(value);
-        dialog.close();
+    const search = searchable ? el('input', { type: 'search', inputmode: 'numeric', class: 'picker-search',
+      'aria-label': '搜尋年份', placeholder: '輸入年份' }) : null;
+    const empty = el('p', { class: 'picker-empty', role: 'status', hidden: true }, '找不到符合的選項。');
+    /** @type {HTMLButtonElement[]} */
+    let buttons = [];
+    function render() {
+      let entries = options;
+      if (search && searchable) {
+        const query = search.value.trim();
+        const anchor = options.findIndex((option) => option.value === (value || searchable.searchAround));
+        const start = Math.max(0, anchor - 22);
+        entries = query ? options.filter((option) => option.value.includes(query)).slice(0, 90) : options.slice(start, start + 90);
+        if (!query && start && options[0]?.value === '') entries.unshift(options[0]);
+      }
+      const selectedIndex = entries.findIndex((option) => option.value === value);
+      buttons = entries.map((option, i) => {
+        const choose = el('button', {
+          type: 'button', role: 'option', 'aria-selected': String(i === selectedIndex),
+          tabindex: i === Math.max(selectedIndex, 0) ? 0 : -1,
+        }, option.label, i === selectedIndex ? icon('check') : null);
+        choose.addEventListener('click', () => {
+          value = option.value;
+          update();
+          onChange(value);
+          dialog.close();
+        });
+        return choose;
       });
-      return choose;
-    });
-    list.append(...buttons);
+      list.replaceChildren(...buttons);
+      empty.hidden = buttons.length > 0;
+      return buttons[Math.max(selectedIndex, 0)];
+    }
+    const first = render();
     list.addEventListener('keydown', (event) => {
       const current = buttons.findIndex((item) => item === document.activeElement);
       let next;
@@ -47,12 +66,24 @@ export function picker(label, options, value, onChange, signal) {
       buttons.forEach((item, i) => { item.tabIndex = i === next ? 0 : -1; });
       buttons[next]?.focus();
     });
-    const dialog = openDialog({ title: label, content: list, sheet: true, signal });
+    search?.addEventListener('input', render);
+    search?.addEventListener('keydown', (event) => {
+      if ((event.key === 'ArrowDown' || event.key === 'Enter') && buttons.length) {
+        event.preventDefault();
+        buttons.find((button) => button.tabIndex === 0)?.focus();
+      }
+    });
+    const dialog = openDialog({ title: label, content: search ? el('div', {}, search, empty, list) : list, sheet: true, signal });
     trigger.setAttribute('aria-expanded', 'true');
     dialog.addEventListener('close', () => trigger.setAttribute('aria-expanded', 'false'), { once: true });
-    buttons[Math.max(selectedIndex, 0)]?.focus();
+    (search ?? first)?.focus();
   });
-  return { node: el('div', { class: 'field' }, caption, trigger), trigger };
+  return { node: el('div', { class: 'field' }, caption, trigger), trigger,
+    /** @param {string} next */
+    setValue(next) { value = next; update(); },
+    /** @param {Option[]} next */
+    setOptions(next) { options = next; update(); },
+  };
 }
 
 /** @param {string} label @param {Option[]} options @param {string} value @param {(value: string) => void} onChange */

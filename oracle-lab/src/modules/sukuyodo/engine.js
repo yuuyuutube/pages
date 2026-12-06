@@ -1,0 +1,74 @@
+import { convertDate, firstYear, lastYear } from '../../core/chinese-calendar.js';
+import { isGregorianDate } from '../../core/profiles-model.js';
+import { mansions, references } from './knowledge.js';
+
+/** @typedef {import('../../core/contracts.js').BirthDate} BirthDate */
+/** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
+/** @typedef {'midnight' | 'lateZi'} Boundary */
+/** @typedef {ReturnType<typeof calculateSukuyodo>} SukuyodoResult */
+
+export const beginning = `${firstYear}-01-01`;
+export const end = `${lastYear}-12-31`;
+export const boundaries = { midnight: '午夜', lateZi: '23:00' };
+const monthBeginnings = ['室', '奎', '胃', '畢', '參', '鬼', '張', '角', '氐', '心', '斗', '虛']
+  .map((name) => mansions.findIndex((mansion) => mansion.name === name));
+const steps = /** @type {const} */ (['榮', '衰', '安', '危', '成', '壞', '友', '親']);
+const groups = /** @type {const} */ (['命', '業', '胎']);
+const dayMs = 86_400_000;
+export const ruleset = {
+  id: 'lunar-month-27', version: '1.0.0', calendar: '共用農曆曆表',
+  mansion: '對照農曆月初一的宿，依二十七宿順序前進日數減一格',
+  leapMonth: '閏月沿用同名月份的朔日宿，從閏月初一重新查表',
+  dayBoundary: '本命預設午夜換日。23:00 選項只用於生辰卡，查詢日期以所選民用日查表。',
+  cycle: '自本命宿順數三組九宿，組首為命、業、胎；各月朔日重新查表。',
+  sources: references.map(({ url }) => url),
+};
+
+/** @param {string} date @param {number} days */
+export function shiftDate(date, days) {
+  return new Date(Date.parse(date + 'T00:00:00Z') + days * dayMs).toISOString().slice(0, 10);
+}
+
+/** @param {BirthDate} date */
+export function dayMansion(date) {
+  const { solar, lunar } = convertDate(date);
+  const start = monthBeginnings[lunar.month - 1];
+  const index = (start + lunar.day - 1) % mansions.length;
+  return { solar, lunar, start: mansions[start].name, index, name: mansions[index].name };
+}
+
+/** @param {number} natal @param {number} target */
+export function roleFrom(natal, target) {
+  const offset = (target - natal + mansions.length) % mansions.length;
+  const group = Math.floor(offset / 9);
+  const step = offset % 9;
+  return { offset, round: group + 1, role: step === 0 ? groups[group] : steps[step - 1] };
+}
+
+/** @param {BirthInput} birth @param {string} query @param {Boundary} [boundary] */
+export function calculateSukuyodo(birth, query, boundary = 'midnight') {
+  if (!isGregorianDate(query) || query < beginning || query > end) {
+    throw new Error(`請選擇 ${firstYear} 至 ${lastYear} 年的查詢日期。`);
+  }
+  const original = dayMansion(birth.date);
+  const next = shiftDate(original.solar, 1);
+  const birthTime = birth.time;
+  const uncertain = boundary === 'lateZi' && birthTime.precision !== 'exact';
+  const shifted = boundary === 'lateZi' && birthTime.precision === 'exact' && birthTime.value >= '23:00';
+  if (shifted && next > end) throw new Error('23:00 換日後的本命日期超出曆表範圍。');
+  const tomorrow = (shifted || uncertain) && next <= end ? dayMansion({ calendar: 'gregorian', date: next }) : null;
+  const candidates = shifted && tomorrow ? [tomorrow]
+    : uncertain && tomorrow && tomorrow.index !== original.index ? [original, tomorrow] : [original];
+  const warning = !uncertain ? ''
+    : !tomorrow ? '出生時間未確定，23:00 後的日期超出曆表範圍。'
+      : candidates.length > 1 ? '出生時間未確定，已列出 23:00 換日前後的兩個可能本命宿。'
+        : '出生時間未確定，23:00 換日前後得到相同本命宿。';
+  const days = [];
+  for (let offset = 0; offset < mansions.length; offset++) {
+    const date = shiftDate(query, offset);
+    if (date > end) break;
+    days.push(dayMansion({ calendar: 'gregorian', date }));
+  }
+  return { schemaVersion: 1, engine: { id: 'oracle-lab.sukuyodo', version: '1.0.0' },
+    ruleset, boundary, original, candidates, warning, days };
+}

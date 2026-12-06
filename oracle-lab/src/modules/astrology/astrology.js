@@ -1,8 +1,9 @@
 import { href } from '../../app/config.js';
+import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { displayDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
+import { dateField, timeField } from '../../ui/calendar-fields.js';
 import { el } from '../../ui/dom.js';
-import { field } from '../../ui/fields.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { calculateNatal, houseLabels, longitudeLabel, transitsAt } from './engine.js';
@@ -41,11 +42,11 @@ function astrologyGlossary() {
     glossaryGroup('主要相位', aspectTypes.map(({ name, angle, orb, text }) => note(`${name} ${angle}°（±${orb}°）`, text))));
 }
 
-/** @param {NatalChart} chart @param {(result: Transits | null) => void} update */
-function transitForm(chart, update) {
+/** @param {NatalChart} chart @param {(result: Transits | null) => void} update @param {AbortSignal} signal */
+function transitForm(chart, update, signal) {
   const now = new Date().toISOString();
-  const date = field('行運日期（UTC）', { type: 'date', value: now.slice(0, 10), required: true });
-  const time = field('行運時間（UTC）', { type: 'time', value: now.slice(11, 16), required: true });
+  const date = dateField('行運日期（UTC）', { value: now.slice(0, 10), minYear: firstYear, maxYear: lastYear, signal });
+  const time = timeField('行運時間（UTC）', { value: now.slice(11, 16), signal });
   const status = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const output = el('div', { class: 'astro-transit-output', 'aria-live': 'polite' });
   const form = el('form', { class: 'astro-transit-form' }, date.node, time.node,
@@ -54,7 +55,7 @@ function transitForm(chart, update) {
     event.preventDefault();
     status.hidden = true;
     try {
-      const result = transitsAt(date.input.value, time.input.value, chart);
+      const result = transitsAt(date.value, time.value, chart);
       update(result);
       output.replaceChildren(el('p', { class: 'astro-meta' }, `${result.utc.replace('T', ' ').slice(0, 16)} UTC · 行運星體對本命星體 · 容許度至多 3°`),
         el('ul', { class: 'astro-transit-positions' }, ...result.bodies.map(({ id, longitude, motion }) =>
@@ -191,8 +192,8 @@ export function mount({ store, signal }) {
 
     const profileForChart = profile;
     const exact = profile.birth.time.precision === 'exact';
-    const firstClock = field('起始時分', { type: 'time' });
-    const lastClock = field('結束時分', { type: 'time' });
+    const firstClock = timeField('起始時分', { signal });
+    const lastClock = timeField('結束時分', { signal });
     const window = exact ? null : el('details', { class: 'astro-time-window' },
       el('summary', {}, '限定出生時間範圍'),
       el('p', { class: 'astro-meta' }, '可填出生地同一天的起訖時分。留空會取樣整個民用日。'),
@@ -222,9 +223,9 @@ export function mount({ store, signal }) {
       tools.replaceChildren();
       error.hidden = true;
       try {
-        const start = firstClock.input.value;
-        const end = lastClock.input.value;
-        const result = calculateNatal(profileForChart.birth, system, !exact && (start || end) ? { start, end } : null);
+        const range = !exact && (firstClock.hasParts || lastClock.hasParts)
+          ? { start: firstClock.value, end: lastClock.value } : null;
+        const result = calculateNatal(profileForChart.birth, system, range);
         showResult(result, profileForChart, calculation.signal, animate);
       } catch (issue) {
         calculation.abort();
@@ -276,7 +277,7 @@ export function mount({ store, signal }) {
         viewRun = new AbortController();
         keys.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
         const full = fullChart(charts[index], viewRun.signal);
-        surface.replaceChildren(full.node, transitForm(charts[index], (result) => { transits = result; }));
+        surface.replaceChildren(full.node, transitForm(charts[index], (result) => { transits = result; }, viewRun.signal));
         if (play) full.play();
       }
       show(0, animate);
