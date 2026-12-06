@@ -30,7 +30,7 @@ export const routes = [
   { id: 'human-design', name: '人類圖', icon: 'bodygraph', load: () => import('../modules/human-design/human-design.js') },
   { id: 'sukuyodo', name: '宿曜占星', icon: 'stars', load: () => import('../modules/sukuyodo/sukuyodo.js') },
   { id: 'numerology', name: '生命靈數', icon: 'pillars', load: () => import('../modules/numerology/numerology.js') },
-  { id: 'vedic', name: '印度占星', icon: 'stars' },
+  { id: 'vedic', name: '印度占星', icon: 'stars', load: () => import('../modules/vedic/vedic.js') },
   { id: 'seven-luminaries', name: '七政四餘', icon: 'stars' },
   { id: 'nine-star-ki', name: '九星氣學', icon: 'compass' },
   { id: 'he-luo', name: '河洛理數', icon: 'pillars' },

@@ -11,35 +11,50 @@ function shape(tag, attributes) {
   return node;
 }
 
-/** @param {Grid} grid @param {AbortSignal} signal */
-export function birthGrid({ rows, missing, lines }, signal) {
+/** @param {Grid} grid */
+export function birthGridGraphic({ rows, lines }) {
   const cells = rows.flatMap((row, y) => row.map((cell, x) => ({ ...cell, x: 54 + x * 108, y: 54 + y * 108 })));
   const layout = new Map(cells.map((cell) => [cell.digit, cell]));
   const countLabel = cells.map(({ digit, count }) => count ? `${digit} 出現 ${count} 次` : `${digit} 為缺數`).join('、');
   const lineLabel = lines.length ? `完整連線 ${lines.map((line) => line.join('、')).join('；')}` : '沒有完整連線';
-  const chart = shape('svg', { viewBox: '0 0 324 324', class: 'num-nine-grid', role: 'img',
+  const paper = '#fcfaf5';
+  const ink = '#584968';
+  const rule = '#cfc2b9';
+  const chart = shape('svg', { viewBox: '0 0 324 324', width: 324, height: 324, class: 'num-nine-grid', role: 'img',
     'aria-label': '出生日期九宮格', 'aria-description': `${countLabel}。${lineLabel}。` });
-  chart.append(shape('path', { class: 'num-grid-guide', d: 'M108 9v306M216 9v306M9 108h306M9 216h306' }));
+  chart.append(shape('rect', { x: .5, y: .5, width: 323, height: 323, fill: paper, stroke: rule }),
+    shape('path', { d: 'M108 9v306M216 9v306M9 108h306M9 216h306',
+      fill: 'none', stroke: rule, 'stroke-width': .7, 'stroke-dasharray': '3 5' }));
   const strokes = lines.map((line) => {
     const start = layout.get(line[0]);
     const end = layout.get(line[2]);
     if (!start || !end) throw new Error('連線格位無效。');
     return shape('line', { x1: start.x, x2: end.x, y1: start.y, y2: end.y, pathLength: 100,
+      stroke: '#9279a7', 'stroke-width': 3.6, 'stroke-linecap': 'round',
       class: 'num-grid-stroke', 'data-line': line.join('-') });
   });
   chart.append(...strokes);
   const rings = cells.flatMap(({ digit, count, x, y }) => {
-    const group = shape('g', { class: count ? 'num-grid-present' : 'num-grid-missing' });
+    const group = shape('g', {});
     const contours = Array.from({ length: count }, (_, i) => shape('circle', { cx: x, cy: y, r: 19 + i * 4,
+      fill: 'none', stroke: ink, 'stroke-width': 1.3,
       pathLength: 100, class: 'num-grid-ring', 'data-digit': digit, 'data-layer': i }));
-    if (count) group.append(shape('circle', { cx: x, cy: y, r: 18 + count * 4, class: 'num-grid-disc' }), ...contours);
-    const label = shape('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    if (count) group.append(shape('circle', { cx: x, cy: y, r: 18 + count * 4, fill: paper }), ...contours);
+    const label = shape('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+      fill: count ? ink : '#685a51', opacity: count ? 1 : .68, 'font-size': 22, 'font-weight': 650, 'font-family': 'system-ui, sans-serif' });
     label.textContent = String(digit);
     group.append(label);
     chart.append(group);
     return contours;
   });
-  const maxLayers = Math.max(...cells.map(({ count }) => count));
+  return { chart, rings, strokes };
+}
+
+/** @param {Grid} grid @param {AbortSignal} signal */
+export function birthGrid(grid, signal) {
+  const { rows, missing, lines } = grid;
+  const { chart, rings, strokes } = birthGridGraphic(grid);
+  const maxLayers = Math.max(...rows.flat().map(({ count }) => count));
   const motion = diagramMotion([...rings, ...strokes], signal, { replay: '重播九宮命盤', skip: '跳過九宮命盤動畫' },
     (layer, index) => {
       const ring = layer.hasAttribute('data-layer');

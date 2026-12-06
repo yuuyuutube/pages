@@ -1134,13 +1134,7 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .num-birth-grid h3 { margin: 0 0 8px; font-size: 15px; }
 .num-birth-grid h4 { margin: 8px 0 3px; font-size: 14px; }
 .num-birth-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); gap: 18px; }
-.num-nine-grid { display: block; width: 100%; max-width: 340px; margin: 0 auto 5px; border: 1px solid var(--num-line); background: #fcfaf5; }
-.num-grid-guide { fill: none; stroke: var(--num-line); stroke-width: .7; stroke-dasharray: 3 5; }
-.num-grid-stroke { stroke: #9279a7; stroke-width: 3.6; stroke-linecap: round; }
-.num-grid-disc { fill: #fcfaf5; }
-.num-grid-ring { fill: none; stroke: var(--num-violet); stroke-width: 1.3; }
-.num-nine-grid text { fill: var(--num-violet); font: 650 22px var(--font); }
-.num-grid-missing text { fill: var(--num-soft); opacity: .68; }
+.num-nine-grid { display: block; width: 100%; height: auto; max-width: 340px; margin: 0 auto 5px; }
 .num-grid-lines { display: grid; gap: 8px; padding: 0; margin: 0 0 14px; list-style: none; font-size: 13px; }
 .num-grid-lines strong { color: var(--num-violet); }
 .num-grid-lines p { margin-top: 2px; }
@@ -1183,4 +1177,49 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
   .num-card, .num-cycle-summary > div { padding: 8px; }
   .num-card-grid, .num-birth-layout { grid-template-columns: 1fr; }
   .num-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.vedic-page { --vedic-paper: #fcfaf3; --vedic-ink: #443753; --vedic-line: #cec1cf; --vedic-tint: #ede5ef; }
+.vedic-results { display: grid; gap: 10px; }
+.vedic-output:not(:empty), .vedic-method { margin-top: 12px; }
+.vedic-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.vedic-header h2:focus { outline: none; }
+.vedic-actions, .vedic-export-actions { flex-wrap: wrap; }
+.vedic-card { padding: 14px; }
+.vedic-card h3 { margin-bottom: 4px; font-size: 16px; }
+.vedic-muted { font-size: 13px; color: var(--mute); }
+.vedic-map-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 21px; margin-top: 12px; }
+.vedic-drawing { display: grid; gap: 7px; }
+.vedic-drawing .diagram-motion { justify-content: end; }
+.vedic-map { display: block; width: min(100%, 450px); margin-inline: auto; fill: var(--vedic-ink); }
+.vedic-map-cell, .vedic-map-center { fill: var(--vedic-paper); stroke: var(--vedic-line); }
+.vedic-map-rising, .vedic-map-chip { fill: var(--vedic-tint); }
+.vedic-map-center { fill: #e6dcec; }
+.vedic-map text { font: 650 15px var(--font); }
+.vedic-map .vedic-map-house { fill: #735d7f; font-variant-numeric: tabular-nums; }
+.vedic-map .vedic-map-title, .vedic-map .vedic-map-caption { text-anchor: middle; }
+.vedic-map .vedic-map-title { font-size: 26px; }
+.vedic-map .vedic-map-caption { font-size: 18px; }
+.vedic-map-description { align-self: center; }
+.vedic-summary { margin-block: 10px; padding: 8px 11px; border-left: 2px solid #997dac; background: var(--vedic-tint); }
+.vedic-summary dt { font-size: 12px; }
+.vedic-summary dd { margin: 0 0 4px; font-weight: 650; }
+.vedic-graha, .vedic-period { border-top: 1px solid var(--vedic-line); margin-top: 6px; }
+.vedic-graha summary, .vedic-period summary { min-height: var(--tap); padding-block: 8px; cursor: pointer; }
+.vedic-graha summary > *, .vedic-period summary > * { display: inline-block; margin-inline: 5px; }
+.vedic-graha-detail, .vedic-period > p { margin-inline: 15px; font-size: 13px; }
+.vedic-period-dates, .vedic-subperiods, .vedic-current { font-size: 12px; }
+.vedic-current { margin-left: 8px; background: var(--vedic-tint); color: var(--vedic-ink); padding: 2px 5px; }
+.vedic-subperiods, .vedic-moon-candidates { display: grid; gap: 4px; list-style: none; padding: 0; }
+.vedic-subperiods { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); margin: 7px 15px 11px; }
+.vedic-subperiods li, .vedic-moon-candidates li { display: grid; padding: 6px 8px; border: 1px solid var(--vedic-line); }
+.vedic-subperiods li[aria-current="true"] { background: var(--vedic-tint); }
+.vedic-moon-candidates { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 8px; font-size: 13px; }
+.vedic-moon-candidates strong { color: var(--vedic-ink); }
+.vedic-method { padding: 10px 14px; font-size: 13px; }
+.vedic-method summary { min-height: var(--tap); padding-block: 8px; font-weight: 650; }
+.vedic-sources a { text-decoration: underline; text-underline-offset: .18em; }
+@media (max-width: 650px) {
+  .vedic-map-layout { grid-template-columns: 1fr; gap: 12px; }
+  .vedic-drawing { grid-template-columns: minmax(0, 1fr); }
 }
