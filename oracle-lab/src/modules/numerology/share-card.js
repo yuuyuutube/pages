@@ -1,3 +1,4 @@
+import { paintSvg } from '../../core/result-export.js';
 import { birthGridGraphic } from './birth-grid.js';
 import { lineThemes } from './knowledge.js';
 
@@ -27,16 +28,7 @@ function wrap(ctx, text, width) {
 /** @param {CanvasRenderingContext2D} ctx @param {Grid} grid */
 async function paintGrid(ctx, grid) {
   const { chart } = birthGridGraphic(grid);
-  const svg = new XMLSerializer().serializeToString(chart);
-  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    ctx.drawImage(image, 40, 326, 244, 244);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  await paintSvg(ctx, chart, 40, 326, 244, 244);
   ctx.fillStyle = violet;
   ctx.font = `650 20px ${fonts}`;
   ctx.fillText('九宮命盤', 40, 310);

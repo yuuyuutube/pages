@@ -8,9 +8,9 @@ import { el } from '../../ui/dom.js';
 import { segments } from '../../ui/fields.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
-import { beginning, boundaries, calculateSukuyodo, end, roleFrom, shiftDate } from './engine.js';
+import { beginning, birthWeekday, boundaries, calculateSukuyodo, compatibilityFor, end, roleFrom, shiftDate } from './engine.js';
 import { openSukuyodoExport } from './exports.js';
-import { mansions, references, roles } from './knowledge.js';
+import { compatibilityKinds, mansionGroups, mansionProfiles, mansions, references, roles, weekdays } from './knowledge.js';
 import { renderRing } from './ring.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
@@ -21,6 +21,42 @@ import { renderRing } from './ring.js';
 /** @param {MansionDay} day */
 function lunarLabel({ lunar, start }) {
   return `農曆 ${lunar.year} 年${lunar.leap ? '閏' : ''}${lunar.month} 月 ${lunar.day} 日 · 朔日 ${start}宿`;
+}
+
+/** @param {MansionDay} natal @param {string} civilBirthday */
+function profilePanel(natal, civilBirthday) {
+  const { name, group } = mansions[natal.index];
+  const weekday = birthWeekday(civilBirthday);
+  return el('section', { class: 'paper suyao-inspect suyao-profile' },
+    el('h3', {}, '你的本命宿性格'),
+    el('div', { class: 'suyao-profile-copy' }, el('strong', {}, name + '宿'), el('p', {}, mansionProfiles[name])),
+    el('details', { class: 'suyao-picker' }, el('summary', {}, '根據七宿進行分類'),
+      el('div', { class: 'suyao-profile-copy' }, el('strong', {}, group + '宿'), el('p', {}, mansionGroups[group])),
+      el('p', { class: 'suyao-meta' }, '以下沿用《宿曜經》卷上的七類宿名，解說採現代生活取象。'),
+      el('dl', { class: 'suyao-reference-list' }, ...Object.entries(mansionGroups).map(([type, text]) =>
+        el('div', { 'data-current': type === group ? '' : null },
+          el('dt', {}, type + '宿'),
+          el('dd', {}, el('strong', {}, mansions.filter((entry) => entry.group === type).map((entry) => entry.name).join('、')), ' · ' + text))))),
+    el('details', { class: 'suyao-picker' }, el('summary', {}, '根據星期進行分類'),
+      el('div', { class: 'suyao-profile-copy' }, el('strong', {}, `${weekday.name}出生 · ${weekday.ruler}`), el('p', {}, weekday.text)),
+      el('p', { class: 'suyao-meta' }, '以出生當地民用日期的星期取七曜，本命宿另依上方的換日設定。'),
+      el('dl', { class: 'suyao-reference-list' }, ...weekdays.map((entry) =>
+        el('div', { 'data-current': entry === weekday ? '' : null }, el('dt', {}, entry.name),
+          el('dd', {}, el('strong', {}, entry.ruler), ' · ' + entry.text))))));
+}
+
+/** @param {MansionDay} natal */
+function compatibilityPanel(natal) {
+  const entries = mansions.map(({ name }, index) => ({ name, ...compatibilityFor(natal.index, index) }));
+  return el('details', { class: 'paper suyao-forecast suyao-compatibility' },
+    el('summary', {}, '相合度一覽'),
+    el('p', { class: 'suyao-meta' }, `以你的${natal.name}宿對照二十七宿，包含同宿。關係取三九位置，近、中、遠是現代宿曜對宿位間隔的分法。`),
+    ...Object.entries(compatibilityKinds).map(([kind, text]) =>
+      el('section', { class: 'suyao-relation' }, el('h4', {}, kind), el('p', {}, text),
+        el('ul', { class: 'suyao-relation-list' }, ...entries.filter((entry) => entry.kind === kind)
+          .map(({ name, distance, fromNatal, fromOther }) => el('li', {},
+            el('div', {}, el('strong', {}, name + '宿'), distance ? el('span', { class: 'suyao-meta' }, distance) : null),
+            el('p', { class: 'suyao-meta' }, `你看對方 ${fromNatal} · 對方看你 ${fromOther}`)))))));
 }
 
 /** @param {SukuyodoResult} result @param {Profile} person @param {AbortSignal} signal
@@ -91,7 +127,8 @@ function resultView(result, person, signal, controls) {
         return el('li', {}, change);
       })));
     inspect(natal.index);
-    output.replaceChildren(summary, el('div', { class: 'suyao-diagram' }, wheel, glossary), forecast);
+    output.replaceChildren(summary, el('div', { class: 'suyao-diagram' }, wheel, glossary),
+      profilePanel(natal, result.original.solar), compatibilityPanel(natal), forecast);
     motion.start();
   }
   render(selected);

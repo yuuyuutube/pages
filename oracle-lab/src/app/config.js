@@ -31,7 +31,7 @@ export const routes = [
   { id: 'sukuyodo', name: '宿曜占星', icon: 'stars', load: () => import('../modules/sukuyodo/sukuyodo.js') },
   { id: 'numerology', name: '生命靈數', icon: 'pillars', load: () => import('../modules/numerology/numerology.js') },
   { id: 'vedic', name: '印度占星', icon: 'stars', load: () => import('../modules/vedic/vedic.js') },
-  { id: 'seven-luminaries', name: '七政四餘', icon: 'stars' },
+  { id: 'seven-luminaries', name: '七政四餘', icon: 'stars', load: () => import('../modules/seven-luminaries/seven-luminaries.js') },
   { id: 'nine-star-ki', name: '九星氣學', icon: 'compass' },
   { id: 'he-luo', name: '河洛理數', icon: 'pillars' },
   { id: 'maya', name: '瑪雅曆', icon: 'globe' },

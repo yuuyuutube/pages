@@ -1,6 +1,6 @@
 import { convertDate, firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { isGregorianDate } from '../../core/profiles-model.js';
-import { mansions, references } from './knowledge.js';
+import { mansions, references, weekdays } from './knowledge.js';
 
 /** @typedef {import('../../core/contracts.js').BirthDate} BirthDate */
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
@@ -14,6 +14,10 @@ const monthBeginnings = ['室', '奎', '胃', '畢', '參', '鬼', '張', '角',
   .map((name) => mansions.findIndex((mansion) => mansion.name === name));
 const steps = /** @type {const} */ (['榮', '衰', '安', '危', '成', '壞', '友', '親']);
 const groups = /** @type {const} */ (['命', '業', '胎']);
+const compatibilityByRole = /** @type {const} */ ({
+  命: '命', 業: '業胎', 胎: '業胎', 榮: '榮親', 親: '榮親', 友: '友衰', 衰: '友衰',
+  安: '安壞', 壞: '安壞', 危: '危成', 成: '危成',
+});
 const dayMs = 86_400_000;
 export const ruleset = {
   id: 'lunar-month-27', version: '1.0.0', calendar: '共用農曆曆表',
@@ -44,6 +48,19 @@ export function roleFrom(natal, target) {
   const step = offset % 9;
   return { offset, round: group + 1, role: step === 0 ? groups[group] : steps[step - 1] };
 }
+
+/** @param {number} natal @param {number} target */
+export function compatibilityFor(natal, target) {
+  const { offset, role: fromNatal } = roleFrom(natal, target);
+  const { offset: reverse, role: fromOther } = roleFrom(target, natal);
+  const kind = compatibilityByRole[fromNatal];
+  const stepsApart = Math.min(offset, reverse);
+  const distance = kind === '命' || kind === '業胎' ? null : stepsApart <= 4 ? '近距離' : stepsApart <= 8 ? '中距離' : '遠距離';
+  return { kind, distance, fromNatal, fromOther };
+}
+
+/** @param {string} solar Civil birthday before applying the late-Zi mansion rule. */
+export const birthWeekday = (solar) => weekdays[new Date(solar + 'T00:00:00Z').getUTCDay()];
 
 /** @param {BirthInput} birth @param {string} query @param {Boundary} [boundary] */
 export function calculateSukuyodo(birth, query, boundary = 'midnight') {

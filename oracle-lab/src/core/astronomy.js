@@ -70,3 +70,14 @@ export function trueAscendingNode(instant) {
   const nodeY = y * vz - z * vy;
   return circle(Math.atan2(nodeY, nodeX) / radians);
 }
+
+/** @param {number} instant */
+export function meanLunarFrame(instant) {
+  const t = astronomy.MakeTime(new Date(instant)).tt / 36525;
+  const node = 125.0445479 + t * (-1934.1362891 + t * (0.0020754 + t / 467441 - t * t / 60616000));
+  const sun = 280.4665 + 36000.7698 * t;
+  const moon = 218.3165 + 481267.8813 * t;
+  const nutationArcsec = -17.20 * Math.sin(node * radians) - 1.32 * Math.sin(2 * sun * radians)
+    - 0.23 * Math.sin(2 * moon * radians) + 0.21 * Math.sin(2 * node * radians);
+  return { centuries: t, node, nutationArcsec };
+}

@@ -1,5 +1,4 @@
-import astronomy from '../../../vendor/astronomy/astronomy.js';
-import { angularDifference, bodyPosition, chartAngles, circle, eclipticPosition, ephemeris } from '../../core/astronomy.js';
+import { angularDifference, bodyPosition, chartAngles, circle, eclipticPosition, ephemeris, meanLunarFrame } from '../../core/astronomy.js';
 import { convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
@@ -7,7 +6,6 @@ import { convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 /** @typedef {ReturnType<typeof calculateVedic>} VedicResult */
 
 const dayMs = 86_400_000;
-const degree = Math.PI / 180;
 const padaWidth = 10 / 3;
 const nakshatraWidth = 40 / 3;
 const classicalBodies = /** @type {const} */ (['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
@@ -29,16 +27,10 @@ export const ruleset = {
 
 /** @param {number} time UTC instant in milliseconds */
 export function siderealFrame(time) {
-  const centuries = astronomy.MakeTime(new Date(time)).tt / 36525;
-  const t = centuries;
+  const { centuries: t, node, nutationArcsec } = meanLunarFrame(time);
   const precession = t * (5028.796195 + t * (1.1054348 + t * (0.00007964 + t * (-0.000023857 - t * 0.0000000383))));
-  const node = 125.0445479 + t * (-1934.1362891 + t * (0.0020754 + t / 467441 - t * t / 60616000));
-  const sun = 280.4665 + 36000.7698 * t;
-  const moon = 218.3165 + 481267.8813 * t;
-  const nutation = -17.20 * Math.sin(node * degree) - 1.32 * Math.sin(2 * sun * degree)
-    - 0.23 * Math.sin(2 * moon * degree) + 0.21 * Math.sin(2 * node * degree);
   const meanAyanamsa = 23.857092 + precession / 3600;
-  return { ayanamsa: meanAyanamsa + nutation / 3600, rahu: circle(node - meanAyanamsa) };
+  return { ayanamsa: meanAyanamsa + nutationArcsec / 3600, rahu: circle(node - meanAyanamsa) };
 }
 
 /** @param {number} longitude */
