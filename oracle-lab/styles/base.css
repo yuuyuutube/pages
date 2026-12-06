@@ -267,14 +267,24 @@ svg { display: block; }
 .picker.has-value { background: var(--ink); color: var(--paper); }
 .picker-search { display: block; width: calc(100% - 32px); min-height: var(--tap); margin: 8px 16px 0; padding: 7px 10px; border: 1px solid var(--ink); }
 .picker-empty { padding: 10px 16px; font-size: 13px; }
-.calendar-field { border: 0; min-width: 0; margin: 0; padding: 0; }
-.calendar-field > legend { padding: 0; margin-bottom: 5px; }
-.calendar-field-parts { display: grid; gap: 5px; }
-.calendar-date-parts { grid-template-columns: minmax(91px, 1.15fr) repeat(2, minmax(65px, 1fr)); }
-.calendar-time-parts { grid-template-columns: repeat(2, minmax(66px, 1fr)); }
-.calendar-field-parts .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.calendar-field-parts .picker { gap: 3px; padding-inline: 6px; white-space: nowrap; }
-.calendar-field-parts .picker .icon { width: 13px; height: 13px; flex-shrink: 0; }
+.date-time-trigger { gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.date-time-panel { display: grid; gap: 10px; }
+.date-time-panel .dialog-actions { margin-top: 2px; }
+.date-time-jump, .date-time-units { display: flex; gap: 8px; }
+.date-time-jump > .field, .date-time-units > button { flex: 1; }
+.date-time-nav { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.date-time-period { margin: 0; font-size: 14px; font-weight: 650; }
+.date-time-empty { margin: 0; color: var(--mute); font-size: 13px; }
+.date-time-grid { display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+.date-time-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.date-time-months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.date-time-clock { grid-template-columns: repeat(6, minmax(0, 1fr)); max-height: min(470px, 59dvh); overflow-y: auto; }
+.date-time-weekday { text-align: center; font-size: 12px; padding-block: 4px; }
+.date-time-grid > button { min-height: var(--tap); padding: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.date-time-grid > button[aria-current] { border-color: var(--ink); }
+.date-time-grid > button:hover { background: var(--card); }
+.date-time-grid > button[aria-pressed="true"], .date-time-units > button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.date-time-grid > button:focus-visible { outline-offset: -3px; }
 .picker-options { display: grid; padding: 8px 16px 16px; }
 .picker-options button {
   display: flex;

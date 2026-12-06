@@ -2,7 +2,7 @@ import { href } from '../../app/config.js';
 import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { displayDate, isGregorianDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
-import { dateField } from '../../ui/calendar-fields.js';
+import { datePicker } from '../../ui/date-time-picker.js';
 import { diagramMotion } from '../../ui/diagram-motion.js';
 import { el } from '../../ui/dom.js';
 import { segments } from '../../ui/fields.js';
@@ -136,7 +136,7 @@ export function mount({ store, signal }) {
       return;
     }
 
-    const date = dateField('查詢日期', { value: query, minYear: firstYear, maxYear: lastYear, onChange: syncDateButtons, signal });
+    const date = datePicker('查詢日期', { value: query, minYear: firstYear, maxYear: lastYear, onChange: syncDateButtons, signal });
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     edit.addEventListener('click', () => editProfile(store, signal, person, () => setup.querySelector('button')));

@@ -1105,3 +1105,82 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
   .suyao-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .suyao-summary > div:last-child { grid-column: 1 / -1; }
 }
+
+/* Numerology */
+.num-page { --num-line: #cfc2b9; --num-ink: #3b302a; --num-soft: #685a51; --num-violet: #584968; }
+.num-setup { display: grid; gap: 10px; padding: 13px 15px; }
+.num-form, .num-result { display: grid; gap: 10px; }
+.num-header, .num-fields { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.num-fields { justify-content: start; align-items: end; }
+.num-fields .field { min-width: 104px; }
+.num-meta, .num-export-note { font-size: 13px; color: var(--mute); }
+.num-output:not(:empty), .num-output + .num-rules { margin-top: 12px; }
+.num-result h2:focus { outline: none; }
+.num-card-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 9px; }
+.num-card { padding: 13px; min-width: 0; }
+.num-life { background: #f5efdc; }
+.num-birthday { background: #f4e8e3; }
+.num-card h3, .num-cycle h3, .num-diagram h3 { font-size: 15px; }
+.num-value { display: block; margin-block: 2px; color: var(--num-ink); font: 700 clamp(34px, 7vw, 64px)/1.12 var(--font); }
+.num-card .num-theme { font-weight: 650; margin-bottom: 4px; }
+.num-card p { font-size: 13px; line-height: 1.53; }
+.num-life-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-block: 5px 9px; }
+.num-color { display: flex; align-items: center; gap: 6px; color: var(--num-soft); }
+.num-color span { width: 13px; height: 13px; border: 1px solid var(--num-soft); border-radius: 50%; }
+.num-personality { display: grid; gap: 3px; font-size: 13px; line-height: 1.55; margin: 9px 0 0; }
+.num-personality dt { margin-top: 5px; font-weight: 650; }
+.num-personality dd { margin: 0; }
+.num-birth-grid { padding: 13px; }
+.num-birth-grid h3 { margin: 0 0 8px; font-size: 15px; }
+.num-birth-grid h4 { margin: 8px 0 3px; font-size: 14px; }
+.num-birth-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 5fr); gap: 18px; }
+.num-nine-grid { display: block; width: 100%; max-width: 340px; margin: 0 auto 5px; border: 1px solid var(--num-line); background: #fcfaf5; }
+.num-grid-guide { fill: none; stroke: var(--num-line); stroke-width: .7; stroke-dasharray: 3 5; }
+.num-grid-stroke { stroke: #9279a7; stroke-width: 3.6; stroke-linecap: round; }
+.num-grid-disc { fill: #fcfaf5; }
+.num-grid-ring { fill: none; stroke: var(--num-violet); stroke-width: 1.3; }
+.num-nine-grid text { fill: var(--num-violet); font: 650 22px var(--font); }
+.num-grid-missing text { fill: var(--num-soft); opacity: .68; }
+.num-grid-lines { display: grid; gap: 8px; padding: 0; margin: 0 0 14px; list-style: none; font-size: 13px; }
+.num-grid-lines strong { color: var(--num-violet); }
+.num-grid-lines p { margin-top: 2px; }
+.num-missing h4 { margin-top: 13px; }
+.num-missing-item { margin-top: 4px; border-bottom: 1px solid var(--num-line); font-size: 13px; }
+.num-missing-item summary { cursor: pointer; padding: 8px 3px; }
+.num-missing-item summary strong { display: inline-grid; width: 23px; height: 23px; place-items: center; margin: 0 5px; border-radius: 50%; background: #ede7f0; color: var(--num-violet); }
+.num-missing-item p { margin: 0 3px 9px; padding-left: 13px; line-height: 1.55; }
+.num-diagram, .num-cycle { padding: 10px 13px; }
+.num-flow { display: block; width: min(100%, 490px); height: auto; margin: 4px auto; }
+.num-flow text { fill: var(--num-ink); }
+.num-flow-box { fill: #f2ede3; stroke: var(--num-line); }
+.num-flow-chip { fill: #e7e4d9; }
+.num-flow-master { fill: #eddda4; }
+.num-flow-outcome { fill: var(--num-violet); }
+.num-flow-connector { stroke: #9f8d81; stroke-width: 1.25; }
+.num-flow-caption { font: 600 16px var(--font); }
+.num-flow-input { font: 650 27px var(--font); }
+.num-flow-number { font: 650 23px var(--font); }
+.num-flow .num-flow-total { fill: #fffbf4; font: 600 16px var(--font); }
+.num-cycle-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 10px; }
+.num-cycle-summary > div { padding: 8px 11px; background: #edf0e7; border: 1px solid var(--num-line); }
+.num-cycle-summary > div + div { background: #eee8f0; }
+.num-cycle-summary dt { font-size: 12px; color: var(--num-soft); }
+.num-cycle-summary dd { margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.num-cycle-summary strong { font-size: 23px; }
+.num-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.num-month { display: grid; justify-items: center; gap: 1px; min-height: 46px; padding: 5px; border: 1px solid var(--num-line); background: var(--card); font-size: 12px; }
+.num-month strong { font-size: 18px; }
+.num-month:hover { border-color: var(--num-violet); }
+.num-month[aria-pressed="true"] { background: var(--num-violet); color: #fffbf4; }
+.num-rules { padding: 0 13px 8px; font-size: 13px; }
+.num-rules summary { min-height: 44px; padding-block: 9px; font-weight: 680; }
+.num-rules li { padding-block: 3px; }
+.num-rules li strong { display: inline-block; min-width: 5em; }
+.num-sources { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
+.num-sources a { text-decoration: underline; text-underline-offset: .18em; }
+.num-export-actions { flex-wrap: wrap; margin-top: 8px; }
+@media (max-width: 480px) {
+  .num-card, .num-cycle-summary > div { padding: 8px; }
+  .num-card-grid, .num-birth-layout { grid-template-columns: 1fr; }
+  .num-months { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -1,8 +1,10 @@
 import { el } from './dom.js';
 import { iconButton } from './buttons.js';
 
-/** @param {SVGElement[]} layers @param {AbortSignal} signal @param {{replay: string, skip: string}} labels */
-export function diagramMotion(layers, signal, labels) {
+/** @param {SVGElement[]} layers @param {AbortSignal} signal @param {{replay: string, skip: string}} labels
+ * @param {(layer: SVGElement, index: number) => Animation} [animate] */
+export function diagramMotion(layers, signal, labels, animate = (layer, index) =>
+  layer.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 230 * index, duration: 370, fill: 'backwards', easing: 'ease-out' })) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   /** @type {Animation[]} */
   let animations = [];
@@ -23,8 +25,7 @@ export function diagramMotion(layers, signal, labels) {
     stop();
     if (signal.aborted || reduced.matches) return;
     skip.disabled = false;
-    const run = layers.map((layer, index) => layer.animate([{ opacity: 0 }, { opacity: 1 }],
-      { delay: 230 * index, duration: 370, fill: 'backwards', easing: 'ease-out' }));
+    const run = layers.map(animate);
     animations = run;
     void Promise.allSettled(run.map((animation) => animation.finished)).then(() => { if (animations === run) stop(); });
   }

@@ -1,8 +1,10 @@
 import { copy } from '../../app/copy.js';
+import { library } from '../../core/chinese-calendar.js';
 import { profileTags } from '../../core/profile-tags.js';
 import { validateBirth } from '../../core/profiles-model.js';
 import { button, iconButton } from '../../ui/buttons.js';
-import { dateField, timeField } from '../../ui/calendar-fields.js';
+import { padded } from '../../ui/calendar-fields.js';
+import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
 import { checkbox, field, picker, segments } from '../../ui/fields.js';
@@ -35,33 +37,33 @@ export function editProfile(store, signal, profile, returnFocus) {
   }
 
   const nickname = field('暱稱', { type: 'text', name: 'nickname', required: true, maxlength: 36, value: profile?.nickname });
-  const date = dateField('出生日期', { signal: setup.signal, value: birth?.date.calendar === 'gregorian' ? birth.date.date : '' });
-  const lunarYear = field('農曆年', { type: 'number', name: 'lunarYear', min: 1, max: 9999, inputmode: 'numeric', value: savedLunar?.year });
-  const lunarMonth = field('月', { type: 'number', name: 'lunarMonth', min: 1, max: 12, inputmode: 'numeric', value: savedLunar?.month });
-  const lunarDay = field('日', { type: 'number', name: 'lunarDay', min: 1, max: 30, inputmode: 'numeric', value: savedLunar?.day });
-  const lunarFields = [lunarYear.input, lunarMonth.input, lunarDay.input];
-  const lunar = el('div', { class: 'lunar-fields' },
-    el('div', { class: 'form-grid thirds' }, lunarYear.node, lunarMonth.node, lunarDay.node),
-    checkbox('閏月', leap, (next) => { leap = next; }), speech(copy.inaccurateLunar));
-  const time = timeField('出生時間', { signal: setup.signal, value: birth?.time && birth.time.precision !== 'unknown' ? birth.time.value : '' });
+  const date = datePicker('出生日期', { signal: setup.signal, value: birth?.date.calendar === 'gregorian' ? birth.date.date : '' });
+  /** @param {number} year @param {number} month */
+  const lunarMonthLength = (year, month) => library.LunarYear.fromYear(year).getMonth(leap ? -month : month)?.getDayCount() ?? 0;
+  const lunarDate = datePicker('農曆出生日期', { signal: setup.signal, lunarMonthLength, value: savedLunar
+    ? `${padded(savedLunar.year, 4)}-${padded(savedLunar.month)}-${padded(savedLunar.day)}` : '' });
+  const leapMonth = checkbox('閏月', leap, (next) => {
+    leap = next;
+    if (lunarDate.value) {
+      const [year, month, day] = lunarDate.value.split('-').map(Number);
+      if (day > lunarMonthLength(year, month)) lunarDate.value = '';
+    }
+  });
+  const lunar = el('div', { class: 'lunar-fields' }, el('div', { class: 'form-grid' }, lunarDate.node, leapMonth), speech(copy.inaccurateLunar));
+  const time = timePicker('出生時間', { signal: setup.signal,
+    value: birth?.time && birth.time.precision !== 'unknown' ? birth.time.value : '' });
 
   /** @param {string} next */
   function updateCalendar(next) {
     calendar = next === 'lunar' ? 'lunar' : 'gregorian';
     date.node.hidden = calendar === 'lunar';
-    date.node.disabled = date.node.hidden;
     lunar.hidden = calendar !== 'lunar';
-    for (const input of lunarFields) {
-      input.disabled = lunar.hidden;
-      input.required = !lunar.hidden;
-    }
   }
 
   /** @param {string} next */
   function updatePrecision(next) {
     precision = next === 'exact' || next === 'approximate' ? next : 'unknown';
     time.node.hidden = precision === 'unknown';
-    time.node.disabled = time.node.hidden;
   }
 
   const dateType = segments('曆別', [{ value: 'gregorian', label: '公曆' }, { value: 'lunar', label: '農曆' }], calendar, updateCalendar);
@@ -147,10 +149,11 @@ export function editProfile(store, signal, profile, returnFocus) {
     error.hidden = true;
     try {
       if (calendar === 'gregorian' && !date.value) throw new Error('請先選擇出生年月日。');
+      if (calendar === 'lunar' && !lunarDate.value) throw new Error('請先選擇農曆出生年月日。');
       if (precision !== 'unknown' && !time.value) throw new Error('請先選擇出生時分。');
+      const [year, month, day] = lunarDate.value.split('-').map(Number);
       const input = validateBirth({
-        date: calendar === 'gregorian' ? { calendar, date: date.value } :
-          { calendar, year: lunarYear.input.valueAsNumber, month: lunarMonth.input.valueAsNumber, day: lunarDay.input.valueAsNumber, leap },
+        date: calendar === 'gregorian' ? { calendar, date: date.value } : { calendar, year, month, day, leap },
         time: precision === 'unknown' ? { precision } : { precision, value: time.value },
         place: {
           country: region === 'tw' ? (birth?.place.country === '臺灣' ? '臺灣' : '台灣') : region === 'other' ? otherCountry.input.value.trim() : '',

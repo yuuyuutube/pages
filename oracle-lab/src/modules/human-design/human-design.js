@@ -1,7 +1,7 @@
 import { href } from '../../app/config.js';
 import { displayDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
-import { timeField } from '../../ui/calendar-fields.js';
+import { timePicker } from '../../ui/date-time-picker.js';
 import { diagramMotion } from '../../ui/diagram-motion.js';
 import { el } from '../../ui/dom.js';
 import { picker, segments } from '../../ui/fields.js';
@@ -249,8 +249,8 @@ export function mount({ store, signal }) {
       return;
     }
     const exact = profile.birth.time.precision === 'exact';
-    const start = timeField('人類圖起始時分', { signal });
-    const end = timeField('人類圖結束時分', { signal });
+    const start = timePicker('人類圖起始時分', { signal, clearable: true });
+    const end = timePicker('人類圖結束時分', { signal, clearable: true });
     const button = el('button', { type: 'button', class: 'button primary' }, '排人類圖');
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
@@ -261,7 +261,7 @@ export function mount({ store, signal }) {
       output.replaceChildren();
       error.hidden = true;
       try {
-        const window = !exact && (start.hasParts || end.hasParts) ? { start: start.value, end: end.value } : null;
+        const window = !exact && (start.value || end.value) ? { start: start.value, end: end.value } : null;
         const result = calculateHumanDesign(profile.birth, window);
         const view = resultView(result, profile, running.signal);
         output.replaceChildren(view.section);

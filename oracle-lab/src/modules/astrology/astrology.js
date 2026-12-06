@@ -2,7 +2,7 @@ import { href } from '../../app/config.js';
 import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { displayDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
-import { dateField, timeField } from '../../ui/calendar-fields.js';
+import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
@@ -45,8 +45,8 @@ function astrologyGlossary() {
 /** @param {NatalChart} chart @param {(result: Transits | null) => void} update @param {AbortSignal} signal */
 function transitForm(chart, update, signal) {
   const now = new Date().toISOString();
-  const date = dateField('行運日期（UTC）', { value: now.slice(0, 10), minYear: firstYear, maxYear: lastYear, signal });
-  const time = timeField('行運時間（UTC）', { value: now.slice(11, 16), signal });
+  const date = datePicker('行運日期（UTC）', { value: now.slice(0, 10), minYear: firstYear, maxYear: lastYear, utc: true, signal });
+  const time = timePicker('行運時間（UTC）', { value: now.slice(11, 16), signal });
   const status = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const output = el('div', { class: 'astro-transit-output', 'aria-live': 'polite' });
   const form = el('form', { class: 'astro-transit-form' }, date.node, time.node,
@@ -192,8 +192,8 @@ export function mount({ store, signal }) {
 
     const profileForChart = profile;
     const exact = profile.birth.time.precision === 'exact';
-    const firstClock = timeField('起始時分', { signal });
-    const lastClock = timeField('結束時分', { signal });
+    const firstClock = timePicker('起始時分', { signal, clearable: true });
+    const lastClock = timePicker('結束時分', { signal, clearable: true });
     const window = exact ? null : el('details', { class: 'astro-time-window' },
       el('summary', {}, '限定出生時間範圍'),
       el('p', { class: 'astro-meta' }, '可填出生地同一天的起訖時分。留空會取樣整個民用日。'),
@@ -223,7 +223,7 @@ export function mount({ store, signal }) {
       tools.replaceChildren();
       error.hidden = true;
       try {
-        const range = !exact && (firstClock.hasParts || lastClock.hasParts)
+        const range = !exact && (firstClock.value || lastClock.value)
           ? { start: firstClock.value, end: lastClock.value } : null;
         const result = calculateNatal(profileForChart.birth, system, range);
         showResult(result, profileForChart, calculation.signal, animate);
