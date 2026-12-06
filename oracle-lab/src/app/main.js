@@ -1,0 +1,150 @@
+import { href, routes } from './config.js';
+import { copy } from './copy.js';
+import { ProfileStore } from '../core/profiles-store.js';
+import { iconButton, iconLink } from '../ui/buttons.js';
+import { openDialog } from '../ui/dialog.js';
+import { el } from '../ui/dom.js';
+import { announce } from '../ui/feedback.js';
+import { icon } from '../ui/icons.js';
+import { speech } from '../ui/npc.js';
+import { soundEnabled, toggleSound } from '../ui/sound.js';
+
+
+const app = document.getElementById('app');
+if (!app) throw new Error('找不到網站容器。');
+const root = /** @type {HTMLElement} */ (app);
+const main = el('main', { id: 'main', tabindex: '-1', class: 'main-content' });
+const homeLink = iconLink('home', '首頁', href('home'));
+const backLink = iconLink('back', '返回首頁', href('home'));
+backLink.hidden = true;
+const libraryLink = iconLink('gallery', '元件展示', href('gallery'), 'tool-button');
+const userName = el('span', { class: 'active-person-name' }, '訪客');
+const userButton = el('button', { class: 'profile-trigger', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '切換人物：訪客' },
+  icon('profile'), userName, icon('chevron'));
+const soundButton = iconButton('mute', '音效', () => {
+  toggleSound();
+  renderSound();
+}, 'tool-button');
+
+function renderSound() {
+  const enabled = soundEnabled();
+  soundButton.setAttribute('aria-pressed', String(enabled));
+  soundButton.title = enabled ? '關閉音效' : '開啟音效';
+  soundButton.replaceChildren(icon(enabled ? 'sound' : 'mute'));
+}
+
+renderSound();
+window.addEventListener('oracle:soundchange', renderSound);
+const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
+  el('div', { class: 'nav-side' }, homeLink, backLink),
+  el('div', { class: 'nav-center' }, userButton),
+  el('div', { class: 'nav-side nav-tools' }, soundButton, libraryLink));
+
+root.replaceChildren(nav, main);
+document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  main.focus();
+});
+
+const store = await ProfileStore.open();
+if (!store.persistent) announce(copy.storageUnavailable);
+store.addEventListener('storageerror', () => announce('生辰卡資料庫正在更新。請重新載入。'));
+const updateUser = () => {
+  const name = store.active?.nickname ?? '訪客';
+  userName.textContent = name;
+  userButton.setAttribute('aria-label', `切換人物：${name}`);
+  renderSound();
+};
+updateUser();
+store.addEventListener('change', updateUser);
+
+/** @type {AbortController} */
+let page;
+
+/** @param {string} name @param {string | null} id @param {boolean} marked @param {boolean} pinned */
+function profileOption(name, id, marked, pinned) {
+  const option = el('button', { type: 'button', class: 'quick-option', 'aria-pressed': String(marked) },
+    icon(id ? 'profile' : 'globe'), el('span', {}, name), pinned ? el('small', {}, '預設') : null,
+    marked ? icon('check') : null);
+  option.addEventListener('click', async () => {
+    option.disabled = true;
+    try {
+      await store.select(id);
+      announce(id ? `現在使用 ${name}。` : copy.guest);
+      option.closest('dialog')?.close();
+    } catch (error) {
+      announce(error instanceof Error ? error.message : '切換沒有完成，再試一次？');
+    } finally {
+      option.disabled = false;
+    }
+  });
+  return option;
+}
+
+userButton.addEventListener('click', () => {
+  const list = el('div', { class: 'quick-options', 'aria-label': '可用人物' },
+    profileOption('訪客', null, store.current.activeId === null, false),
+    ...store.current.profiles.map(({ nickname, id }) =>
+      profileOption(nickname, id, id === store.current.activeId, id === store.current.defaultId)));
+  const manage = el('a', { href: href('profiles'), class: 'button outline' }, '管理人物');
+  const panel = el('div', { class: 'dialog-body quick-body' }, list, manage);
+  const dialog = openDialog({ title: '切換人物', content: panel, sheet: true, signal: page?.signal });
+  userButton.setAttribute('aria-expanded', 'true');
+  dialog.addEventListener('close', () => userButton.setAttribute('aria-expanded', 'false'), { once: true });
+  manage.addEventListener('click', () => dialog.close());
+  const selected = list.querySelector('button[aria-pressed="true"]');
+  if (selected instanceof HTMLElement) selected.focus();
+});
+
+/** @param {string} name @param {boolean} [found] */
+function unavailable(name, found = true) {
+  const node = el('section', { class: 'closed-page paper' },
+    el('div', { class: 'closed-art' }, icon('lock')),
+    el('h1', {}, name),
+    found ? el('p', { class: 'status-chip' }, '尚未開放') : null,
+    speech(found ? copy.closed : copy.missingRoute));
+  return { node };
+}
+
+/** @param {boolean} [initial] */
+async function navigate(initial = false) {
+  page?.abort();
+  const currentPage = new AbortController();
+  page = currentPage;
+  const [id = 'home', detail, extra] = location.hash.replace(/^#\/?/, '').split('/');
+  const route = routes.find((item) => item.id === (id || 'home') && extra === undefined
+    && (detail === undefined || (item.id === 'profiles' && detail === 'new')));
+  const isHome = route?.id === 'home';
+  root.classList.toggle('is-home', isHome);
+  homeLink.hidden = !isHome;
+  backLink.hidden = isHome;
+  libraryLink.toggleAttribute('data-active', route?.id === 'gallery');
+  if (route?.id === 'gallery') libraryLink.setAttribute('aria-current', 'page');
+  else libraryLink.removeAttribute('aria-current');
+  document.title = `${isHome ? '生辰篇' : (route?.name ?? '找不到頁面')}｜ORACLE LAB`;
+  main.setAttribute('aria-busy', 'true');
+  main.replaceChildren(el('div', { class: 'skeleton', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));
+  /** @type {import('./config.js').View} */
+  let view;
+  try {
+    view = route?.load
+      ? (await route.load()).mount({ store, signal: currentPage.signal })
+      : unavailable(route?.name ?? '找不到頁面', Boolean(route));
+  } catch {
+    if (currentPage.signal.aborted) return;
+    view = { node: el('section', { class: 'closed-page paper' }, speech('這扇門暫時卡住了。重新載入再試試？')) };
+  }
+  if (currentPage.signal.aborted) return;
+  main.replaceChildren(view.node);
+  main.removeAttribute('aria-busy');
+  main.scrollTop = 0;
+  window.scrollTo(0, 0);
+  if (!initial) (view.focus ?? main).focus({ preventScroll: true });
+  if (route?.id === 'profiles' && detail === 'new') {
+    window.history.replaceState(null, '', href('profiles'));
+    view.node.dispatchEvent(new Event('create-profile'));
+  }
+}
+
+window.addEventListener('hashchange', () => { void navigate(); });
+await navigate(true);
