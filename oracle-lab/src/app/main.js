@@ -1,3 +1,4 @@
+import { bondApp } from './bond-apps.js';
 import { href, routes } from './config.js';
 import { openChapterMenu } from './chapter-menu.js';
 import { copy } from './copy.js';
@@ -130,20 +131,21 @@ async function navigate(initial = false) {
   page = currentPage;
   const [id = 'home', detail, extra] = location.hash.replace(/^#\/?/, '').split('/');
   const route = routes.find((item) => item.id === (id || 'home') && extra === undefined
-    && (detail === undefined || (item.id === 'profiles' && detail === 'new')));
+    && (detail === undefined || (item.id === 'profiles' && detail === 'new') || (item.id === 'bond' && Boolean(bondApp(detail)))));
   const isHome = route?.id === 'home';
   root.classList.toggle('is-home', isHome);
   homeLink.hidden = !isHome;
   backLink.hidden = isHome;
   activeRoute = route?.id;
-  document.title = `${isHome ? '生辰篇' : (route?.name ?? '找不到頁面')}｜ORACLE LAB`;
+  const routeName = route?.id === 'bond' && detail ? `${bondApp(detail)?.name}｜${route.name}` : route?.name;
+  document.title = `${isHome ? '生辰篇' : (routeName ?? '找不到頁面')}｜ORACLE LAB`;
   main.setAttribute('aria-busy', 'true');
   main.replaceChildren(el('div', { class: 'skeleton', 'aria-hidden': 'true' }, el('i'), el('i'), el('i')));
   /** @type {import('./config.js').View} */
   let view;
   try {
     view = route?.load
-      ? (await route.load()).mount({ store, signal: currentPage.signal })
+      ? (await route.load()).mount({ store, signal: currentPage.signal, detail })
       : unavailable(route?.name ?? '找不到頁面', Boolean(route));
   } catch {
     if (currentPage.signal.aborted) return;

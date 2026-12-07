@@ -1,11 +1,14 @@
 import { el } from '../../ui/dom.js';
-import { branchOrder, threeSidesAndOpposite } from './engine.js';
-import { glossary, knowledgeSource, palaceLabel, palaces, stars, transformationReadings } from './knowledge.js';
+import { icon } from '../../ui/icons.js';
+import { branchOrder, extraGroups, threeSidesAndOpposite } from './engine.js';
+import { extraGroupReadings, glossary, knowledgeSource, palaceLabel, palaces, stars, transformationReadings } from './knowledge.js';
 
 /** @typedef {import('./engine.js').ZiweiResult} ZiweiResult */
 /** @typedef {ZiweiResult['data']['palaces'][number]} Palace */
 /** @typedef {{type: string; star: string; branch: string | null}[]} Transformations */
-/** @typedef {{label: string; anchorBranch: string; byBranch: {branch: string; name: string}[]; transformations: Transformations}} Layer */
+/** @typedef {{label: string; anchorBranch: string; byBranch: {branch: string; name: string}[]; transformations: Transformations; stars?: {branch: string; names: string[]}[]}} Layer */
+/** @typedef {{ extras?: boolean; selfMarks?: boolean }} ViewOptions */
+/** @typedef {ZiweiResult['data']['flights'][number]} Flight */
 
 const grid = [[4,3], [4,2], [4,1], [3,1], [2,1], [1,1], [1,2], [1,3], [1,4], [2,4], [3,4], [4,4]];
 
@@ -53,8 +56,34 @@ function transformation(value) {
   return el('span', { class: 'zi-transform', 'data-transform': value }, value);
 }
 
-/** @param {Palace} palace @param {Layer} layer */
-function palaceDetails(palace, layer) {
+/** @param {'outward' | 'inward'} direction @param {string} type */
+function selfMark(direction, type) {
+  const name = `${direction === 'outward' ? '離心' : '向心'}自化${type.slice(1)}`;
+  return el('span', { class: 'zi-self', 'data-transform': type.slice(1), 'aria-label': name, title: name },
+    icon(direction === 'outward' ? 'export' : 'import'), type.slice(1));
+}
+
+/** @param {ZiweiResult} result @param {Flight} flight @param {(branch: string) => void} select */
+function flightDetails(result, flight, select) {
+  const nameOf = (/** @type {string} */ branch) => result.data.palaces.find((item) => item.branch === branch)?.name ?? branch;
+  return el('div', { class: 'zi-flights' },
+    el('h4', {}, `宮干飛化 · ${flight.stem}干`),
+    el('ul', {}, ...flight.flows.map(({ type, star, target }) => {
+      const go = el('button', { type: 'button', class: 'zi-flight-target', disabled: !target,
+        'aria-label': `${type}${star}${target ? `飛入本命${palaceLabel(nameOf(target))}${target}` : '未安入盤面'}` },
+      transformation(type), el('strong', {}, star), el('span', { 'aria-hidden': 'true' }, '→'),
+      el('small', {}, target ? `${palaceLabel(nameOf(target))} ${target}` : '未安入盤面'));
+      go.addEventListener('click', () => { if (target) select(target); });
+      return el('li', {}, go);
+    })),
+    flight.outward.length || flight.inward.length ? el('p', { class: 'zi-small' },
+      flight.outward.length ? `離心自化：本宮${flight.stem}干化出本宮的${flight.outward.map(({ type, star }) => `${star}${type}`).join('、')}。` : '',
+      flight.inward.length ? `向心自化：對宮${flight.inward[0].from}的${result.data.flights.find(({ branch }) => branch === flight.inward[0].from)?.stem}干化入本宮的${flight.inward.map(({ type, star }) => `${star}${type}`).join('、')}。` : '')
+      : el('p', { class: 'zi-small' }, '本宮沒有自化。'));
+}
+
+/** @param {Palace} palace @param {Layer} layer @param {ZiweiResult} result @param {(branch: string) => void} select */
+function palaceDetails(palace, layer, result, select) {
   const label = layer.byBranch.find(({ branch }) => branch === palace.branch)?.name ?? palace.name;
   const reading = palaces[/** @type {keyof typeof palaces} */ (label)];
   const notes = el('div', { class: 'zi-palace-reading' },
@@ -74,14 +103,22 @@ function palaceDetails(palace, layer) {
       star.brightness ? el('p', {}, `落入 ${palace.branch}，亮度標記為「${star.brightness}」。${glossary.亮度}`) : null,
       ...marks.map(({ type }) => el('p', {}, `${type}。${transformationReadings[/** @type {keyof typeof transformationReadings} */ (type)]}`)));
   });
+  const flows = layer.stars?.find(({ branch }) => branch === palace.branch)?.names ?? [];
+  const flight = result.data.flights.find(({ branch }) => branch === palace.branch);
   return el('div', { class: 'zi-selected-detail' },
     notes,
     !major ? el('p', { class: 'zi-small zi-empty-palace' }, glossary.空宮) : null,
-    el('div', { class: 'zi-stars' }, ...list));
+    el('div', { class: 'zi-stars' }, ...list),
+    flows.length ? el('p', { class: 'zi-flow-line' }, el('strong', {}, `${layer.label}流曜`), ' ', flows.join('・')) : null,
+    explanation('更多星曜', el('dl', { class: 'zi-extra-list' }, ...extraGroups.flatMap((group) => {
+      const names = palace.extras.filter((star) => star.group === group).map(({ name }) => name);
+      return [el('dt', {}, group), el('dd', {}, names.length ? names.join('・') : '—')];
+    })), el('p', { class: 'zi-small' }, ...extraGroups.map((group) => `${group}：${extraGroupReadings[group]}`).join(' '))),
+    flight ? flightDetails(result, flight, select) : null);
 }
 
-/** @param {ZiweiResult} result @param {Layer} layer @param {string} [initial] */
-export function palaceView(result, layer, initial = layer.anchorBranch) {
+/** @param {ZiweiResult} result @param {Layer} layer @param {ViewOptions} [options] @param {string} [initial] */
+export function palaceView(result, layer, options = {}, initial = layer.anchorBranch) {
   const chart = el('div', { class: 'zi-chart', 'aria-label': `${layer.label}十二宮` });
   const center = el('div', { class: 'zi-center' });
   const details = el('div', { class: 'zi-detail', 'aria-live': 'polite' });
@@ -95,6 +132,12 @@ export function palaceView(result, layer, initial = layer.anchorBranch) {
     const main = palace.stars.filter((star) => star.category === '主星');
     const auxiliaries = palace.stars.filter((star) => star.category !== '主星');
     const marks = layer.transformations.filter((mark) => mark.branch === branch);
+    const flows = layer.stars?.find((item) => item.branch === branch)?.names ?? [];
+    const flight = result.data.flights.find((item) => item.branch === branch);
+    const selfMarks = options.selfMarks && flight
+      ? [...flight.outward.map(({ type }) => selfMark('outward', type)), ...flight.inward.map(({ type }) => selfMark('inward', type))] : [];
+    const extras = options.extras ? palace.extras.filter(({ group }) => group === '雜曜').map(({ name }) => name) : [];
+    const gods = options.extras ? extraGroups.slice(1).map((group) => palace.extras.find((star) => star.group === group)?.name).filter(Boolean) : [];
     const button = el('button', {
       type: 'button', class: 'zi-palace', style: `--row:${row};--column:${column};--reveal:${palace.index}`,
       'aria-label': `${layer.label}${palaceLabel(name)} ${palace.stem}${branch}`, 'aria-pressed': 'false',
@@ -107,7 +150,9 @@ export function palaceView(result, layer, initial = layer.anchorBranch) {
       el('span', { class: star.system === '紫微系' ? 'zi-purple-star' : 'zi-fu-star' }, star.name))
       : [el('span', { class: 'zi-no-star' }, '空宮')])),
     el('span', { class: 'zi-chart-minor' }, auxiliaries.length ? auxiliaries.slice(0, 2).map(({ name }) => name).join('・') : ''),
-    el('span', { class: 'zi-chart-chem' }, ...marks.map(({ type }) => transformation(type.slice(1)))));
+    extras.length || gods.length ? el('span', { class: 'zi-chart-extra' }, [...extras, ...gods].join('・')) : null,
+    flows.length ? el('span', { class: 'zi-chart-flow' }, flows.join('・')) : null,
+    el('span', { class: 'zi-chart-chem' }, ...marks.map(({ type }) => transformation(type.slice(1))), ...selfMarks));
     button.addEventListener('click', () => select(branch));
     buttons.set(branch, button);
     chart.append(button);
@@ -135,7 +180,10 @@ export function palaceView(result, layer, initial = layer.anchorBranch) {
       });
       return next;
     }));
-    details.replaceChildren(palaceDetails(target, layer));
+    details.replaceChildren(palaceDetails(target, layer, result, (next) => {
+      select(next);
+      buttons.get(next)?.focus();
+    }));
   }
   select(initial);
   const marks = layer.transformations.map(({ type, branch, star }) => {
@@ -152,7 +200,7 @@ export function palaceView(result, layer, initial = layer.anchorBranch) {
       el('div', { class: 'zi-sihua-list' }, ...marks), explanation('四化如何疊入', el('p', {}, glossary.四化))),
     el('div', { class: 'paper zi-box' }, details, circles,
       explanation('三方四正怎麼看', el('p', {}, glossary.三方四正)))));
-  return { node };
+  return { node, select };
 }
 
 export function encyclopedia() {

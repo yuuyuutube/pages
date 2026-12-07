@@ -1,8 +1,9 @@
 import { circle, eclipticPosition } from '../../core/astronomy.js';
-import { civilSolar, convertDate, library, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 import { mansionBoundaries, mansionFor } from '../seven-luminaries/engine.js';
 import { siderealFrame, zodiacPlacement } from '../vedic/engine.js';
-import { dayMansion, shiftDate } from './engine.js';
+import { dayMansion, monthBeginnings, shiftDate } from './engine.js';
+import { kyurekiDay } from './kyureki.js';
 import { mansions } from './knowledge.js';
 import { ryohanTable, specialMansionByWeekday } from './calendar-rules.js';
 
@@ -10,9 +11,9 @@ const dayMs = 86_400_000;
 const names28 = '角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫';
 const six = { 0: '命宿', 3: '意宿', 9: '事宿', 12: '剋宿', 15: '聚宿', 19: '同宿' };
 export const specialNotes = {
-  甘露吉祥日: '按星期與農曆查表宿的組合選出，傳統多與修福、合作相聯。',
-  金剛峯日: '按星期與農曆查表宿的組合選出，傳統多取堅定、破除障礙之象。',
-  羅剎日: '按星期與農曆查表宿的組合選出，傳統多取守成與審慎之象。',
+  甘露吉祥日: '按星期與日本舊曆查表宿的組合選出，傳統多與修福、合作相聯。',
+  金剛峯日: '按星期與日本舊曆查表宿的組合選出，傳統多取堅定、破除障礙之象。',
+  羅剎日: '按星期與日本舊曆查表宿的組合選出，傳統多取守成與審慎之象。',
 };
 
 /** @param {string} date */
@@ -27,27 +28,30 @@ export function dutyMansion(date, ox = 'dou') {
   return { name: names28[index], index, element, index27, merged: mansions[index27].name };
 }
 
-/** @param {ReturnType<typeof dayMansion>} day @param {import('./engine.js').LeapPolicy} leap @param {number} natalIndex */
+/**
+ * Almanac tags follow yakumoin's modern Japanese calendar: the lookup mansion is re-derived
+ * from the Japanese 旧暦 (JST new moons and 中気), which can start a month one day later
+ * than the shared Chinese calendar used for 本命宿 and the daily list.
+ * @param {ReturnType<typeof dayMansion>} day @param {import('./engine.js').LeapPolicy} leap @param {number} natalIndex
+ */
 export function calendarTags(day, leap, natalIndex) {
-  const { lunar, solar, effectiveMonth } = day;
-  const actualFirst = shiftDate(solar, 1 - lunar.day);
-  let ruleFirst = actualFirst;
-  if (lunar.leap) {
-    const ruleYear = effectiveMonth === 1 && lunar.month === 12 ? lunar.year + 1 : lunar.year;
-    ruleFirst = library.Lunar.fromYmd(ruleYear, effectiveMonth, 1).getSolar().toYmd();
-  }
+  const { solar } = day;
+  const k = kyurekiDay(solar);
+  const effectiveMonth = k.leap && k.day >= 16 && leap === 'split' ? k.month % 12 + 1 : k.month;
+  const index = (monthBeginnings[effectiveMonth - 1] + k.day - 1) % mansions.length;
+  const ruleFirst = !k.leap ? k.first : effectiveMonth === k.month ? k.previousFirst : k.next;
   const rule = ryohanTable[effectiveMonth - 1].find(([w]) => w === weekday(ruleFirst));
-  const dayStart = lunar.leap && leap === 'split' && lunar.day >= 16 ? 16 : 1;
-  const count = civilSolar(shiftDate(actualFirst, 29)).getLunar().getDay() === 30 ? 30 : 29;
-  const dayEnd = lunar.leap && leap === 'split' && lunar.day < 16 ? 15 : count;
+  const dayStart = k.leap && leap === 'split' && k.day >= 16 ? 16 : 1;
+  const dayEnd = k.leap && leap === 'split' && k.day < 16 ? 15 : k.length;
   const start = rule ? Math.max(rule[1], dayStart) : 0;
   const end = rule ? Math.min(rule[2], dayEnd) : -1;
-  const ryohan = start <= end ? { from: shiftDate(actualFirst, start - 1), to: shiftDate(actualFirst, end - 1),
-    active: lunar.day >= start && lunar.day <= end } : null;
+  const ryohan = start <= end ? { from: shiftDate(k.first, start - 1), to: shiftDate(k.first, end - 1),
+    active: k.day >= start && k.day <= end } : null;
   const labels = /** @type {(keyof typeof specialNotes)[]} */ (Object.keys(specialNotes));
-  const special = labels.filter((_, i) => specialMansionByWeekday[i][weekday(solar)] === day.index);
-  const offset = (day.index - natalIndex + 27) % 27;
-  return { special, ryohan, harm: ryohan?.active ? six[/** @type {keyof typeof six} */ (offset)] ?? null : null };
+  const special = labels.filter((_, i) => specialMansionByWeekday[i][weekday(solar)] === index);
+  const offset = (index - natalIndex + 27) % 27;
+  return { special, ryohan, harm: ryohan?.active ? six[/** @type {keyof typeof six} */ (offset)] ?? null : null,
+    index, name: mansions[index].name, kyureki: { month: k.month, day: k.day, leap: k.leap } };
 }
 
 /** @param {number} instant */

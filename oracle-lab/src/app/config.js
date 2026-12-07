@@ -8,13 +8,13 @@ export const config = {
   maxBackupBytes: 2_000_000,
 };
 
-/** @typedef {'home' | 'profiles' | 'gallery' | 'bazi' | 'ziwei' | 'directions' | 'astrology' | 'human-design' | 'sukuyodo' | 'numerology' | 'vedic' | 'seven-luminaries' | 'nine-star-ki' | 'he-luo' | 'maya' | 'qimen-lifetime' | 'timeline' | 'lab' | 'personal-oracle'} RouteId */
+/** @typedef {'home' | 'profiles' | 'gallery' | 'bond' | 'bazi' | 'ziwei' | 'directions' | 'astrology' | 'human-design' | 'sukuyodo' | 'numerology' | 'vedic' | 'seven-luminaries' | 'nine-star-ki' | 'he-luo' | 'maya' | 'qimen-lifetime' | 'timeline' | 'lab' | 'personal-oracle'} RouteId */
 
 /** @typedef {{ node: HTMLElement; focus?: HTMLElement }} View */
 
 /** @typedef {import('../core/profiles-store.js').ProfileStore} ProfileStore */
 
-/** @typedef {{ store: ProfileStore; signal: AbortSignal }} PageContext */
+/** @typedef {{ store: ProfileStore; signal: AbortSignal; detail?: string }} PageContext */
 
 /** @typedef {{ id: RouteId; name: string; icon: string; load?: () => Promise<{mount: (context: PageContext) => View}> }} Route */
 
@@ -23,6 +23,7 @@ export const routes = [
   { id: 'home', name: '首頁', icon: 'home', load: () => import('../modules/home/home.js') },
   { id: 'profiles', name: '人物資料', icon: 'profile', load: () => import('../modules/profiles/profiles.js') },
   { id: 'gallery', name: '元件展示', icon: 'gallery', load: () => import('../modules/gallery/gallery.js') },
+  { id: 'bond', name: '緣分篇', icon: 'handshake', load: () => import('../modules/bond/bond.js') },
   { id: 'bazi', name: '八字探索', icon: 'pillars', load: () => import('../modules/bazi/bazi.js') },
   { id: 'ziwei', name: '紫微斗數', icon: 'stars', load: () => import('../modules/ziwei/ziwei.js') },
   { id: 'directions', name: '八宅命卦', icon: 'compass', load: () => import('../modules/directions/directions.js') },
@@ -41,7 +42,7 @@ export const routes = [
   { id: 'personal-oracle', name: '個人命理總覽', icon: 'card' },
 ];
 
-export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery'].includes(route.id));
+export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery', 'bond'].includes(route.id));
 
 /** @param {RouteId} id */
 export const href = (id) => id === 'home' ? '#/' : `#/${id}`;

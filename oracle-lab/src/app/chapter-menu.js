@@ -1,3 +1,4 @@
+import { bondApps } from './bond-apps.js';
 import { chapters, href } from './config.js';
 import { openDialog } from '../ui/dialog.js';
 import { el, idFor } from '../ui/dom.js';
@@ -6,7 +7,6 @@ import { icon } from '../ui/icons.js';
 const chapterPreviews = /** @type {const} */ ([
   ['時序篇', 'TIME', 'timeline', ['萬年曆', '奇門時空儀', '傳統擇日', '日本吉日曆', '大六壬', '小六壬', '太乙神數', '金口訣', '三式合一', '個人命理日曆']],
   ['空間篇', 'SPACE', 'compass', ['玄空飛星', '陽宅風水模擬器', '3D 風水工作室', '多人住宅方位疊圖', '台灣五行地圖', '世界城市五行地圖']],
-  ['緣分篇', 'BOND', 'handshake', ['生肖配對', '八字合婚', '紫微關係分析', '宿曜相性', '西洋占星合盤', '人類圖合圖', '紅線研究所', '多人關係宇宙']],
   ['占卜篇', 'RITUAL', 'card', ['塔羅', '塔羅關係百科', '雷諾曼卡', '易經金錢卦', '蓍草占卜', '六爻', '梅花易數', '盧恩符文', '西方地占術', '月老求籤', '日本御神籤', '擲筊']],
   ['宇宙篇', 'COSMOS', 'stars', ['即時天象觀測', '行星運行', '月相', '逆行', '太陽回歸盤', '月亮回歸盤', '太陽弧', '主限推運', '黃道釋放', '調波盤', '世俗占星', '占星地理學', '重置星盤']],
   ['萬象篇', 'SYNTHESIS', 'globe', ['百家命理會議室', '東西方命理交叉觀測所', '世界命理博物館', '個人時空風水系統', '人生時空地圖', '跨體系命理實驗室', '全體系 AI 解盤資料包', '個人玄學作業系統 ORACLE OS']],
@@ -52,9 +52,17 @@ export function openChapterMenu(active, signal, opener) {
     class: 'button outline mega-gallery', href: href('gallery'), 'aria-current': active === 'gallery' ? 'page' : undefined,
   }, icon('gallery'), '元件展示', icon('arrow'));
   const birth = el('h3', { class: 'mega-birth-title', id: idFor('birth-volume') }, '生辰篇', el('span', { lang: 'en' }, 'BIRTH'));
+  const bondTitle = el('h3', { class: 'mega-birth-title', id: idFor('bond-volume') }, '緣分篇', el('span', { lang: 'en' }, 'BOND'));
+  const bondHub = el('a', { class: 'mega-chapter chapter-bond', href: href('bond'), 'aria-current': active === 'bond' ? 'page' : undefined },
+    el('span', { class: 'chapter-glyph' }, icon('handshake')), el('span', {}, '人物組合與群組'), icon('arrow'));
+  const bondUpcoming = bondApps.map(({ id, name, icon: glyph }) =>
+    el('div', { class: `mega-chapter bond-app-${id} mega-chapter-locked` },
+      el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('lock')));
   const content = el('nav', { class: 'dialog-body mega-chapters', 'aria-label': '所有篇目' },
     el('section', { class: 'mega-birth', 'aria-labelledby': birth.id }, birth,
       group('已開放', live), group('即將開放', upcoming)),
+    el('section', { class: 'mega-birth mega-bond', 'aria-labelledby': bondTitle.id }, bondTitle,
+      group('已開放', [bondHub]), group('即將開放', bondUpcoming)),
     previewGroup('其他篇目預告', volumeList(chapterPreviews)), previewGroup('長期構想', volumeList(longTermPreviews)), gallery);
   const dialog = openDialog({ title: '展示所有篇目', content, sheet: true, signal, returnFocus: opener });
   dialog.classList.add('chapter-mega-dialog');

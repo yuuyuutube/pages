@@ -9,6 +9,7 @@ import { editProfile } from '../profiles/profile-form.js';
 import { compassMotion } from './compass-motion.js';
 import { calculateDirections, parameterLabels } from './engine.js';
 import { openDirectionsExports } from './exports.js';
+import { housePanel } from './house-view.js';
 import { concepts, housingNotes, references, relationGuide, relations, starElementNote, toneLabels } from './knowledge.js';
 import { chartMethod, directionOverview, sectorReading, trigramExplanation } from './reading-view.js';
 
@@ -52,7 +53,8 @@ function chartView(chart, signal) {
   const compass = directionCompass(sectors.map(({ id, label, relation }) => (
     { id, heading: label, detail: relation.name, tone: relation.tone }
   )), center, home.id, showSector);
-  compass.node.setAttribute('aria-describedby', 'direction-select-hint');
+  const hintId = idFor('direction-select-hint');
+  compass.node.setAttribute('aria-describedby', hintId);
   compass.points.forEach((control) => control.setAttribute('aria-controls', detailId));
   compass.node.addEventListener('click', (event) => {
     if (event.detail > 0 && event.target instanceof Element && event.target.closest('button')
@@ -75,7 +77,7 @@ function chartView(chart, signal) {
   const plot = el('div', { class: 'directions-chart' },
     el('div', { class: 'paper directions-wheel-panel' },
       el('div', { class: 'directions-wheel-toolbar' },
-        el('p', { id: 'direction-select-hint', class: 'directions-meta' }, '點選方位查看游年'), motion.controls),
+        el('p', { id: hintId, class: 'directions-meta' }, '點選方位查看游年'), motion.controls),
       compass.node,
       el('div', { class: 'directions-legend' },
         el('span', { 'data-tone': 'support' }, toneLabels.support),
@@ -101,9 +103,10 @@ export function mount({ store, signal }) {
   const tools = el('div', { class: 'inline-tools' });
   const setup = el('div', { class: 'paper directions-setup' });
   const resultArea = el('div', { class: 'directions-results' });
+  const house = housePanel(store, signal);
   const page = el('section', { class: 'content-wrap directions-page' },
     el('div', { class: 'page-heading' }, el('h1', {}, '八宅命卦'), tools),
-    setup, resultArea, encyclopedia(),
+    setup, resultArea, house.node, encyclopedia(),
     el('p', { class: 'directions-meta directions-source' }, '八宅方位解說屬傳統文化取象。 ',
       el('a', { href: 'https://github.com/voidforall/fengshui.skill/blob/a17780098a4a6bfb5336d044d79f96f0151e32fc/docs/how-it-works.md#各项怎么算' }, '計算參考')));
   signal.addEventListener('abort', () => chartRun?.abort(), { once: true });
@@ -172,7 +175,7 @@ export function mount({ store, signal }) {
         choices.length ? el('div', { class: 'inline-tools directions-choices', role: 'group', 'aria-label': '候選方位盤' }, ...choices) : null,
         warnings.length ? el('ul', { class: 'directions-warnings', 'aria-label': '排盤說明' }, ...warnings) : null),
       surface);
-    tools.append(iconButton('export', '匯出八宅', () => openDirectionsExports(result, active, person, run)));
+    tools.append(iconButton('export', '匯出八宅', () => openDirectionsExports(result, active, person, run, house.snapshot)));
     show(0);
     title.focus({ preventScroll: true });
 

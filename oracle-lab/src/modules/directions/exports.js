@@ -13,9 +13,14 @@ import { concepts, toneLabels, trigramNotes } from './knowledge.js';
 /** @typedef {import('../../core/contracts.js').ExportPrivacy} ExportPrivacy */
 /** @typedef {import('./engine.js').DirectionsResult} DirectionsResult */
 /** @typedef {ReturnType<typeof makeShare>} Share */
+/** @typedef {ReturnType<ReturnType<typeof import('./house-view.js').housePanel>['snapshot']>} HouseSnapshot */
 
-/** @param {DirectionsResult} result @param {number} active @param {Profile} profile @param {ExportPrivacy} privacy */
-export function makeShare(result, active, profile, privacy) {
+/**
+ * 住宅坐向只有在勾選後才加入，且不含多人疊圖的人物資料。
+ * @param {DirectionsResult} result @param {number} active @param {Profile} profile @param {ExportPrivacy} privacy
+ * @param {HouseSnapshot | null} [house]
+ */
+export function makeShare(result, active, profile, privacy, house = null) {
   const { original, normalized, data, ...metadata } = result;
   return {
     ...metadata, activeCandidate: active + 1, timeBasis: normalized.timeBasis,
@@ -30,8 +35,26 @@ export function makeShare(result, active, profile, privacy) {
       parameter: parameterLabels[parameter],
       raw, home, sectors,
     })),
+    ...(house ? { house } : {}),
     glossary: concepts,
   };
+}
+
+/** @param {HouseSnapshot} house */
+function houseMarkdown(house) {
+  const stars = house.flyingStars;
+  return [
+    '', '## 住宅坐向', '',
+    `- ${house.title} · ${house.group}`, `- ${house.ruleset.house}`,
+    ...house.sectors.map(({ label, degrees, trigram, relation, tone }) => `- ${label} ${degrees}° · ${trigram}卦 · ${relation}（${toneLabels[tone]}）`),
+    ...(stars ? [
+      '', `### 玄空飛星 · ${stars.period}運${stars.pattern ? ' · ' + stars.pattern : ''}`, '',
+      `- 入住或完工年 ${stars.year}`, ...[stars.ruleset.period, stars.ruleset.stars, stars.ruleset.replacement].map((rule) => '- ' + rule),
+      ...stars.palaces.map(({ id, base, mountain, facing, role }) =>
+        `- ${id === 'C' ? '中宮' : id}${role === 'sitting' ? '（坐）' : role === 'facing' ? '（向）' : ''} 山星 ${mountain} · 向星 ${facing} · 運星 ${base}`),
+      ...stars.notes.map((note) => '- ' + note),
+    ] : []),
+  ];
 }
 
 /** @param {Share} share */
@@ -50,6 +73,7 @@ function markdown(share) {
       ...sectors.map(({ label, degrees, trigram, relation }) =>
         `- ${label} ${degrees}° · ${trigram}卦 · ${relation.name}（${relation.star}／${toneLabels[relation.tone]}／${relation.change}） ${relation.text}`),
     ]),
+    ...(share.house ? houseMarkdown(share.house) : []),
     '', '## 術語', '', ...Object.entries(share.glossary).map(([name, body]) => `- ${name}：${body}`),
     '', '## 注意事項', '', ...share.warnings.map(({ message }) => '- ' + message),
     '- 方位解說屬傳統文化取象。', '', '## 來源', '', ...share.ruleset.sources, '',
@@ -122,9 +146,13 @@ function png(share) {
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('分享圖片產生失敗。')), 'image/png')));
 }
 
-/** @param {DirectionsResult} result @param {number} active @param {Profile} profile @param {AbortSignal} signal */
-export function openDirectionsExports(result, active, profile, signal) {
+/**
+ * @param {DirectionsResult} result @param {number} active @param {Profile} profile @param {AbortSignal} signal
+ * @param {() => HouseSnapshot} [house]
+ */
+export function openDirectionsExports(result, active, profile, signal, house) {
   const privacy = { includeNickname: false, includeBirthDate: false, includeBirthTime: false, includeBirthPlace: false };
+  let includeHouse = false;
   const choices = /** @type {const} */ ([
     ['includeNickname', '包含暱稱'], ['includeBirthDate', '包含出生日期'], ['includeBirthTime', '包含出生時間'], ['includeBirthPlace', '包含出生地'],
   ]);
@@ -138,7 +166,7 @@ export function openDirectionsExports(result, active, profile, signal) {
       error.hidden = true;
       trigger.disabled = true;
       try {
-        const share = makeShare(result, active, profile, privacy);
+        const share = makeShare(result, active, profile, privacy, includeHouse && house ? house() : null);
         if (format === 'ai') {
           const question = topic.input.value.trim();
           await navigator.clipboard.writeText('請依下方八宅計算結果說明命卦與各方位的傳統取象。保留計算口徑及候選結果，避免將取象當作事件的預測。'
@@ -165,5 +193,6 @@ export function openDirectionsExports(result, active, profile, signal) {
   });
   const dialog = openDialog({ title: '匯出八宅', signal, content: el('div', { class: 'dialog-body directions-export' },
     ...choices.map(([key, label]) => checkbox(label, false, (checked) => { privacy[key] = checked; })),
+    house ? checkbox('包含住宅坐向與飛星盤', false, (checked) => { includeHouse = checked; }) : null,
     topic.node, error, el('div', { class: 'inline-tools' }, ...actions)) });
 }

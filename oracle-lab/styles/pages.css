@@ -150,6 +150,16 @@
 .chapter-bazi .chapter-glyph { background: #f7e9a4; }
 .chapter-ziwei .chapter-glyph { background: #f3d6e5; }
 .chapter-directions .chapter-glyph { background: #d4e7ed; }
+.chapter-astrology .chapter-glyph { background: #e7e0f0; }
+.chapter-human-design .chapter-glyph { background: #ebddc8; }
+.chapter-sukuyodo .chapter-glyph { background: #c8e7dc; }
+.chapter-numerology .chapter-glyph { background: #f6cdc4; }
+.chapter-vedic .chapter-glyph { background: #e3ecc2; }
+.chapter-seven-luminaries .chapter-glyph { background: #cfdcf5; }
+.chapter-nine-star-ki .chapter-glyph { background: #d4ebcf; }
+.chapter-he-luo .chapter-glyph { background: #fbd6b0; }
+.chapter-maya .chapter-glyph { background: #ecd3ee; }
+.chapter-qimen-lifetime .chapter-glyph { background: #ecdba0; }
 .chapter-timeline .chapter-glyph { background: #f4dfcc; }
 .chapter-lab .chapter-glyph, .chapter-upcoming .chapter-glyph { background: #e8e4dc; }
 .chapter-caption { display: grid; line-height: 1.35; }
@@ -876,7 +886,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 }
 
 /* Western astrology */
-.chapter-astrology .chapter-glyph { background: #e7e0f0; }
 .astro-page { --astro-ink: #302a49; --astro-accent: #5a4874; --astro-line: #c9bed0; }
 .astro-setup, .astro-glossary, .astro-window { padding: 14px 16px; }
 .astro-setup, .astro-output, .astro-result { display: grid; gap: 12px; }
@@ -1018,7 +1027,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 }
 
 /* Human Design */
-.chapter-human-design .chapter-glyph { background: #ebddc8; }
 .hd-addendum { margin-top: 12px; }
 .hd-addendum > summary { cursor: pointer; font-weight: 650; }
 .hd-overlay-fields { align-items: end; flex-wrap: wrap; }
@@ -1559,6 +1567,14 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .ds-stack [data-color="white"] { --ds-tint: #eeeae2; }
 .ds-stack [data-color="blue"] { --ds-tint: #d9e6ef; }
 .ds-stack [data-color="yellow"] { --ds-tint: #f1e5bd; }
+.ds-seal-glyph { stroke-width: 1.7; }
+.ds-seal-glyph .ds-seal-dot { fill: currentColor; stroke: none; }
+.ds-kin-name { display: flex; align-items: center; gap: 8px; }
+.ds-kin-name .ds-seal-glyph { width: 30px; height: 30px; }
+.ds-signature-banner .ds-kin-name .ds-seal-glyph { width: clamp(40px, 7vw, 64px); height: clamp(40px, 7vw, 64px); }
+.ds-wavespell .ds-seal-glyph { width: 20px; height: 20px; stroke-width: 2; }
+.ds-glossary dt { display: flex; align-items: center; gap: 8px; }
+.ds-glossary dt .ds-seal-glyph { width: 28px; height: 28px; }
 .ds-reading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 6px; margin-block: 8px; }
 .ds-reading-grid dt, .ds-glossary dt { font-weight: 700; color: var(--maya-ink); }
 .ds-reading-grid dd, .ds-glossary dd { margin: 2px 0 0; font-size: 14px; }
@@ -1587,6 +1603,7 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .ds-guide summary, .ds-annual summary { cursor: pointer; font-weight: 680; padding-block: 9px; min-height: var(--tap); }
 .ds-glossary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 4px; }
 .ds-glossary > div { background: var(--maya-jade); padding: 6px 9px; }
+.ds-glossary > div[data-color] { background: var(--ds-tint, var(--maya-jade)); }
 .ds-moon-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 137px), 1fr)); gap: 3px; }
 .ds-moon-names > li { padding: 4px 7px; background: var(--maya-sand); }
 .ds-note-list { list-style: disc; padding-inline-start: 1.4rem; }
@@ -1669,3 +1686,367 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .qimen-compare-chart { min-width: 0; }
 .qimen-compare-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
 .qimen-compare-board > div { display: grid; gap: 2px; padding: 4px 6px; font-size: .8rem; border: 1px solid var(--qimen-line, var(--line)); }
+
+/* === Stage 03 八宅 · 住宅坐向、多人疊圖、玄空飛星（directions module） === */
+.directions-house { margin-top: 16px; padding: 12px 16px 16px; display: grid; gap: 12px; }
+.directions-house h3 { font-size: 16px; }
+.directions-house-setup { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.directions-house-compass .direction-compass { width: min(100%, 340px); }
+.directions-house-controls { display: grid; gap: 10px; min-width: 0; }
+.directions-house-controls .segments { flex-wrap: wrap; }
+.directions-house-degree { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.directions-house-degree .field { flex: 1 1 140px; }
+.directions-house-summary { padding: 8px 10px; border: 1px solid var(--line); background: var(--card); }
+.directions-house-compare, .directions-flying { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.directions-house-people { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.directions-house-people .checkbox:disabled { opacity: .45; }
+.directions-house-notes { display: grid; gap: 3px; font-size: 13px; }
+.directions-house-table-wrap { display: grid; gap: 6px; min-width: 0; }
+.directions-house-table-wrap:has(table) { overflow-x: auto; }
+.directions-house-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--paper); }
+.directions-house-table th, .directions-house-table td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; white-space: nowrap; }
+.directions-house-tag { display: inline-block; margin: 1px 4px 1px 0; padding: 1px 6px; border: 1px solid var(--line); background: var(--tone); font-size: 12px; }
+.directions-flying > .field { max-width: 420px; }
+.directions-flying-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: min(100%, 420px); }
+.directions-flying-cell { display: grid; gap: 2px; padding: 6px; border: 1px solid var(--line); background: var(--card); font-size: 12px; text-align: center; }
+.directions-flying-cell[data-role] { border-color: var(--ink); }
+.directions-flying-name { color: var(--mute); }
+.directions-flying-stars { display: flex; justify-content: space-between; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.directions-flying-stars [data-current] { text-decoration: underline; text-underline-offset: .2em; }
+.directions-flying-base { font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  .directions-house-setup { grid-template-columns: minmax(0, 1fr); }
+}
+/* === end Stage 03 八宅住宅 === */
+/* ── 01 八字探索：流月流日、小運、進階神煞、旺衰格局、真太陽時與四柱反查 ── */
+.bazi-reverse-fields { flex-wrap: wrap; align-items: end; }
+.bazi-reverse-fields .field { min-width: 96px; }
+.bazi-solar-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 8px; }
+.bazi-solar-table th, .bazi-solar-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.bazi-solar-table thead th { font-weight: 600; color: var(--mute); }
+.bazi-year-content h4 { font-size: 13px; margin: 6px 0 4px; }
+/* ── 01 八字探索 end ── */
+/* Stage 03A astrology expansion: returns, progressions, comparison and search panels */
+.astro-extra-panels { display: grid; gap: 12px; margin-top: 12px; }
+.astro-extra > .field, .astro-extra > .astro-transit-form { margin-bottom: 8px; }
+.astro-extra h4 { margin: 10px 0 5px; font-size: 14px; color: var(--astro-ink); }
+.astro-extra-output:not(:empty) { display: grid; gap: 8px; margin-top: 10px; }
+.astro-extra-output h3 { font-size: 15px; color: var(--astro-ink); }
+.astro-extra-chart { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+.astro-extra-wheel { display: grid; gap: 4px; min-width: 0; }
+.astro-extra-wheel .astro-wheel { width: min(100%, 420px); }
+.astro-extra li[aria-current="true"] { background: #eee7f3; box-shadow: inset 3px 0 0 var(--astro-accent); }
+.astro-search-list li { display: block; }
+@media (max-width: 730px) { .astro-extra-chart { grid-template-columns: minmax(0, 1fr); } }
+/* End stage 03A astrology expansion */
+/* ── Stage 02-EXP 紫微：運限日期、更多星曜、宮干飛化與格局 ── */
+.zi-moment-fields { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.zi-moment-fields .field { min-width: 132px; }
+.zi-view-toggles { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.zi-chart-extra { margin-top: 3px; color: #6b5d52; font-size: 10px; line-height: 1.3; }
+.zi-chart-flow { margin-top: 3px; color: #1f5a46; font-size: 10.5px; font-weight: 650; line-height: 1.3; }
+.zi-self { display: inline-flex; align-items: center; gap: 1px; padding: 0 3px; border: 1px solid currentColor; border-radius: 2px; font-size: 10.5px; color: #274b3a; }
+.zi-self svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.zi-self[data-transform="權"] { color: #144666; }
+.zi-self[data-transform="科"] { color: #6b5208; }
+.zi-self[data-transform="忌"] { color: #682345; }
+.zi-flow-line { margin: 8px 0 4px; font-size: 13px; color: #1f5a46; }
+.zi-extra-list { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; margin: 4px 7px; font-size: 13px; }
+.zi-extra-list dt { color: var(--mute); }
+.zi-extra-list dd { margin: 0; }
+.zi-flights { margin-top: 10px; }
+.zi-flights h4 { font-size: 14px; margin: 0 0 5px; }
+.zi-flights ul { display: grid; gap: 3px; margin-bottom: 4px; }
+.zi-flight-target { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 40px; padding: 3px 7px; border: 1px solid var(--line); background: var(--card); text-align: start; }
+.zi-flight-target:hover:not(:disabled) { border-color: var(--blue); }
+.zi-flight-target small { color: var(--mute); margin-inline-start: auto; }
+.zi-school-note { flex-basis: 100%; }
+.zi-patterns ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; margin-bottom: 8px; }
+.zi-patterns li { border: 1px solid var(--line); background: var(--card); padding: 8px 10px; min-width: 0; }
+.zi-patterns li > p:first-child { display: flex; justify-content: space-between; gap: 6px; align-items: baseline; margin-bottom: 3px; }
+.zi-patterns li small { color: var(--mute); font-size: 11px; }
+.zi-pattern-hits { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 5px; font-size: 13px; }
+.zi-pattern-hits .button { font-size: 12px; padding: 2px 8px; min-height: 32px; }
+@media (max-width: 500px) {
+  .zi-chart-extra { display: none; }
+  .zi-chart-flow { font-size: 9.5px; }
+  .zi-moment-fields .field { flex: 1 1 130px; }
+}
+/* ── /Stage 02-EXP 紫微 ── */
+
+/* ── 緣分篇 BOND：共用人物識別、雙人選擇器、群組、關係線 ── */
+.chapter-bond .chapter-glyph { background: #e9d9cf; }
+.home-volume { flex: none; margin-top: 12px; outline: 1px dashed var(--faint); outline-offset: 5px; }
+.mega-bond { margin-top: 6px; }
+.bond-page {
+  --person-a: #3b3a8f;
+  --person-b: #a8326d;
+  --person-a-soft: #e3e2f3;
+  --person-b-soft: #f4e1ea;
+  width: min(100%, 1160px);
+}
+.bond-head { justify-content: flex-start; }
+.bond-head h1 { margin: 0; }
+.bond-head .status-chip { display: inline-flex; align-items: center; gap: 4px; }
+.bond-head .status-chip .icon { width: 13px; height: 13px; }
+.bond-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 18px; align-items: start; }
+.bond-app-main, .bond-side { display: grid; gap: 16px; min-width: 0; }
+
+.person-glyph { flex: none; overflow: visible; }
+.person-glyph .person-shape { stroke-width: 2; }
+.person-a .person-shape { fill: var(--person-a, #3b3a8f); stroke: var(--person-a, #3b3a8f); }
+.person-b .person-shape { fill: var(--paper); stroke: var(--person-b, #a8326d); }
+.person-letter { font: 800 11px/1 var(--font); }
+.person-a .person-letter { fill: var(--paper); }
+.person-b .person-letter { fill: var(--person-b, #a8326d); }
+.person-mark { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 700; }
+.person-mark .person-name { overflow-wrap: anywhere; }
+.person-mark.person-a .person-name { border-bottom: 2px solid var(--person-a, #3b3a8f); }
+.person-mark.person-b .person-name { border-bottom: 2px dashed var(--person-b, #a8326d); }
+
+.pair-selector { display: grid; gap: 12px; padding: 16px; }
+.pair-slots { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.pair-slot { display: grid; gap: 10px; align-content: start; padding: 12px; background: var(--card); min-width: 0; }
+.pair-slot.slot-a { border-inline-start: 4px solid var(--person-a); }
+.pair-slot.slot-b { border-inline-start: 4px dashed var(--person-b); }
+.slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: var(--tap); }
+.slot-head .person-mark { font-size: 17px; }
+.slot-empty { margin: 0; color: var(--mute); }
+.slot-actions { display: flex; gap: 6px; }
+.pair-swap { align-self: center; }
+.pair-swap .icon { width: 22px; height: 22px; }
+.precision-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.precision-chips li { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: 1px solid var(--line); background: var(--paper); font-size: 12px; }
+.precision-chips .icon { width: 13px; height: 13px; }
+.precision-chips .precision-missing { border-style: dashed; color: #8a4b12; }
+.precision-chips .precision-approx { border-style: dotted; }
+.precision-chips .precision-fiction { background: #ece8f6; }
+.pair-perspective { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: var(--mute); }
+.pair-perspective .person-mark { color: var(--ink); }
+.pair-notice, .availability-note, .bond-closed { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--mute); }
+.pair-notice .icon, .availability-note .icon, .bond-closed .icon { flex: none; width: 17px; height: 17px; margin-top: 2px; }
+.pair-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pair-tools .button .icon, .bond-tool-buttons .button .icon, .bond-groups .button .icon { width: 17px; height: 17px; margin-inline-end: 4px; }
+.pair-memory { display: grid; gap: 10px; }
+.pair-memory h3 { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
+.pair-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pair-chips li { display: flex; align-items: center; }
+.pair-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; user-select: none; }
+.pair-chip .icon { width: 15px; height: 15px; }
+.pair-chip small { color: var(--mute); }
+.pair-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--paper); box-shadow: inset 0 -3px 0 var(--yellow); }
+.bond-person-picker { display: grid; gap: 10px; padding-top: 0; }
+.bond-person-picker .picker-search { width: 100%; margin: 8px 0 0; }
+.bond-person-options { display: grid; gap: 4px; max-height: 52vh; overflow-y: auto; }
+.bond-person-option { display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 6px 10px; border: 1px solid var(--line); background: var(--paper); text-align: start; cursor: pointer; }
+.bond-person-option[aria-selected="true"] { border-color: var(--ink); }
+.bond-person-option small { margin-inline-start: auto; color: var(--mute); }
+.bond-person-option .icon { width: 16px; height: 16px; }
+.bond-option-name { font-weight: 700; overflow-wrap: anywhere; }
+
+.bond-tools { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.bond-tools > .field { min-width: 200px; }
+.bond-tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.bond-apps h2, .bond-switcher h2, .bond-groups h2 { margin: 0 0 10px; font-size: 15px; }
+.bond-app-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bond-switcher .bond-app-list { grid-template-columns: 1fr; }
+.bond-app { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 9px; min-height: 56px; padding: 6px 10px; border: 1px solid var(--line); background: var(--paper); color: inherit; text-decoration: none; }
+.bond-app[aria-current="page"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
+.bond-app .chapter-glyph { width: 36px; height: 36px; background: #efe6dc; }
+.bond-app-group .chapter-glyph { background: #e4e6dc; }
+.bond-app .chapter-glyph .icon { width: 21px; height: 21px; }
+.bond-app-name { display: grid; line-height: 1.3; min-width: 0; }
+.bond-app-name small { color: var(--mute); font-size: 12px; }
+.bond-app-lock { color: var(--mute); }
+.bond-app-lock .icon { width: 15px; height: 15px; }
+.availability { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.availability .icon { width: 14px; height: 14px; }
+.availability-ready { color: #2f5a3a; }
+.availability-partial { color: #8a5a00; }
+.availability-blocked { color: #8a2a3a; }
+.bond-availability { display: grid; gap: 12px; padding: 16px; }
+.bond-availability h2 { margin: 0; font-size: 16px; }
+.bond-availability > .availability { font-size: 15px; }
+.availability-people { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.availability-person { display: grid; gap: 8px; align-content: start; padding: 10px; background: var(--card); }
+.availability-person.slot-a { border-inline-start: 4px solid var(--person-a); }
+.availability-person.slot-b { border-inline-start: 4px dashed var(--person-b); }
+.availability-missing { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.availability-missing strong { margin-inline-end: 6px; }
+.availability-ok { display: flex; gap: 4px; align-items: center; margin: 0; color: #2f5a3a; }
+.availability-ok .icon { width: 15px; height: 15px; }
+.group-precision { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.group-precision li { display: grid; gap: 4px; padding: 8px 10px; background: var(--card); }
+.bond-closed { padding: 12px 14px; border: 1px dashed var(--faint); }
+
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.section-head h2 { margin: 0; }
+.bond-groups { padding: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--paper-shadow); }
+.group-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.group-empty, .group-members-empty { margin: 0; color: var(--mute); }
+.group-row { display: grid; gap: 8px; padding: 10px; background: var(--card); }
+.group-title { display: flex; align-items: center; gap: 9px; }
+.group-title .chapter-glyph { width: 34px; height: 34px; background: #e4e6dc; }
+.group-title .chapter-glyph .icon { width: 19px; height: 19px; }
+.group-title div { display: grid; min-width: 0; }
+.group-title strong { overflow-wrap: anywhere; }
+.group-title small { color: var(--mute); }
+.group-members { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.group-members li { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: 1px solid var(--line); background: var(--paper); font-size: 13px; }
+.group-members .icon { width: 13px; height: 13px; }
+.group-note { margin: 0; color: var(--mute); font-size: 13px; overflow-wrap: anywhere; }
+.group-tools { display: flex; justify-content: flex-end; gap: 4px; }
+.group-tools .move-up .icon { transform: rotate(180deg); }
+.group-form { display: grid; gap: 12px; }
+.group-form .picker-search { width: 100%; margin: 0 0 6px; }
+.group-member-options { display: grid; gap: 2px; max-height: 36vh; overflow-y: auto; }
+.member-fiction { display: inline-flex; margin-inline-start: 6px; color: var(--mute); }
+.member-fiction .icon { width: 14px; height: 14px; }
+.bond-export { display: grid; gap: 12px; }
+.bond-export .export-options { display: grid; gap: 2px; }
+.bond-export .export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.bond-legend { padding: 12px 16px; border: 1px solid var(--line); background: var(--paper); }
+.bond-legend summary { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); font-weight: 700; cursor: pointer; list-style: none; user-select: none; }
+.bond-legend summary::-webkit-details-marker { display: none; }
+.bond-legend summary .icon { width: 18px; height: 18px; transition: transform .2s var(--ease-out); }
+.bond-legend[open] summary .icon { transform: rotate(180deg); }
+.bond-legend > p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mute); }
+.relation-legend { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.relation-legend-item { display: grid; gap: 2px; }
+.relation-legend-item > span:last-child { color: var(--mute); font-size: 13px; }
+.relation-specimen-row { display: flex; align-items: center; gap: 2px; }
+.relation-specimen { width: 160px; height: 40px; flex: none; }
+.relation line { stroke-width: 2; stroke-linecap: round; fill: none; }
+.relation .stroke-ink { stroke: var(--ink); }
+.relation .stroke-a { stroke: var(--person-a, #3b3a8f); }
+.relation .stroke-b { stroke: var(--person-b, #a8326d); stroke-dasharray: 7 4; }
+.relation .stroke-faint { stroke: var(--faint); stroke-dasharray: 10 6; }
+.relation .stroke-heavy { stroke: var(--ink); stroke-width: 5; }
+.relation .stroke-unknown { stroke: var(--faint); stroke-dasharray: 2 5; opacity: .8; }
+.relation .head-a, .relation .fill-a { fill: var(--person-a, #3b3a8f); }
+.relation .head-b, .relation .fill-b { fill: var(--person-b, #a8326d); }
+.relation .node-shared { fill: var(--ink); }
+.relation .node-count { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.relation .node-unknown { fill: var(--paper); stroke: var(--faint); stroke-width: 1.5; }
+.relation-count { font: 800 10px/1 var(--font); fill: var(--ink); }
+.relation-unknown-mark { font: 800 11px/1 var(--font); fill: var(--mute); }
+
+@media (max-width: 860px) {
+  .bond-layout { grid-template-columns: minmax(0, 1fr); }
+  .bond-switcher { order: -1; min-width: 0; }
+  .bond-switcher .bond-app-name strong { white-space: nowrap; }
+  .bond-switcher .bond-app-list { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  .bond-switcher .bond-app { min-width: 236px; }
+}
+@media (max-width: 560px) {
+  .pair-slots { grid-template-columns: 1fr; }
+  .pair-swap { justify-self: center; transform: rotate(90deg); }
+  .availability-people { grid-template-columns: 1fr; }
+  .bond-app-list { grid-template-columns: 1fr; }
+}
+.bond-specimen-people { display: flex; gap: 14px; }
+.bond-specimen-stage { display: grid; gap: 6px; justify-items: start; }
+.bond-specimen { width: 100%; max-width: 360px; height: auto; }
+.bond-layout.is-built { grid-template-columns: minmax(0, 1fr); }
+.bond-layout.is-built .bond-switcher { min-width: 0; }
+.bond-layout.is-built .bond-switcher .bond-app-list { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+.bond-layout.is-built .bond-switcher .bond-app { min-width: 236px; }
+.bond-layout.is-built .bond-switcher .bond-app-name strong { white-space: nowrap; }
+
+/* ── B01 生肖關係儀 ── */
+.zodiac-app { display: grid; gap: 14px; min-width: 0; --person-a: #3b3a8f; --person-b: #a8326d; }
+.zodiac-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.zodiac-toggles, .zodiac-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.zodiac-actions .button .icon { width: 17px; height: 17px; margin-inline-end: 4px; }
+.zodiac-basis-note { margin: -4px 0 0; color: var(--mute); font-size: 13px; }
+.zodiac-stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 18px; padding: 16px; align-items: start; }
+.zodiac-ring-wrap { min-width: 0; }
+.zodiac-ring { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; user-select: none; touch-action: manipulation; overflow: visible; }
+.zodiac-orbit { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.zodiac-node { cursor: pointer; outline: none; }
+.zodiac-node-disc { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; transition: fill .2s var(--ease-out); }
+.zodiac-node:hover .zodiac-node-disc { fill: var(--card); }
+.zodiac-node:focus-visible .zodiac-node-disc { stroke-width: 3; stroke: var(--blue); }
+.zodiac-node-branch { font: 800 21px/1 var(--font); fill: var(--ink); }
+.zodiac-node-animal { font: 600 11px/1 var(--font); fill: var(--mute); }
+.zodiac-node.is-a .zodiac-node-disc { stroke: var(--person-a); stroke-width: 4; }
+.zodiac-node.is-b .zodiac-node-disc { stroke: var(--person-b); stroke-width: 4; stroke-dasharray: 7 4; }
+.zodiac-node.is-a.is-b .zodiac-node-disc { stroke: var(--ink); stroke-dasharray: 3 3; }
+.zodiac-node.is-focus .zodiac-node-disc, .zodiac-node.is-explore .zodiac-node-disc { fill: #fff6b8; }
+.zodiac-node.is-missing .zodiac-node-disc { stroke: var(--faint); stroke-dasharray: 3 4; stroke-width: 2; fill: var(--bg); }
+.zodiac-missing-label { font: 800 11px/1 var(--font); fill: var(--mute); }
+.zodiac-crowd circle { fill: var(--ink); }
+.zodiac-crowd text { font: 800 10px/1 var(--font); fill: var(--paper); }
+.zodiac-crowd.is-candidate circle { fill: var(--paper); stroke: var(--ink); stroke-dasharray: 2 2; }
+.zodiac-crowd.is-candidate text { fill: var(--ink); }
+.zodiac-person.is-candidate { opacity: .45; }
+.zodiac-chord { cursor: pointer; outline: none; }
+.zodiac-chord line { stroke-width: 3; }
+.zodiac-chord:hover line, .zodiac-chord:focus-visible line, .zodiac-chord.is-selected line { stroke-width: 5; }
+.zodiac-chord:focus-visible { filter: drop-shadow(0 0 2px var(--blue)); }
+.zodiac-chord.zodiac-kind-clash line { stroke: var(--ink); }
+.zodiac-chord.zodiac-kind-punishment line { stroke: #c2531f; stroke-dasharray: 9 5; }
+.zodiac-chord.zodiac-kind-harm line { stroke: var(--ink); stroke-dasharray: 2 5; }
+.zodiac-chord.zodiac-kind-break line { stroke: #6b6760; stroke-dasharray: 11 4 2 4; }
+.zodiac-halo { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.zodiac-kind-self-punishment .zodiac-halo { stroke: #c2531f; stroke-dasharray: 5 4; }
+.zodiac-chord.is-selected .zodiac-halo { stroke-width: 4; }
+.zodiac-gap { stroke: var(--faint); stroke-width: 2; stroke-dasharray: 2 6; }
+.zodiac-panel { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.zodiac-panel h2 { margin: 0; font-size: 18px; }
+.zodiac-panel h3 { margin: 6px 0 0; font-size: 14px; }
+.zodiac-panel-body { display: grid; gap: 12px; }
+.zodiac-people { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.zodiac-people li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 8px 10px; background: var(--card); }
+.zodiac-people strong { font-size: 18px; }
+.zodiac-people small { grid-column: 1 / -1; color: var(--mute); }
+.zodiac-relation-buttons, .zodiac-relations, .zodiac-explore-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.zodiac-relation-button, .zodiac-explore { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--tap); padding: 6px 10px;
+  border: 1px solid var(--line); background: var(--paper); text-align: start; cursor: pointer; font-weight: 700; }
+.zodiac-relation-button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
+.zodiac-relation-button small { margin-inline-start: auto; color: var(--mute); font-weight: 500; }
+.zodiac-explore span { color: var(--mute); font-weight: 500; }
+.zodiac-explore .icon { width: 16px; height: 16px; margin-inline-start: auto; }
+.zodiac-swatch { flex: none; width: 26px; height: 0; border-top: 3px solid var(--ink); }
+.zodiac-kind-harmony .zodiac-swatch { border-top-color: var(--person-a); box-shadow: 0 3px 0 var(--person-b); }
+.zodiac-kind-triad .zodiac-swatch, .zodiac-kind-season .zodiac-swatch { border-top: 3px double var(--ink); height: 4px; }
+.zodiac-kind-punishment .zodiac-swatch, .zodiac-kind-self-punishment .zodiac-swatch { border-top: 3px dashed #c2531f; }
+.zodiac-kind-harm .zodiac-swatch { border-top: 3px dotted var(--ink); }
+.zodiac-kind-break .zodiac-swatch { border-top: 3px dashed #6b6760; }
+.zodiac-kind-same .zodiac-swatch { width: 14px; height: 14px; border: 2.5px solid var(--ink); border-radius: 50%; }
+.zodiac-relation { padding: 8px 10px; background: var(--card); }
+.zodiac-relation p { margin: 4px 0 0; }
+.zodiac-relation-kind { margin-inline-start: 8px; color: var(--mute); font-size: 12px; }
+.zodiac-detail { padding: 10px 12px; border: 1px solid var(--ink); background: var(--paper); }
+.zodiac-detail h3 { margin: 0 0 4px; }
+.zodiac-detail p { margin: 4px 0 0; }
+.zodiac-partial, .zodiac-symmetric { display: flex; gap: 6px; align-items: flex-start; color: var(--mute); font-size: 13px; }
+.zodiac-partial .icon { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.zodiac-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.zodiac-facts dt { color: var(--mute); }
+.zodiac-facts dd { margin: 0; }
+.zodiac-panel-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.zodiac-reference { display: grid; gap: 10px; }
+.zodiac-encyclopedia { padding: 0 16px; }
+.zodiac-encyclopedia summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; user-select: none; }
+.zodiac-encyclopedia summary::-webkit-details-marker { display: none; }
+.zodiac-encyclopedia summary .icon { width: 18px; height: 18px; transition: transform .2s var(--ease-out); }
+.zodiac-encyclopedia[open] summary .icon { transform: rotate(180deg); }
+.zodiac-encyclopedia[open] { padding-bottom: 16px; }
+.zodiac-table-wrap { overflow-x: auto; }
+.zodiac-table { width: 100%; border-collapse: collapse; font-size: 13px; white-space: nowrap; }
+.zodiac-table th, .zodiac-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: start; }
+.zodiac-table thead th { color: var(--mute); font-weight: 600; }
+.zodiac-summary { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; }
+.zodiac-summary dt { font-weight: 700; }
+.zodiac-summary dd { margin: 0; }
+.zodiac-sources { margin: 12px 0 0; padding-inline-start: 18px; font-size: 13px; }
+@media (max-width: 860px) {
+  .zodiac-stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .zodiac-stage { padding: 10px; }
+  .zodiac-toolbar { align-items: stretch; }
+  .zodiac-toolbar > .field { width: 100%; }
+}

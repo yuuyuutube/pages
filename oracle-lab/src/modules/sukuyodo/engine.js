@@ -11,7 +11,7 @@ import { mansions, references, weekdays } from './knowledge.js';
 export const beginning = `${firstYear}-01-01`;
 export const end = `${lastYear}-12-31`;
 export const boundaries = { midnight: '午夜', lateZi: '23:00' };
-const monthBeginnings = ['室', '奎', '胃', '畢', '參', '鬼', '張', '角', '氐', '心', '斗', '虛']
+export const monthBeginnings = ['室', '奎', '胃', '畢', '參', '鬼', '張', '角', '氐', '心', '斗', '虛']
   .map((name) => mansions.findIndex((mansion) => mansion.name === name));
 const steps = /** @type {const} */ (['榮', '衰', '安', '危', '成', '壞', '友', '親']);
 const groups = /** @type {const} */ (['命', '業', '胎']);

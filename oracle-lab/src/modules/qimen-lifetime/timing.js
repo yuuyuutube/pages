@@ -9,7 +9,26 @@ import { branchPalace, locatePillar, palaceName } from './plate.js';
 /** @typedef {'birthday'|'lichun'|'lunar'} Anchor */
 const dayMs = 86_400_000;
 const offset = 28_800_000;
-const walk = [1, 8, 3, 4, 9, 2, 7, 6];
+// Mingyu 82cedc7 src/systems/qimen/data/lifetime-stages.json：外圈洛書八宮，順行與逆行各自從坎一起排。
+const clockwise = [1, 8, 3, 4, 9, 2, 7, 6];
+const counterclockwise = [1, 6, 7, 2, 9, 4, 3, 8];
+/** 四柱四限的年齡段與取宮，依 Mingyu pillarLimits；年齡兩端皆含。 */
+const pillarLimits = [
+  { title: '初限 · 早年階段', label: '年', start: 0, end: 16, extra: 'branch' },
+  { title: '中前限 · 青年階段', label: '月', start: 17, end: 32, extra: 'branch' },
+  { title: '中後限 · 中年階段', label: '日', start: 33, end: 48, extra: '' },
+  { title: '末限 · 晚年階段', label: '時', start: 49, end: 80, extra: 'door' },
+];
+
+/** 各模型的取法與限制說明，供面板顯示。 */
+export const stageModels = {
+  pillars: { label: '四柱四限', rule: '0–16、17–32、33–48、49–80 歲分屬年、月、日、時柱。各限取該柱天干在天盤及地盤的落宮（甲干查所遁六儀）；年、月柱另取地支宮，時柱另取值使門所在宮。',
+    limitation: '只反映不同年齡段的主干傾向，不代表某一年必然發生的事。' },
+  palaces: { label: '九宮巡行', rule: '從年支所在宮起，沿外圈八宮每段走一宮，共九段。年干陽且男命、或年干陰且女命順行（坎1→艮8→震3→巽4→離9→坤2→兌7→乾6）；其餘逆行。',
+    limitation: '外圈只有八宮循環，第九段會回到起步宮；中五宮不入巡行。' },
+  alternating: { label: '符使交替', rule: '每十年一段，共八段。單數段取本命盤值符星所在宮，雙數段取值使門所在宮；值符與值使不隨段移動。',
+    limitation: '只是本命值符宮與值使宮的交替分段，不等於《奇門遁甲統宗》的六爻運限，也不做卦爻推演。' },
+};
 
 /** @param {string} date @param {number} years @param {Anchor} anchor @param {Candidate} chart */
 function anniversary(date, years, anchor, chart) {
@@ -25,31 +44,40 @@ function anniversary(date, years, anchor, chart) {
   return new Date(Date.UTC(year + years, month - 1, Math.min(last, day))).toISOString().slice(0, 10);
 }
 
-/** @param {Candidate} chart @param {string} date @param {StageModel} model @param {'male'|'female'|null} param @param {Anchor} anchor @param {number} span @param {boolean} nominal */
+/** 依 Mingyu 82cedc7 buildLifetimeStages 的三種分限規則；ageEnd 含當歲，end 是下一段起點（不含）。
+ * 虛歲依 Mingyu nominalAge 口徑，一律在周歲上加 1。
+ * @param {Candidate} chart @param {string} date @param {StageModel} model @param {'male'|'female'|null} param @param {Anchor} anchor @param {number} span @param {boolean} nominal */
 export function lifetimeStages(chart, date, model, param, anchor, span, nominal) {
   const { plate, pillars } = chart;
   const definitions = [];
   if (model === 'pillars') {
-    const boundaries = [0, 17, 33, 49, 81];
-    for (const [index, ganzhi] of pillars.entries()) {
+    for (const [index, { title, label, start, end, extra }] of pillarLimits.entries()) {
+      const ganzhi = pillars[index];
       const stamp = locatePillar(plate, ganzhi);
-      const extra = index <= 1 ? stamp.branch : index === 3 ? plate.leadingDoor.palace : stamp.sky;
-      definitions.push({ name: ['初限 · 年柱', '中前限 · 月柱', '中後限 · 日柱', '末限 · 時柱'][index],
-        from: boundaries[index], to: boundaries[index + 1], palaces: [...new Set([stamp.sky, stamp.earth, extra])],
-        basis: `${ganzhi} · 天地盤干${index <= 1 ? '與地支' : index === 3 ? '及值使' : ''}` });
+      const more = extra === 'branch' ? stamp.branch : extra === 'door' ? plate.leadingDoor.palace : stamp.sky;
+      const markers = [`${label}干${ganzhi[0]}${ganzhi[0] === '甲' ? `（遁${stamp.stem}）` : ''}`,
+        extra === 'branch' ? `${label}支${ganzhi[1]}` : extra === 'door' ? `值使${plate.leadingDoor.name}` : ''].filter(Boolean);
+      definitions.push({ name: title, from: start, to: end + 1, palaces: [...new Set([stamp.sky, stamp.earth, more])],
+        basis: `${ganzhi} · ${markers.join('、')}` });
+    }
+  } else if (model === 'palaces') {
+    if (param !== 'male' && param !== 'female') throw new Error('九宮巡行須指定男命或女命以定順逆。');
+    if (!Number.isInteger(span) || span < 1 || span > 100) throw new Error('九宮巡行每段年數須為 1 到 100 的整數。');
+    const yang = '甲丙戊庚壬'.includes(pillars[0][0]);
+    const forward = param === 'female' ? !yang : yang;
+    const ring = forward ? clockwise : counterclockwise;
+    const first = ring.indexOf(branchPalace(pillars[0][1]));
+    for (let i = 0; i < 9; i++) {
+      const palace = ring[(first + i) % ring.length];
+      definitions.push({ name: `行限第 ${i + 1} 步 · ${palaceName(palace)}`, from: i * span, to: (i + 1) * span, palaces: [palace],
+        basis: `${pillars[0][1]}年支宮起步 · 年干${yang ? '陽' : '陰'}${param === 'male' ? '男' : '女'}${forward ? '順行' : '逆行'} · 行限臨${palaceName(palace)}` });
     }
   } else {
-    const isWalk = model === 'palaces';
-    const forward = '甲丙戊庚壬'.includes(pillars[0][0]) === (param !== 'female');
-    const first = walk.indexOf(branchPalace(pillars[0][1]));
-    const width = isWalk ? span : 10;
-    for (let i = 0; i < (isWalk ? 9 : 8); i++) {
+    for (let i = 0; i < 8; i++) {
       const isStar = i % 2 === 0;
-      const palace = isWalk ? walk[(first + 9 * walk.length + i * (forward ? 1 : -1)) % walk.length]
-        : isStar ? plate.leadingStar.palace : plate.leadingDoor.palace;
-      definitions.push({ name: `第 ${i + 1} 段 · ${palaceName(palace)}`, from: i * width, to: (i + 1) * width, palaces: [palace],
-        basis: isWalk ? `年支宮起步 · ${forward ? '順行' : '逆行'}`
-          : isStar ? '值符星 · ' + plate.leadingStar.name : '值使門 · ' + plate.leadingDoor.name });
+      const palace = isStar ? plate.leadingStar.palace : plate.leadingDoor.palace;
+      definitions.push({ name: `符使交替第 ${i + 1} 段 · ${palaceName(palace)}`, from: i * 10, to: (i + 1) * 10, palaces: [palace],
+        basis: isStar ? `值符星${plate.leadingStar.name}所在宮` : `值使門${plate.leadingDoor.name}所在宮` });
     }
   }
   return definitions.map(({ from, to, ...stage }) => ({ ...stage, ageStart: from + Number(nominal), ageEnd: to - 1 + Number(nominal),

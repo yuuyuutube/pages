@@ -1,0 +1,235 @@
+import { bondTopics, relationKinds } from '../../core/bond-model.js';
+import { displayDate } from '../../core/profiles-model.js';
+import { download, paintSvg } from '../../core/result-export.js';
+import { button } from '../../ui/buttons.js';
+import { openDialog } from '../../ui/dialog.js';
+import { el } from '../../ui/dom.js';
+import { announce } from '../../ui/feedback.js';
+import { checkbox, field } from '../../ui/fields.js';
+
+/** @typedef {import('../../core/contracts.js').Profile} Profile */
+/** @typedef {import('../../core/contracts.js').RelationshipResult} RelationshipResult */
+/** @typedef {import('../../core/contracts.js').MissingInput} MissingInput */
+/** @typedef {{ showNames: boolean; showBirthDate: boolean; showBirthPlace: boolean; resultsOnly: boolean }} BondPrivacy */
+/** @typedef {{ id: string; name: string; state: 'ready' | 'partial' | 'blocked'; missing: MissingInput[]; built: boolean }} AppAvailability */
+/** @typedef {{ system: string; a: Profile; b: Profile; topic: string; relation?: string; result?: RelationshipResult | null;
+ * availability: AppAvailability[]; limitations?: string[]; summaries?: { a: string; b: string } }} BondSnapshot */
+
+/** 預設最保守：不含暱稱、日期與地點。 @type {BondPrivacy} */
+export const defaultPrivacy = { showNames: false, showBirthDate: false, showBirthPlace: false, resultsOnly: false };
+
+const stateLabel = { ready: '資料足夠', partial: '部分可用', blocked: '資料不足' };
+const fieldLabel = { time: '出生時間', place: '出生地', coordinates: '出生地經緯度', sex: '傳統排盤參數', 'gregorian-date': '國曆日期' };
+
+/** @param {Profile} profile @param {'a' | 'b'} side @param {BondPrivacy} privacy @param {string} [summary] */
+function person(profile, side, privacy, summary) {
+  const label = privacy.showNames ? profile.nickname : side === 'a' ? '人物 A' : '人物 B';
+  const fictional = profile.tags.includes('fiction');
+  const chart = summary ? { summary } : {};
+  if (privacy.resultsOnly) return { label, fictional, ...chart };
+  const { date, time, place } = profile.birth;
+  return {
+    label, fictional, ...chart,
+    birth: {
+      ...(privacy.showBirthDate ? { date: displayDate(date), calendar: date.calendar,
+        time: time.precision === 'unknown' ? null : time.value } : {}),
+      timePrecision: time.precision,
+      ...(privacy.showBirthPlace ? { place: [place.country, place.city].filter(Boolean).join(' '), timeZone: place.timeZone } : {}),
+    },
+  };
+}
+
+/** 結構化匯出資料。結果與訊號原樣保留，不另外摘要或合併體系。
+ * @param {BondSnapshot} snapshot @param {BondPrivacy} privacy @param {string} [exportedAt] */
+export function makeBondPacket(snapshot, privacy, exportedAt = new Date().toISOString()) {
+  const { system, a, b, topic, relation = '', result = null, availability, limitations = [], summaries } = snapshot;
+  return {
+    format: 'oracle-lab.bond', schemaVersion: 1, exportedAt, system,
+    topic: { id: topic, label: bondTopics.find(({ value }) => value === topic)?.label ?? topic },
+    relation: relation ? relationKinds.find(({ value }) => value === relation)?.label ?? relation : null,
+    perspective: 'A → B',
+    people: { a: person(a, 'a', privacy, summaries?.a), b: person(b, 'b', privacy, summaries?.b) },
+    availability: availability.map(({ id, name, state, missing, built }) => ({ id, name, built, state, missing })),
+    result: result ? { engine: result.engine, ruleset: result.ruleset, data: result.data, signals: result.signals,
+      missing: result.missing, warnings: result.warnings, sources: result.sources } : null,
+    limitations: [...limitations,
+      '資料完整度只描述輸入與計算狀態，不是預測準確率。',
+      ...(result ? [] : ['此資料包不含任何合盤計算結果。']),
+      ...(privacy.showNames && privacy.showBirthDate ? [] : ['即使隱藏姓名與日期，命盤結構仍可能透露出生資訊，此資料不是完全匿名。'])],
+  };
+}
+
+/** @typedef {ReturnType<typeof makeBondPacket>} BondPacket */
+
+/** @param {BondPacket} packet */
+export function bondMarkdown(packet) {
+  const { a, b } = packet.people;
+  /** @param {ReturnType<typeof person>} item */
+  const birth = (item) => 'birth' in item && item.birth ? [
+    ...('date' in item.birth ? [`出生日期 ${item.birth.date}${item.birth.time ? ' ' + item.birth.time : ''}`] : []),
+    `時間精確度 ${{ exact: '精確', approximate: '約略', unknown: '未知' }[item.birth.timePrecision]}`,
+    ...('place' in item.birth ? [`出生地 ${item.birth.place}`] : []),
+  ].join('・') : '';
+  return [`# ${packet.system}`, '',
+    `- 人物 A：${a.label}${a.fictional ? '（虛構）' : ''}${'summary' in a ? '・' + a.summary : ''}${birth(a) ? '・' + birth(a) : ''}`,
+    `- 人物 B：${b.label}${b.fictional ? '（虛構）' : ''}${'summary' in b ? '・' + b.summary : ''}${birth(b) ? '・' + birth(b) : ''}`,
+    `- 探索主題：${packet.topic.label}`, ...(packet.relation ? [`- 關係類型：${packet.relation}`] : []),
+    '', '## 資料可用性', '',
+    ...packet.availability.flatMap(({ name, state, missing, built }) => [
+      `- ${name}：${stateLabel[state]}${built ? '' : '（應用尚未開放）'}`,
+      ...missing.map((item) => `  - 人物 ${item.participant.toUpperCase()} 缺${fieldLabel[item.field]}：${item.effect}`)]),
+    ...(packet.result ? ['', '## 合盤結果', '',
+      `- 引擎 ${packet.result.engine.id} ${packet.result.engine.version}・規則 ${packet.result.ruleset.id} ${packet.result.ruleset.version}`,
+      ...packet.result.signals.map((signal) => `- ${signal.type}（${signal.symmetric ? '對稱' : signal.direction}）・${signal.basis}`),
+      '', '## 來源', '', ...packet.result.sources.map((source) => `- ${source}`)] : []),
+    '', '## 限制', '', ...packet.limitations.map((item) => `- ${item}`)].join('\n');
+}
+
+/** 給使用者自己的 AI 助手：要求保留原始結構、不虛構命盤、不作絕對預言。 @param {BondPacket} packet @param {string} question */
+export function bondAiContext(packet, question) {
+  return ['以下是 ORACLE LAB 緣分篇匯出的關係資料。請遵守：',
+    '1. 不要重新排盤或虛構任何命盤結構，只使用資料中已有的結果。',
+    '2. 不要修改計算結果，也不要把不同命理體系強行合併成單一分數。',
+    '3. 每個推論都說明依據的是哪一筆結構化訊號或原始資料。',
+    '4. 明確區分傳統象徵解讀與可客觀核對的計算事實。',
+    '5. 不做絕對的命運預言；資料不足或標示不可用的部分請直接說明不足。',
+    `探索主題：${packet.topic.label}`, ...(question ? [`我的問題：${question}`] : []),
+    '', '```json', JSON.stringify(packet, null, 2), '```'].join('\n');
+}
+
+/** 可獨立閱讀的 PNG：體系、雙方識別、主圖（若有）、可用性與限制。
+ * @param {BondPacket} packet @param {SVGSVGElement | null} [diagram] */
+export async function bondPng(packet, diagram = null) {
+  const width = 1200;
+  const rows = packet.availability.length;
+  const diagramHeight = diagram ? 620 : 0;
+  const signals = packet.result?.signals ?? [];
+  const signalHeight = packet.result ? 60 + Math.max(1, signals.length) * 40 : 0;
+  const height = 330 + diagramHeight + signalHeight + rows * 46 + packet.limitations.length * 34 + 60;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('這個瀏覽器無法產生圖片。');
+  ctx.fillStyle = '#e8e4dc';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#fbfaf6';
+  ctx.fillRect(24, 24, width - 48, height - 48);
+  ctx.fillStyle = '#24221f';
+  ctx.font = 'bold 52px sans-serif';
+  ctx.fillText(packet.system, 72, 110, 860);
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('ORACLE LAB', 980, 104);
+  const mark = (/** @type {'a' | 'b'} */ side, /** @type {number} */ x) => {
+    const item = packet.people[side];
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = side === 'a' ? '#3b3a8f' : '#a8326d';
+    ctx.fillStyle = side === 'a' ? '#3b3a8f' : '#fbfaf6';
+    ctx.beginPath();
+    if (side === 'a') ctx.arc(x + 18, 168, 16, 0, Math.PI * 2);
+    else { ctx.moveTo(x + 18, 150); ctx.lineTo(x + 36, 168); ctx.lineTo(x + 18, 186); ctx.lineTo(x, 168); ctx.closePath(); }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = side === 'a' ? '#fbfaf6' : '#a8326d';
+    ctx.font = 'bold 17px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(side.toUpperCase(), x + 18, 174);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#24221f';
+    ctx.font = '27px sans-serif';
+    ctx.fillText(item.label + (item.fictional ? '（虛構）' : '') + ('summary' in item && item.summary ? '・' + item.summary : ''), x + 50, 178, 470);
+  };
+  mark('a', 72);
+  mark('b', 620);
+  ctx.font = '23px sans-serif';
+  ctx.fillStyle = '#6b6760';
+  ctx.fillText(`觀察視角 A → B・主題 ${packet.topic.label}${packet.relation ? '・' + packet.relation : ''}`, 72, 240, 1050);
+  let y = 290;
+  if (diagram) {
+    // 依 viewBox 等比縮放置中，避免圖形被拉伸或裁切。
+    const box = diagram.viewBox.baseVal;
+    const scale = Math.min(1056 / (box.width || 1056), 600 / (box.height || 600));
+    const [w, h] = [(box.width || 1056) * scale, (box.height || 600) * scale];
+    await paintSvg(ctx, diagram, 72 + (1056 - w) / 2, y, w, h);
+    y += diagramHeight;
+  }
+  if (packet.result) {
+    ctx.fillStyle = '#24221f';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('計算出的關係', 72, y);
+    y += 44;
+    ctx.font = '22px sans-serif';
+    if (!signals.length) ctx.fillText('沒有成立的傳統關係。', 72, y, 1056);
+    for (const signal of signals) {
+      ctx.fillText(`${signal.type}${signal.completeness === 'candidates' ? '（候選）' : ''}`, 72, y, 1056);
+      y += 40;
+    }
+    y += signals.length ? 16 : 56;
+  }
+  ctx.fillStyle = '#24221f';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('資料可用性', 72, y);
+  y += 44;
+  ctx.font = '22px sans-serif';
+  for (const item of packet.availability) {
+    ctx.fillStyle = item.state === 'ready' ? '#24221f' : item.state === 'partial' ? '#8a5a00' : '#a8326d';
+    const missing = item.missing.map((entry) => `${entry.participant.toUpperCase()} 缺${fieldLabel[entry.field]}`).join('、');
+    ctx.fillText(`${item.name}　${stateLabel[item.state]}${missing ? '・' + missing : ''}`, 72, y, 1056);
+    y += 46;
+  }
+  ctx.fillStyle = '#6b6760';
+  ctx.font = '19px sans-serif';
+  for (const line of packet.limitations) {
+    ctx.fillText(line, 72, y + 10, 1056);
+    y += 34;
+  }
+  return /** @type {Promise<Blob>} */ (new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('分享圖片產生失敗。')), 'image/png')));
+}
+
+/** 緣分篇共用匯出對話框。所有隱私選項預設關閉，並提醒他人資料需取得同意。
+ * @param {{ title: string; filename: string; snapshot: () => BondSnapshot; diagram?: () => SVGSVGElement | null;
+ * signal: AbortSignal; returnFocus: HTMLElement }} options */
+export function openBondExport({ title, filename, snapshot, diagram, signal, returnFocus }) {
+  const privacy = { ...defaultPrivacy };
+  const question = field('想問 AI 的問題', { type: 'text', maxlength: 160 });
+  const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
+  const options = el('div', { class: 'export-options', role: 'group', 'aria-label': '隱私選項' },
+    checkbox('包含人物暱稱', privacy.showNames, (value) => { privacy.showNames = value; }),
+    checkbox('包含出生日期與時間', privacy.showBirthDate, (value) => { privacy.showBirthDate = value; }),
+    checkbox('包含出生地點', privacy.showBirthPlace, (value) => { privacy.showBirthPlace = value; }),
+    checkbox('僅匯出計算結果', privacy.resultsOnly, (value) => { privacy.resultsOnly = value; }));
+  const formats = /** @type {const} */ ([['png', '分享圖 PNG'], ['md', 'Markdown'], ['json', 'JSON'], ['ai', '複製 AI 解盤資料']]);
+  const actions = formats.map(([format, label]) => {
+    const control = button(label, 'outline', async () => {
+      error.hidden = true;
+      control.disabled = true;
+      try {
+        const packet = makeBondPacket(snapshot(), privacy);
+        if (format === 'ai') await navigator.clipboard.writeText(bondAiContext(packet, question.input.value.trim()));
+        else {
+          const payload = format === 'png' ? await bondPng(packet, diagram?.() ?? null) : new Blob(
+            [format === 'md' ? bondMarkdown(packet) : JSON.stringify(packet, null, 2)],
+            { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
+          if (signal.aborted || !dialog.open) return;
+          download(payload, `${filename}.${format}`);
+        }
+        if (!dialog.open) return;
+        dialog.close();
+        announce(format === 'ai' ? '關係資料已複製。' : '關係資料已匯出。');
+      } catch (issue) {
+        if (!dialog.open) return;
+        error.textContent = issue instanceof Error ? issue.message : '匯出未完成，請再試一次。';
+        error.hidden = false;
+      } finally {
+        control.disabled = false;
+      }
+    });
+    return control;
+  });
+  const content = el('div', { class: 'dialog-body bond-export' },
+    el('p', { class: 'dialog-copy' }, '這份資料包含另一個人的出生資訊。分享前請先取得對方同意；即使隱藏姓名與日期，命盤結構仍可能透露出生資訊。'),
+    options, question.node, error, el('div', { class: 'export-actions' }, ...actions));
+  const dialog = openDialog({ title, content, signal, returnFocus });
+  return dialog;
+}

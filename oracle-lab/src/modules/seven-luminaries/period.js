@@ -5,7 +5,8 @@ import { sevenIds, sevenPosition, sectorFor } from './engine.js';
 import { exactAspects } from './relations.js';
 
 const dayMs = 86400000;
-const stationIds = new Set(['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Rahu', 'Ketu']);
+// 羅計在七政傳統中恆為逆行，真交點的短暫順逆擺動不列為停逆事件。
+const stationIds = new Set(['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
 
 /** @typedef {import('./engine.js').SevenChart} SevenChart */
 /** @typedef {import('./engine.js').SevenId} SevenId */

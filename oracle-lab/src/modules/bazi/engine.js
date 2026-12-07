@@ -1,5 +1,8 @@
 import { beijingSolar, civilSolar, convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 import { describePillar, elements, relationships, sexagenaryName, symbolicStars } from './knowledge.js';
+import { analyzeChart } from './analysis.js';
+import { minorCycles } from './periods.js';
+import { advancedStars } from './shensha.js';
 
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
 /** @typedef {import('../../core/contracts.js').CalculationWarning} CalculationWarning */
@@ -60,25 +63,30 @@ export function calculateBazi(input, zi = 'same') {
     startBeijing: first?.nextYear(index * 10).toYmdHms() ?? '',
     endBeijing: first?.nextYear((index + 1) * 10).toYmdHms() ?? '',
   }));
+  const direction = yun ? (yun.isForward() ? '順行' : '逆行') : null;
+  const minor = yun ? minorCycles({ pillars, direction, cycles, dayMaster: dayStem ?? null }, Number(beijing[0].getSolar().toYmd().slice(0, 4))) : [];
   const completeness = /** @type {'complete' | 'partial' | 'candidates' | 'unavailable'} */ (
     candidates.some((list) => list.length > 1) ? 'candidates' :
       pillars.every(Boolean) ? 'complete' : pillars.some(Boolean) ? 'partial' : 'unavailable');
   return {
     schemaVersion: 1,
-    engine: { id: 'oracle-lab.bazi', version: '1.0.0' },
+    engine: { id: 'oracle-lab.bazi', version: '1.1.0' },
     ruleset: {
       id: zi === 'same' ? 'lichun-local-same-day' : 'lichun-local-next-day',
       version: '1.0.0', sources, year: '立春交節', month: '十二節交節',
       day: zi === 'same' ? '午夜換日，晚子時時柱以次日日干起算' : '23:00 換日',
       clock: '出生地民用時間取日、時柱。以 UTC+8 交節資料判斷年、月柱。',
       dayun: '年干陰陽與傳統排盤參數定順逆，三日折一年，按分鐘換算。',
+      minor: '小運從時柱起，一歲一柱，順逆與大運相同，排到交大運前一年。',
+      analysis: '旺衰、格局、調候與喜用神只列候選：旺衰用本站的得令、通根、生扶加權，格局取子平月令透干，調候查《窮通寶鑑》表。其他流派的判法不同。',
     },
     calendar: { calendarId: 'chinese-lunisolar', dataVersion: 'lunar-javascript 1.7.8', timeZoneDataVersion: 'Intl / 瀏覽器時區資料', validatedRange: null },
     original: input,
     normalized: { solarDate: solar, lunarDate: lunar, civilTime: clock, timeZone: input.place.timeZone || null, utcCandidates: clock ? absolute.map((value) => new Date(value).toISOString()) : [] },
     warnings, completeness,
     data: { pillars, candidates, dayMaster: dayStem ?? null, counts, relations: relationships(pillars),
-      stars: symbolicStars(pillars), direction: yun ? (yun.isForward() ? '順行' : '逆行') : null, cycles },
+      stars: symbolicStars(pillars), direction, cycles, minorCycles: minor,
+      advancedStars: advancedStars(pillars), analysis: analyzeChart(pillars) },
   };
 }
 

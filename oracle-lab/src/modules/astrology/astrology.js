@@ -6,7 +6,10 @@ import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
-import { calculateNatal, houseLabels, longitudeLabel, transitsAt } from './engine.js';
+import { calculateNatal, houseLabels, longitudeLabel, transitsAt, zodiacLabels } from './engine.js';
+import { extraPanels, pointName } from './extra-view.js';
+import { houseSystems } from './houses.js';
+import { segments } from '../../ui/fields.js';
 import { openAstrologyExport } from './exports.js';
 import { aspectTypes, concepts, houses, planets, signs } from './knowledge.js';
 import { diagramMotion } from '../../ui/diagram-motion.js';
@@ -16,6 +19,8 @@ import { wheel } from './wheel.js';
 /** @typedef {import('./engine.js').AstrologyResult} AstrologyResult */
 /** @typedef {import('./engine.js').NatalChart} NatalChart */
 /** @typedef {import('./engine.js').HouseSystem} HouseSystem */
+/** @typedef {import('./engine.js').Zodiac} Zodiac */
+/** @typedef {import('./exports.js').Techniques} Techniques */
 /** @typedef {ReturnType<typeof transitsAt>} Transits */
 /** @typedef {import('../../core/astronomy.js').BodyId} BodyId */
 
@@ -57,11 +62,11 @@ function transitForm(chart, update, signal) {
     try {
       const result = transitsAt(date.value, time.value, chart);
       update(result);
-      output.replaceChildren(el('p', { class: 'astro-meta' }, `${result.utc.replace('T', ' ').slice(0, 16)} UTC · 行運星體對本命星體 · 容許度至多 3°`),
+      output.replaceChildren(el('p', { class: 'astro-meta' }, `${result.utc.replace('T', ' ').slice(0, 16)} UTC · 行運星體對本命星體與軸點 · 容許度至多 3°`),
         el('ul', { class: 'astro-transit-positions' }, ...result.bodies.map(({ id, longitude, motion }) =>
           el('li', {}, el('strong', {}, actualName(id)), el('span', {}, longitudeLabel(longitude)), el('small', {}, motion)))),
         result.aspects.length ? el('ul', { class: 'astro-pairs' }, ...result.aspects.map(({ from, to, name, deviation }) =>
-          el('li', {}, `行運${actualName(from)} · ${name} · 本命${actualName(to)}`, el('small', {}, `偏差 ${deviation.toFixed(2)}°`))))
+          el('li', {}, `行運${actualName(from)} · ${name} · 本命${pointName(to)}`, el('small', {}, `偏差 ${deviation.toFixed(2)}°`))))
           : el('p', { class: 'astro-meta' }, '這個時點沒有落入容許度的主要相位。'));
     } catch (issue) {
       update(null);
@@ -168,6 +173,8 @@ export function mount({ store, signal }) {
   let calculation;
   /** @type {HouseSystem} */
   let system = 'placidus';
+  /** @type {Zodiac} */
+  let zodiac = 'tropical';
   const tools = el('div', { class: 'inline-tools' });
   const setup = el('div', { class: 'paper astro-setup' });
   const output = el('div', { class: 'astro-output' });
@@ -202,7 +209,7 @@ export function mount({ store, signal }) {
     const go = el('button', { type: 'button', class: 'button primary' }, '排本命星盤');
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     edit.addEventListener('click', () => editProfile(store, signal, profile, () => setup.querySelector('.astro-edit button')));
-    const choices = /** @type {const} */ (['placidus', 'whole', 'equal']);
+    const choices = houseSystems;
     const systems = choices.map((id) => {
       const key = el('button', { type: 'button', class: 'button outline', 'aria-pressed': String(id === system) }, houseLabels[id]);
       key.addEventListener('click', () => {
@@ -225,7 +232,7 @@ export function mount({ store, signal }) {
       try {
         const range = !timed && (firstClock.value || lastClock.value)
           ? { start: firstClock.value, end: lastClock.value } : null;
-        const result = calculateNatal(profileForChart.birth, system, range);
+        const result = calculateNatal(profileForChart.birth, system, range, zodiac);
         showResult(result, profileForChart, calculation.signal, animate);
       } catch (issue) {
         calculation.abort();
@@ -239,11 +246,20 @@ export function mount({ store, signal }) {
         `${displayDate(profile.birth.date)} · ${profile.birth.time.precision === 'unknown' ? '時間不詳' : profile.birth.time.value}`)),
       el('div', { class: 'inline-tools astro-edit' }, edit, go)),
     el('div', { class: 'inline-tools astro-systems', role: 'group', 'aria-label': '宮位制' }, ...systems),
-    el('p', { class: 'astro-meta' }, '普拉西德制依出生地緯度與時刻分宮。整宮制和等宮制每宮各 30°。'), ...(window ? [window] : []), error);
+    el('p', { class: 'astro-meta' }, '普拉西德制依出生地緯度與時刻分宮。科赫、芮氏、坎氏、波菲利制是其他象限分宮法，可並列比較。整宮制和等宮制每宮各 30°。'),
+    segments('黃道', /** @type {Zodiac[]} */ (['tropical', 'lahiri', 'fagan-bradley']).map((value) => ({ value, label: zodiacLabels[value] })), zodiac, (value) => {
+      if (zodiac === value) return;
+      zodiac = /** @type {Zodiac} */ (value);
+      if (output.childElementCount) calculate(false);
+    }),
+    el('p', { class: 'astro-meta' }, '恆星黃道以歲差值（ayanamsa）把星座起點對齊恆星，常見 Lahiri 與 Fagan-Bradley 兩種定義，目前相差約 0.9°，和熱帶黃道相差約 24°。'),
+    ...(window ? [window] : []), error);
   }
 
   /** @param {AstrologyResult} result @param {Profile} profile @param {AbortSignal} run @param {boolean} animate */
   function showResult(result, profile, run, animate) {
+    const currentSystem = system;
+    const currentZodiac = zodiac;
     const title = el('h2', { tabindex: -1, class: 'astro-result-title' }, result.kind === 'window' ? '候選星座'
       : result.charts.length > 1 ? '候選本命星盤' : '本命星盤');
     const warnings = result.warnings.length ? el('ul', { class: 'astro-warnings', 'aria-label': '排盤說明' },
@@ -252,8 +268,10 @@ export function mount({ store, signal }) {
     let index = 0;
     /** @type {Transits | null} */
     let transits = null;
+    /** @type {Techniques} */
+    let techniques = {};
     const surface = el('div');
-    tools.append(iconButton('export', '匯出西洋占星', () => openAstrologyExport(result, index, profile, transits, run)));
+    tools.append(iconButton('export', '匯出西洋占星', () => openAstrologyExport(result, index, profile, transits, techniques, run)));
 
     if (result.kind === 'window') {
       output.replaceChildren(...heading, windowChart(result));
@@ -273,11 +291,17 @@ export function mount({ store, signal }) {
       function show(candidate, play) {
         index = candidate;
         transits = null;
+        techniques = {};
         viewRun.abort();
         viewRun = new AbortController();
         keys.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
         const full = fullChart(charts[index], viewRun.signal);
-        surface.replaceChildren(full.node, transitForm(charts[index], (result) => { transits = result; }, viewRun.signal));
+        const { latitude, longitude } = profile.birth.place;
+        surface.replaceChildren(full.node, transitForm(charts[index], (value) => { transits = value; }, viewRun.signal),
+          extraPanels({ chart: charts[index], place: { latitude, longitude }, system: currentSystem, zodiac: currentZodiac, profile,
+            birthDate: result.normalized.solar, approximate: profile.birth.time.precision === 'approximate',
+            profiles: store.current.profiles, signal: viewRun.signal,
+            record: (key, value) => { techniques = { ...techniques, [key]: value }; } }));
         if (play) full.play();
       }
       show(0, animate);

@@ -90,26 +90,32 @@ export async function lifeCycles(birth, solarYear) {
   const saturn = (/** @type {number} */ time) => eclipticPosition('Saturn', time).longitude;
   const uranus = (/** @type {number} */ time) => eclipticPosition('Uranus', time).longitude;
   const sun = (/** @type {number} */ time) => eclipticPosition('Sun', time).longitude;
-  const chiron = await loadChiron();
+  /** @type {((time: number) => number) | null} */
+  let chiron = null;
+  try {
+    chiron = await loadChiron();
+  } catch {
+    // 凱龍星曆載入失敗時，其餘週期照常計算。
+  }
   const cycles = [
     { name: '第一次土星回歸', about: '約 28 到 31 歲，傳統上常用來觀察責任、紀律與長期選擇的成形。',
       from: 27.5, to: 31.5, offset: 0, longitude: saturn },
     { name: '天王星對分', about: '約四十歲前後，傳統上用來觀察何時重新理解自由、變化與原有安排。',
       from: 36, to: 50, offset: 180, longitude: uranus },
     { name: '凱龍回歸', about: '約 48 到 53 歲，傳統上常拿來回顧曾遇到的難題，以及如何把經驗用於照顧自己與他人。',
-      from: 47, to: 55, offset: 0, longitude: chiron },
+      from: 47, to: 55, offset: 0, longitude: chiron, missing: '凱龍星曆沒有載入，請重新整理後再試。' },
     { name: '第二次土星回歸', about: '約 58 到 61 歲，可和早期土星回歸對照，觀察哪些責任要保留，哪些可以重新分配。',
       from: 57, to: 62, offset: 0, longitude: saturn },
-  ].map(({ name, about, from, to, offset, longitude }) => ({
-    name, about, target: circle(longitude(birth) + offset), estimated: longitude === chiron,
-    passes: findPasses(longitude, circle(longitude(birth) + offset), birth + from * year, birth + to * year),
-  }));
+  ].map(({ name, about, from, to, offset, longitude, missing }) => longitude
+    ? { name, about, target: circle(longitude(birth) + offset), estimated: longitude === chiron, missing: '',
+      passes: findPasses(longitude, circle(longitude(birth) + offset), birth + from * year, birth + to * year) }
+    : { name, about, target: null, estimated: true, missing: missing ?? '', passes: [] });
   const birthday = new Date(birth);
   const month = birthday.getUTCMonth();
   const monthEnd = new Date(Date.UTC(solarYear, month + 1, 0)).getUTCDate();
   const anniversary = Date.UTC(solarYear, month, Math.min(birthday.getUTCDate(), monthEnd), birthday.getUTCHours(), birthday.getUTCMinutes());
   const solar = { name: `${solarYear} 年太陽回歸`, about: '在所選年份的出生週年日前後，找行運太陽回到出生太陽的熱帶黃經。接近年界的盤可能落在相鄰公曆年。',
-    target: sun(birth), estimated: false,
+    target: sun(birth), estimated: false, missing: '',
     passes: findPasses(sun, sun(birth), anniversary - 4 * day, anniversary + 4 * day) };
   return [solar, ...cycles];
 }

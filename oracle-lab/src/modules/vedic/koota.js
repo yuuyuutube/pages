@@ -45,15 +45,14 @@ export function ashtaKoota(a, b, direction) {
   const nadi1 = nadiIndex(n1);
   const nadi2 = nadiIndex(n2);
   const bhakoot = ![2, 5, 6].includes(Math.min(d1, d2));
-  const varnaPoint = direction === 'symmetric' ? 1 : Number(varna[from.sign] >= varna[to.sign]);
+  const varnaPoint = direction === 'symmetric' ? Number(varna[a.sign] === varna[b.sign]) : Number(varna[from.sign] >= varna[to.sign]);
   const voices = [varna[a.sign] + 1, varna[b.sign] + 1];
   const points = [
-    { label: 'Varṇa · 月座分組', max: 1, score: varnaPoint, detail: `月座分組 ${voices.join('／')}。對稱口徑保留較高方向分數。` },
+    { label: 'Varṇa · 月座分組', max: 1, score: varnaPoint, detail: `月座分組 ${voices.join('／')}。對稱口徑需兩方向都成立，即同組才得分。` },
     { label: 'Vaśya · 月座類別', max: 2, score: kootaRules.VASHYA_SCORE_MATRIX[v1][v2], detail: `${vashya[v1]}／${vashya[v2]}，按兩者類別查表。` },
     { label: 'Tārā · 月宿距離', max: 3, score: [t1, t2].filter((distance) => ![3, 5, 7].includes(distance)).length * 1.5,
       detail: `雙向從出生月宿起數，循九位得 ${t1}／${t2}。` },
-    { label: 'Yoni · 月宿象徵', max: 4, score: yoni1.animalIdx === yoni2.animalIdx && yoni1.gender === yoni2.gender ? 3
-      : kootaRules.YONI_SCORE_MATRIX[yoni1.animalIdx][yoni2.animalIdx], detail: `${yoniAnimals[yoni1.animalIdx]}／${yoniAnimals[yoni2.animalIdx]}，按月宿的動物象徵查表。` },
+    { label: 'Yoni · 月宿象徵', max: 4, score: kootaRules.YONI_SCORE_MATRIX[yoni1.animalIdx][yoni2.animalIdx], detail: `${yoniAnimals[yoni1.animalIdx]}／${yoniAnimals[yoni2.animalIdx]}，按月宿的動物象徵查表。` },
     { label: 'Graha Maitrī · 宮主關係', max: 5, score: friendScores(a.sign, b.sign), detail: '比較兩個月座宮主的自然友敵關係。' },
     { label: 'Gaṇa · 月宿性情', max: 6, score: direction === 'symmetric' ? kootaRules.GANA_SYMMETRIC_MATRIX[g1][g2]
       : kootaRules.GANA_DIRECTED_MATRIX[direction === 'first' ? g1 : g2][direction === 'first' ? g2 : g1], detail: `${gunas[g1]}／${gunas[g2]}，比較月宿的傳統性情分類。` },

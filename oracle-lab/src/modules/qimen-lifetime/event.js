@@ -20,6 +20,50 @@ function localClock(date, zone) {
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
 }
 
+/** @typedef {{ palace?: string, star?: string, door?: string, pattern?: string }} EventFilter */
+
+/** 依條件掃描開始時點到迄日結束之間的時家盤：取整點與交節瞬間，按同一局面去重。
+ * 每 chunk 次讀盤讓出主執行緒一次；signal 中止時回傳 null。
+ * @param {{ startDate: string, endDate: string, start: number, end: number, region: string, zi: ZiRule,
+ *   options: QimenOptions, reader?: ReturnType<typeof chartReader>, filter: EventFilter }} query
+ * @param {{ signal?: AbortSignal, onProgress?: (done: number, total: number) => void, chunk?: number }} [control] */
+export async function searchEventRange(query, control = {}) {
+  const { startDate, endDate, start, end, region, zi, options, filter: { palace = '', star = '', door = '', pattern = '' } } = query;
+  const { signal, onProgress, chunk = 240 } = control;
+  const firstYear = Number(startDate.slice(0, 4));
+  const years = Array.from({ length: Number(endDate.slice(0, 4)) - firstYear + 1 }, (_, i) => firstYear + i);
+  const terms = years.flatMap((year) => termTable(`${year}-07-01`)).filter((term) => term.start > start && term.start <= end);
+  const instants = new Set([start, ...terms.map(({ start }) => start)]);
+  const cache = new Map([[firstYear, query.reader ?? chartReader(startDate, region, zi, options)]]);
+  for (let instant = Math.ceil(start / hour) * hour; instant <= end; instant += hour) instants.add(instant);
+  const ordered = [...instants].sort((a, b) => a - b);
+  const seen = new Set();
+  /** @type {{ instant: number, chart: Candidate }[]} */
+  const choices = [];
+  for (const [index, instant] of ordered.entries()) {
+    if (index && index % chunk === 0) {
+      onProgress?.(index, ordered.length);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    if (signal?.aborted) return null;
+    const stamp = new Date(instant + 8 * hour).toISOString().slice(0, 10);
+    const year = Number(stamp.slice(0, 4));
+    const entry = cache.get(year) ?? chartReader(stamp, region, zi, options);
+    cache.set(year, entry);
+    const chart = entry.read(instant);
+    const key = [chart.termStart, chart.term, ...chart.pillars].join('/');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (chart.plate.cells.some((cell) => (!palace || cell.number === Number(palace))
+      && (!star || cell.star === star) && (!door || cell.door === door)
+      && (!pattern || palaceAnalysis(cell, chart.plate, chart.pillars[3]).patterns.some(({ name }) => name === pattern)))) {
+      choices.push({ chart, instant });
+    }
+  }
+  onProgress?.(ordered.length, ordered.length);
+  return signal?.aborted ? null : choices;
+}
+
 /** @param {AbortSignal} signal @param {string} defaultZone */
 export function eventPanel(signal, defaultZone) {
   const init = localClock(new Date(), defaultZone);
@@ -49,7 +93,7 @@ export function eventPanel(signal, defaultZone) {
     ({ value: String(i + 1), label: palaceName(i + 1) }))], '', (value) => { palace = value; }, signal).node,
   criteria('同宮九星', Object.keys(stars), (value) => { star = value; }),
   criteria('同宮八門', Object.keys(doors), (value) => { door = value; }),
-  criteria('同宮格局', ['三奇配吉門', '星伏吟', '門伏吟', '六儀擊刑', '天盤干入墓', '門迫', '值符得位'], (value) => { pattern = value; }));
+  criteria('同宮格局', ['三奇配吉門', '星伏吟', '門伏吟', '六儀擊刑', '天盤干入墓', '門迫'], (value) => { pattern = value; }));
 
   /** @param {Candidate} chart */
   function renderBoard(chart) {
@@ -62,19 +106,23 @@ export function eventPanel(signal, defaultZone) {
   }
   const grid = el('div', { class: 'qimen-result-stack' });
 
-  function run() {
+  async function run() {
     animation.abort();
     choiceRun.abort();
     choiceRun = new AbortController();
+    const runSignal = choiceRun.signal;
     error.hidden = true;
     result.replaceChildren();
     grid.replaceChildren();
     try {
       const region = zone.input.value.trim();
+      // 搜尋期間可能切換布盤選項，先固定本次設定。
+      const settings = { ...options };
+      const ziRule = zi;
       const civil = resolveCivilDate(startDate.value, region);
       const starts = civil.at(time.value);
       if (!starts.length) throw new Error('所填事件時間在該地沒有對應時點。');
-      const reader = chartReader(startDate.value, region, zi, options);
+      const reader = chartReader(startDate.value, region, ziRule, settings);
       const boundaries = termTable(startDate.value);
       const instantKeys = new Set();
       let choices = starts.flatMap((instant) => [instant, ...boundaries
@@ -89,27 +137,13 @@ export function eventPanel(signal, defaultZone) {
         const start = starts[0];
         const end = resolveCivilDate(endDate.value, region).endpoints().at(-1);
         if (end === undefined || end < start || end - start > 366 * 24 * hour) throw new Error('請選正向且不超過一年的查詢範圍。');
-        const years = Array.from({ length: Number(endDate.value.slice(0, 4)) - Number(startDate.value.slice(0, 4)) + 1 },
-          (_, i) => Number(startDate.value.slice(0, 4)) + i);
-        const terms = years.flatMap((year) => termTable(`${year}-07-01`)).filter((term) => term.start > start && term.start <= end);
-        const instants = new Set([start, ...terms.map(({ start }) => start)]);
-        const cache = new Map([[Number(startDate.value.slice(0, 4)), reader]]);
-        for (let instant = Math.ceil(start / hour) * hour; instant <= end; instant += hour) instants.add(instant);
-        const seen = new Set();
-        choices = [...instants].sort((a, b) => a - b).flatMap((instant) => {
-          const stamp = new Date(instant + 8 * hour).toISOString().slice(0, 10);
-          const year = Number(stamp.slice(0, 4));
-          const entry = cache.get(year) ?? chartReader(stamp, region, zi, options);
-          cache.set(year, entry);
-          const chart = entry.read(instant);
-          const key = [chart.termStart, chart.term, ...chart.pillars].join('/');
-          if (seen.has(key)) return [];
-          seen.add(key);
-          return chart.plate.cells.some((cell) => (!palace || cell.number === Number(palace))
-            && (!star || cell.star === star) && (!door || cell.door === door)
-            && (!pattern || palaceAnalysis(cell, chart.plate, chart.pillars[3]).patterns.some(({ name }) => name === pattern)))
-            ? [{ chart, instant }] : [];
-        });
+        const progress = el('p', { class: 'qimen-meta', role: 'status' }, '搜尋中 0%');
+        result.replaceChildren(progress);
+        const found = await searchEventRange({ startDate: startDate.value, endDate: endDate.value, start, end, region, zi: ziRule, options: settings, reader,
+          filter: { palace, star, door, pattern } }, { signal: runSignal,
+          onProgress: (done, total) => { progress.textContent = `搜尋中 ${Math.floor(done * 100 / total)}%`; } });
+        if (!found) return;
+        choices = found;
       }
       if (!choices.length) {
         result.replaceChildren(el('p', { class: 'qimen-meta' }, '這段日期沒有符合條件的盤。'));
@@ -117,11 +151,13 @@ export function eventPanel(signal, defaultZone) {
       }
       const select = picker('查看事件盤', choices.map(({ instant, chart }, i) => ({ value: String(i),
         label: `${localClock(new Date(instant), region)} · ${chart.pillars[3]} · ${chart.plate.dun}${chart.plate.ju}局` })),
-      '0', (value) => renderBoard(choices[Number(value)].chart), choiceRun.signal);
+      '0', (value) => renderBoard(choices[Number(value)].chart), runSignal);
       result.replaceChildren(choices.length > 1 ? select.node : el('p', { class: 'qimen-meta' },
         localClock(new Date(choices[0].instant), region)), grid);
       renderBoard(choices[0].chart);
     } catch (issue) {
+      if (runSignal.aborted) return;
+      result.replaceChildren();
       error.textContent = issue instanceof Error ? issue.message : '無法排事件盤。';
       error.hidden = false;
     }

@@ -2,6 +2,7 @@ import { el, idFor } from '../../../ui/dom.js';
 import { diagramMotion } from '../../../ui/diagram-motion.js';
 import { kinLabel, oracleFor, wavespell } from './engine.js';
 import { moonAnimals, oracleRoles, references, seals, tones } from './knowledge.js';
+import { sealGlyph } from './seal-glyphs.js';
 
 /** @typedef {import('./engine.js').Kin} Kin */
 /** @typedef {ReturnType<typeof import('./engine.js').dailyFor>} Daily */
@@ -11,7 +12,7 @@ import { moonAnimals, oracleRoles, references, seals, tones } from './knowledge.
 export function kinTile(node, label) {
   return el('div', { class: 'ds-kin-tile', 'data-color': node.color },
     label ? el('small', {}, label) : null,
-    el('strong', {}, kinLabel(node)));
+    el('span', { class: 'ds-kin-name' }, sealGlyph(node.seal), el('strong', {}, kinLabel(node))));
 }
 
 /** @param {Kin} node */
@@ -29,7 +30,7 @@ export function signatureCard(node, natal, signal) {
   const tone = tones[node.tone - 1];
   const waveList = el('ol', { class: 'ds-wavespell', 'aria-label': '波符的十三日' }, ...wave.days.map((day) =>
     el('li', { 'data-color': day.color, 'aria-current': day.kin === node.kin ? 'step' : null },
-      el('small', {}, `${day.tone} 日`), el('b', {}, day.kin), el('span', { class: 'sr-only' }, day.label))));
+      el('small', {}, `${day.tone} 日`), sealGlyph(day.seal), el('b', {}, day.kin), el('span', { class: 'sr-only' }, day.label))));
   const oracle = oracleGrid(node);
   const heading = idFor('ds-signature');
   const pieces = [...waveList.children, ...oracle.children];
@@ -94,7 +95,7 @@ export function pairReading(primary, other, result, notes) {
 export function guide() {
   return el('section', { class: 'paper maya-card ds-guide' }, el('h2', {}, 'Dreamspell 怎麼看'),
     el('details', {}, el('summary', {}, '20 個太陽圖騰'), el('dl', { class: 'ds-glossary' }, ...seals.map(({ name, theme, note }, i) =>
-      el('div', {}, el('dt', {}, `${i + 1}. ${name} · ${theme}`), el('dd', {}, note))))),
+      el('div', { 'data-color': ['red', 'white', 'blue', 'yellow'][i % 4] }, el('dt', {}, sealGlyph(i + 1), `${i + 1}. ${name} · ${theme}`), el('dd', {}, note))))),
     el('details', {}, el('summary', {}, '13 個銀河音調'), el('dl', { class: 'ds-glossary' }, ...tones.map(({ name, theme, note }, i) =>
       el('div', {}, el('dt', {}, `${i + 1}. ${name} · ${theme}`), el('dd', {}, note))))),
     el('details', {}, el('summary', {}, '十三月亮曆與波符'),

@@ -6,7 +6,7 @@ import { el } from '../../ui/dom.js';
 import { checkbox, field } from '../../ui/fields.js';
 import { announce } from '../../ui/feedback.js';
 import { longitudeLabel } from './engine.js';
-import { concepts, houses, planets, signs } from './knowledge.js';
+import { concepts, houses, planets, pointName, signs } from './knowledge.js';
 import { planetPaths, strokeSymbol, zodiacPaths } from './symbols.js';
 
 /** @typedef {import('./engine.js').AstrologyResult} AstrologyResult */
@@ -15,9 +15,41 @@ import { planetPaths, strokeSymbol, zodiacPaths } from './symbols.js';
 /** @typedef {ReturnType<typeof import('./engine.js').transitsAt>} Transits */
 /** @typedef {ReturnType<typeof makeShare>} Share */
 
+/**
+ * Latest advanced results viewed on the page. Each entry is optional and replaced when the panel recalculates.
+ * @typedef {{
+ *   return?: { kind: 'solar' | 'lunar', when: string, location: string, atBirthPlace: boolean, chart: import('./engine.js').NatalChart },
+ *   relocation?: { location: string, chart: import('./engine.js').NatalChart },
+ *   progressions?: ReturnType<typeof import('./techniques.js').progressions>,
+ *   profection?: ReturnType<typeof import('./techniques.js').profection>,
+ *   releasing?: { lot: string, periods: ReturnType<typeof import('./techniques.js').zodiacalReleasing> },
+ *   directions?: ReturnType<typeof import('./techniques.js').primaryDirections>,
+ *   search?: ReturnType<typeof import('./techniques.js').searchAspects>,
+ *   synastry?: { partner: string } & ReturnType<typeof import('./techniques.js').synastry>,
+ *   composite?: { partner: string, chart: import('./engine.js').NatalChart },
+ * }} Techniques
+ */
+
+/** Withhold names of the second person and angles that, with a return instant, would reveal the birth place.
+ * @param {Techniques | null} techniques @param {ExportPrivacy} privacy */
+function shareTechniques(techniques, privacy) {
+  if (!techniques) return null;
+  const { synastry, composite, ...rest } = techniques;
+  /** @template {{ partner: string }} T @param {T} entry @returns {Omit<T, 'partner'> & { partner?: string }} */
+  const named = ({ partner, ...entry }) => privacy.includeNickname ? { partner, ...entry } : entry;
+  const hidden = rest.return?.atBirthPlace && !privacy.includeBirthPlace;
+  return {
+    ...rest,
+    ...(rest.return && hidden ? { return: { ...rest.return, chart: { ...rest.return.chart, angles: null, cusps: [],
+      bodies: rest.return.chart.bodies.map((body) => ({ ...body, house: null })) } } } : {}),
+    ...(synastry ? { synastry: named(synastry) } : {}),
+    ...(composite ? { composite: named(composite) } : {}),
+  };
+}
+
 /** @param {AstrologyResult} result @param {number} active @param {Profile} profile
- * @param {ExportPrivacy} privacy @param {Transits | null} transits */
-export function makeShare(result, active, profile, privacy, transits) {
+ * @param {ExportPrivacy} privacy @param {Transits | null} transits @param {Techniques | null} [techniques] */
+export function makeShare(result, active, profile, privacy, transits, techniques = null) {
   const { normalized, ...record } = result;
   const { date, time, place } = profile.birth;
   const includedBirthDetails = {
@@ -33,7 +65,42 @@ export function makeShare(result, active, profile, privacy, transits) {
   const charts = record.charts.map(({ utc, ...chart }) => ({
     ...chart, ...(privacy.includeBirthDate && privacy.includeBirthTime && privacy.includeBirthPlace ? { utc } : {}),
   }));
-  return { ...record, charts, activeCandidate: active + 1, includedBirthDetails, transits, glossary: concepts };
+  return { ...record, charts, activeCandidate: active + 1, includedBirthDetails, transits,
+    techniques: shareTechniques(techniques, privacy), glossary: concepts };
+}
+
+/** @param {{ from: string, to: string, name: string, deviation: number }[]} items @param {string} left @param {string} right */
+const pairLines = (items, left, right) => items.map(({ from, to, name, deviation }) =>
+  `- ${left}${pointName(from)}與${right}${pointName(to)} · ${name} · 偏差 ${deviation.toFixed(2)}°`);
+/** @param {import('./engine.js').NatalChart} chart */
+const chartLines = (chart) => [
+  chart.angles ? `- 上升 ${longitudeLabel(chart.angles.ascendant)} · 天頂 ${longitudeLabel(chart.angles.midheaven)}` : '- 上升、天頂與宮位不列出',
+  ...chart.bodies.map(({ id, longitude, house }) => `- ${planets[id].name} · ${longitudeLabel(longitude)}${house ? ' · 第' + house + '宮' : ''}`),
+];
+/** @param {number} instant */
+const day = (instant) => new Date(instant).toISOString().slice(0, 10);
+
+/** @param {ReturnType<typeof shareTechniques>} techniques */
+function techniqueLines(techniques) {
+  if (!techniques) return [];
+  const { return: solar, relocation, progressions, profection, releasing, directions, search, synastry, composite } = techniques;
+  return [
+    ...(solar ? [`## ${solar.kind === 'solar' ? solar.when + ' 年太陽回歸' : '月亮回歸'} ${solar.chart.utc}`, '', `- 地點 ${solar.location}`, ...chartLines(solar.chart), ''] : []),
+    ...(relocation ? [`## 遷移盤 · ${relocation.location}`, '', ...chartLines(relocation.chart), ''] : []),
+    ...(progressions ? [`## 次限推運與太陽弧 · ${progressions.date}`, '', `- 推運時刻 ${progressions.utc} · 太陽弧 ${progressions.arc.toFixed(3)}°`,
+      ...progressions.bodies.map(({ id, longitude }) => `- 推運${planets[id].name} · ${longitudeLabel(longitude)}`),
+      ...pairLines(progressions.progressedContacts, '推運', '本命'), ...pairLines(progressions.directedContacts, '太陽弧', '本命'), ''] : []),
+    ...(profection ? ['## 年限法', '', ...profection.map(({ age, house, sign, lord }) =>
+      `- ${age} 歲 · 第${house}宮 · ${signs[sign].name} · 年主星${planets[lord].name}`), ''] : []),
+    ...(releasing ? [`## 黃道釋放（${releasing.lot === 'spirit' ? '精神點' : '福點'}，360 日年）`, '', ...releasing.periods.map(({ sign, start, end }) =>
+      `- ${signs[sign].name} · ${day(start)}–${day(end)}`), ''] : []),
+    ...(directions ? ['## 主限向運（四軸、黃道式、Naibod）', '', ...directions.map(({ promissor, angle, arc, years }) =>
+      `- ${planets[promissor].name}到${pointName(angle)} · 弧 ${arc.toFixed(2)}° · ${years.toFixed(1)} 歲`), ''] : []),
+    ...(search ? [`## 精確相位 ${search.from}–${search.to}`, '', ...search.events.map(({ utc, from, to, name, motion }) =>
+      `- ${utc.slice(0, 16)} · 行運${pointName(from)}與本命${pointName(to)} · ${name} · ${motion}`), ''] : []),
+    ...(synastry ? ['## 雙人比較盤', '', ...pairLines(synastry.aspects, '第一人', '第二人'), ''] : []),
+    ...(composite ? ['## 中點組合盤', '', ...chartLines(composite.chart), ''] : []),
+  ];
 }
 
 /** @param {Share} share */
@@ -65,8 +132,9 @@ export function markdown(share) {
         `## 行運 ${share.transits.utc}（行運對本命，最多 3°）`, '',
         ...share.transits.bodies.map(({ id, longitude, motion }) => `- 行運${planets[id].name} · ${longitudeLabel(longitude)} · ${motion}`),
         ...share.transits.aspects.map(({ from, to, name, deviation }) =>
-          `- 行運${planets[from].name}與本命${planets[to].name} · ${name} · 偏差 ${deviation.toFixed(2)}°`), '',
+          `- 行運${planets[from].name}與本命${pointName(to)} · ${name} · 偏差 ${deviation.toFixed(2)}°`), '',
       ] : []),
+      ...techniqueLines(share.techniques),
     ]),
     '', '## 注意事項', '', ...share.warnings.map(({ message }) => '- ' + message),
     '- 此資料呈現天文計算與占星的傳統取象。',
@@ -187,8 +255,8 @@ function png(share) {
 }
 
 /** @param {AstrologyResult} result @param {number} index @param {Profile} profile
- * @param {Transits | null} transits @param {AbortSignal} signal */
-export function openAstrologyExport(result, index, profile, transits, signal) {
+ * @param {Transits | null} transits @param {Techniques} techniques @param {AbortSignal} signal */
+export function openAstrologyExport(result, index, profile, transits, techniques, signal) {
   const privacy = { includeNickname: false, includeBirthDate: false, includeBirthTime: false, includeBirthPlace: false };
   const choices = /** @type {const} */ ([
     ['includeNickname', '包含暱稱'], ['includeBirthDate', '包含出生日期'], ['includeBirthTime', '包含出生時間'],
@@ -204,7 +272,7 @@ export function openAstrologyExport(result, index, profile, transits, signal) {
       action.disabled = true;
       error.hidden = true;
       try {
-        const share = makeShare(result, index, profile, privacy, transits);
+        const share = makeShare(result, index, profile, privacy, transits, Object.keys(techniques).length ? techniques : null);
         if (format === 'ai') {
           const question = topic.input.value.trim();
           await navigator.clipboard.writeText('請依以下本命計算及採用的占星規則介紹傳統取象，保留時間與候選的不確定性。'

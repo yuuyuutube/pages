@@ -5,6 +5,7 @@ export const profileTags = [
   { value: 'home', label: '家人親戚' },
   { value: 'question', label: '保密' },
   { value: 'star', label: '常用' },
+  { value: 'fiction', label: '虛構人物' },
 ];
 
 /** @param {unknown} tags */

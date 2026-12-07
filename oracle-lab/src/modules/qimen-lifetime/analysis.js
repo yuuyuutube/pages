@@ -14,7 +14,8 @@ export function phaseDelta(a, b) {
 }
 
 const attacks = /** @type {Record<string, number>} */ ({ 戊: 3, 己: 2, 庚: 8, 辛: 9, 壬: 4, 癸: 4 });
-const tombPalaces = /** @type {Record<string, number>} */ ({ 乙: 2, 丙: 6, 丁: 8, 戊: 6, 己: 8, 庚: 8, 辛: 8, 壬: 4, 癸: 2 });
+// 三奇六儀入墓常用表：乙未、丙戌、丁丑、戊戌、己丑、庚丑、辛辰、壬辰、癸未。
+const tombPalaces = /** @type {Record<string, number>} */ ({ 乙: 2, 丙: 6, 丁: 8, 戊: 6, 己: 8, 庚: 8, 辛: 4, 壬: 4, 癸: 2 });
 const hourTombs = new Set(['丙戌', '戊戌', '壬辰', '丁丑', '癸未']);
 const tongzongOnly = new Set(['乙未', '辛丑']);
 
@@ -44,15 +45,17 @@ export function palaceAnalysis(cell, plate, hour) {
     }
   }
   const opposite = number === 5 ? null : 10 - number;
-  if (starHome === number) patterns.push({ name: '星伏吟', evidence: `${star}回本宮` });
+  // 值符星由旬首所遁六儀的地盤宮出發，移到時干所在宮。值符星回本宮即移宮步數為零，
+  // 轉盤與九宮全飛下都等同全盤星伏吟，所以不另列「值符得位」，只在值符宮的星伏吟證據註明。
+  if (starHome === number) {
+    patterns.push({ name: '星伏吟', evidence: `${star}回本宮${number === plate.leadingStar.palace ? '（值符星亦在本位）' : ''}` });
+  }
   if (opposite !== null && starHome === opposite) patterns.push({ name: '星反吟', evidence: `${star}落本宮的對宮` });
   if (doorHome === number) patterns.push({ name: '門伏吟', evidence: `${door}回本宮` });
   if (opposite !== null && doorHome === opposite) patterns.push({ name: '門反吟', evidence: `${door}落本宮的對宮` });
-  if (number === plate.leadingStar.palace && starHome === number) {
-    patterns.push({ name: '值符得位', evidence: `值符${star}回到本宮` });
-  }
-  if (number === plate.leadingStar.palace && (hourTombs.has(hour) || tongzongOnly.has(hour))) {
-    patterns.push({ name: '時干入墓', evidence: `${hour}時${tongzongOnly.has(hour) ? ' · 《奇門遁甲統宗》口徑' : ''}` });
+  // 時干入墓看時柱干支本身（干的墓支即時支），屬於整個時辰；盤面上掛在時干所臨的天盤宮。
+  if ((hourTombs.has(hour) || tongzongOnly.has(hour)) && locatePillar(plate, hour).sky === number) {
+    patterns.push({ name: '時干入墓', evidence: `${hour}時 · 時干${hour[0]}臨此宮天盤${tongzongOnly.has(hour) ? ' · 《奇門遁甲統宗》口徑' : ''}` });
   }
   const constraints = patterns.filter(({ name }) => ['門迫', '六儀擊刑', '天盤干入墓'].includes(name));
   if (constraints.length && patterns.some(({ name }) => name === '三奇配吉門')) {
@@ -66,14 +69,13 @@ export function palaceAnalysis(cell, plate, hour) {
 
 export const patternNotes = /** @type {Record<string, string>} */ ({
   三奇配吉門: '乙、丙、丁與休、生、開門同宮，可從資源和行動條件一起讀。',
-  六儀擊刑: '六儀各有對應的刑宮。命中時，可留意受阻、牽制或勉強推進的象意。',
-  天盤干入墓: '天盤干落入所屬墓宮，用來觀察力量暫藏、沉澱或發揮受限。',
-  時干入墓: '依時柱干支查時干是否臨墓，古籍所列時柱略有差異。',
-  星伏吟: '九星回到本位，常用來理解反覆或維持原狀。',
+  六儀擊刑: '戊震3、己坤2、庚艮8、辛離9、壬癸巽4，依六儀所臨旬首地支的相刑取宮。命中時，可留意受阻、牽制或勉強推進的象意。',
+  天盤干入墓: '採奇門常用的三奇六儀墓宮：乙坤2、丙戊乾6、丁己庚艮8、辛壬巽4、癸坤2。用來觀察力量暫藏、沉澱或發揮受限。',
+  時干入墓: '時柱干支本身即干逢墓支，如丙戌、戊戌、丁丑、癸未、壬辰時，屬整個時辰的條件，不專屬某宮；盤上標在時干所臨的天盤宮，方便和該宮星門合看。古籍所列時柱略有差異。',
+  星伏吟: '九星回到本位，常用來理解反覆或維持原狀。值符星回本宮即全盤星伏吟，不另列值符得位。',
   星反吟: '九星到了本位的對宮，常用來理解反轉和往返。',
   門伏吟: '八門回到本位，可留意原有做法是否反覆。',
   門反吟: '八門到了本位的對宮，可留意情況或做法的翻轉。',
-  值符得位: '值符星回到本位，傳統以主導力能在熟悉位置發揮來理解。',
   吉門與制約同見: '同一宮同時有可用條件與受限處。讀吉門時，也把門、干及宮位的制約一起考慮。',
   伏吟逢時馬: '伏吟取重複或維持，時馬取動。兩條線索同時出現，可從變動中保留原有做法理解。',
   門迫: '門的五行剋宮，可同時查看門與所在方位的象意。',
@@ -102,8 +104,7 @@ export function topicPalaces(chart, parameter) {
     /** @param {ReturnType<typeof match>[]} rules */
     const targets = (rules) => [...new Set(rules.flatMap(({ palaces }) => palaces))].map((number) =>
       ({ number, reasons: [...new Set(rules.filter(({ palaces }) => palaces.includes(number)).map(({ label }) => label))] }));
-    const main = targets(primary);
-    return { name, primary: main, secondary: targets(secondary).filter(({ number }) => !main.some((item) => item.number === number)),
+    return { name, primary: targets(primary), secondary: targets(secondary),
       basis: `主看${primary.map(({ label }) => label).join('、')}，輔看${secondary.map(({ label }) => label).join('、')}。` };
   };
   /** @param {string} name */

@@ -26,7 +26,8 @@ export function makeHeLuoShare(result, active, annual, profile, privacy) {
   const cycle = chart.periods.find(({ years }) => years.some(({ year }) => year === annual.year));
   const year = describeHexagram(annual.bits);
   return { ...metadata, candidate: active + 1, candidateCount: data.candidates.length,
-    timeBasis: normalized.timeBasis, zi: normalized.zi, parameter: parameterLabels[chart.parameter],
+    timeBasis: normalized.timeBasis, zi: normalized.zi, supreme: { enabled: normalized.supreme, applied: chart.supremeApplied },
+    parameter: parameterLabels[chart.parameter],
     includedBirthDetails: {
       ...(privacy.includeNickname ? { nickname: profile.nickname } : {}),
       ...(privacy.includeBirthDate ? { date: original.date, solarDate: normalized.solarDate, lunarDate: normalized.lunarDate } : {}),
@@ -51,7 +52,9 @@ function markdown(share) {
   const { earlier, later, selected, ruleset, includedBirthDetails } = share;
   return ['# 河洛理數', '', `候選 ${share.candidate} / ${share.candidateCount} · ${share.parameter} · ${share.timeBasis}`,
     `排盤規則 ${ruleset.id} ${ruleset.version} · ${share.zi === 'same' ? '午夜換日' : '23:00 換日'}`,
-    '', ruleset.calendar, ruleset.numbers, ruleset.change, ruleset.cycles,
+    '', ruleset.calendar, ruleset.numbers,
+    share.supreme.applied ? '後天卦採坎、屯、蹇至尊卦月令另法：只反轉元堂爻。' : ruleset.change,
+    ...(share.supreme.enabled && !share.supreme.applied ? ['已開啟至尊卦另法，本盤未命中。'] : []), ruleset.cycles,
     '', `- 先天卦 ${earlier.name} · 元堂 ${earlier.origin} · ${earlier.reading}`,
     `- 後天卦 ${later.name} · 元堂 ${later.origin} · ${later.reading}`,
     '', '## 大運', '',

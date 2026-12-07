@@ -119,10 +119,11 @@ export function cyclesPanel(chart, birth, signal) {
     try {
       const data = await lifeCycles(birth, year);
       if (current !== request || signal.aborted) return;
-      output.replaceChildren(...data.map(({ name, about, target, estimated, passes }) => el('section', {},
+      output.replaceChildren(...data.map(({ name, about, target, estimated, missing, passes }) => el('section', {},
         el('h4', {}, name), el('p', { class: 'hd-meta' }, about),
-        el('p', { class: 'hd-meta' }, `目標黃經 ${target.toFixed(3)}°${estimated ? ' · 凱龍星曆估算' : ' · ' + gateAt(target).gate + ' 號閘門'}`),
-        passes.length ? el('ul', { class: 'hd-overlay-list' }, ...passes.map(({ instant, direction }) => {
+        target === null ? el('p', { role: 'alert', class: 'form-error' }, missing)
+          : el('p', { class: 'hd-meta' }, `目標黃經 ${target.toFixed(3)}°${estimated ? ' · 凱龍星曆估算' : ' · ' + gateAt(target).gate + ' 號閘門'}`),
+        target === null ? null : passes.length ? el('ul', { class: 'hd-overlay-list' }, ...passes.map(({ instant, direction }) => {
           const show = el('button', { type: 'button', class: 'button outline' }, estimated ? '看估算時刻疊圖' : '查看此時的疊圖');
           show.addEventListener('click', () => {
             selectedPass.replaceChildren(el('h4', { tabindex: -1 }, name), transitContent(chart, instant));

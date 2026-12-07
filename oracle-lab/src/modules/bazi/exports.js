@@ -5,6 +5,8 @@ import { el } from '../../ui/dom.js';
 import { checkbox } from '../../ui/fields.js';
 import { announce } from '../../ui/feedback.js';
 import { glossary } from './knowledge.js';
+import { flowMonths } from './periods.js';
+import { solarTimeComparison } from './solar-time.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('../../core/contracts.js').ExportPrivacy} ExportPrivacy */
@@ -22,7 +24,16 @@ export function shareData(result, profile, flags, year) {
     ...(flags.includeBirthPlace && { place: original.place }),
     ...(flags.includeBirthTime && flags.includeBirthDate && flags.includeBirthPlace && { utcCandidates: normalized.utcCandidates }),
   };
-  return { ...record, includedBirthDetails: details, flowYear: year, glossary };
+  const zi = record.ruleset.id.endsWith('next-day') ? 'next' : 'same';
+  // 小運的公曆年份和出生年一一對應，只在允許出生日期時保留。
+  const minorCycles = record.data.minorCycles.map(({ year: minorYear, ...rest }) => flags.includeBirthDate ? { year: minorYear, ...rest } : rest);
+  const solarTime = flags.includeBirthDate && flags.includeBirthTime && flags.includeBirthPlace
+    ? solarTimeComparison(result, original.place.longitude, zi) : null;
+  return {
+    ...record, data: { ...record.data, minorCycles }, includedBirthDetails: details, flowYear: year,
+    flowMonths: flowMonths(year.year, result).map(({ term, ganzhi, startBeijing, pillar, contacts }) => ({ term, ganzhi, startBeijing, tenGod: pillar.tenGod, contacts })),
+    solarTime, glossary,
+  };
 }
 
 /** @typedef {ReturnType<typeof shareData>} ShareData */
@@ -49,7 +60,16 @@ export function markdown(share) {
     '## 大運與流年', '', `- 大運：${data.direction ?? '交運未確定'}（時刻為 UTC+8）`,
     ...data.cycles.map(({ ganzhi, startBeijing, endBeijing }) => `- ${ganzhi} ${startBeijing} ～ ${endBeijing}`),
     `- ${year.year} 立春年：${year.ganzhi}，${year.startBeijing} ～ ${year.endBeijing}（UTC+8）`,
-    `- 該立春年重疊的大運：${year.cycles.join('、') || '未列入'}`, '',
+    `- 該立春年重疊的大運：${year.cycles.join('、') || '未列入'}`,
+    `- 小運：${data.minorCycles.map((item) => `${item.age} 歲 ${item.ganzhi}`).join('、') || '未列入'}`, '',
+    '## 流月', '', ...share.flowMonths.map((month) => `- ${month.term}（${month.startBeijing} 起，UTC+8）${month.ganzhi}；十神 ${month.tenGod ?? '未定'}${month.contacts.length ? `；${month.contacts.map((c) => `${c.with}${c.chars}${c.kind}`).join('、')}` : ''}`), '',
+    '## 進階神煞', '', ...data.advancedStars.map((star) => `- ${star.name}：${star.labels.join('、')}（${star.lookups.map((l) => `${l.basis}${l.char}查${l.targets.join('')}`).join('；')}）`), '',
+    '## 旺衰、格局與調候（候選）', '', `- 口徑：${ruleset.analysis}`,
+    ...(data.analysis.strength ? [`- 旺衰候選：${data.analysis.strength.verdict}，生扶 ${data.analysis.strength.score}%`] : []),
+    ...(data.analysis.pattern ? [`- 格局候選：${data.analysis.pattern.name}（${data.analysis.pattern.basis}）`] : []),
+    ...(data.analysis.climate ? [`- 調候：${data.analysis.climate.stems.join('、')}`] : []),
+    ...(data.analysis.useful ? [`- 扶抑候選五行：${data.analysis.useful.support.map((item) => item.element).join('、') || '中和，無明顯偏向'}`] : []),
+    ...(share.solarTime ? ['', '## 真太陽時對照', '', `- 鐘錶 ${share.solarTime.clock} → 真太陽時 ${share.solarTime.apparent}；時柱 ${share.solarTime.before.hour} → ${share.solarTime.after.hour}`] : []), '',
     '## 計算警告', '', ...warnings.map(({message}) => `- ${message}`), '', '## 術語', '', ...terms, '',
   ].join('\n');
 }

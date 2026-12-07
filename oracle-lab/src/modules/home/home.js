@@ -64,6 +64,11 @@ export function mount({ store, signal }) {
   const list = el('ul', { class: 'chapter-list' }, ...cards, preview);
   const index = el('section', { class: 'chapter-index', 'aria-labelledby': 'chapter-title' },
     el('h2', { id: 'chapter-title' }, '生辰篇目'), list);
+  const bond = el('a', { href: href('bond'), class: 'chapter chapter-bond home-volume' },
+    el('span', { class: 'chapter-glyph', 'aria-hidden': 'true' }, icon('handshake')),
+    el('span', { class: 'chapter-name' }, '緣分篇'),
+    el('span', { class: 'chapter-lock', 'aria-hidden': 'true' }, icon('arrow')));
+  index.append(bond);
   const node = el('div', { class: 'home-layout' }, el('h1', { class: 'sr-only' }, '生辰篇'), service, index);
   return { node };
 }

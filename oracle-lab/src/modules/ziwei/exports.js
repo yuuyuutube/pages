@@ -8,17 +8,18 @@ import { announce } from '../../ui/feedback.js';
 import { glossary, knowledgeSource, palaceLabel } from './knowledge.js';
 
 /** @typedef {import('./engine.js').ZiweiResult} ZiweiResult */
-/** @typedef {import('./engine.js').YearLayers} YearLayers */
+/** @typedef {import('./engine.js').DateLayers} DateLayers */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('../../core/contracts.js').ExportPrivacy} ExportPrivacy */
-/** @typedef {'本命'|'大限'|'流年'} ZiweiLayer */
+/** @typedef {'本命'|'大限'|'流年'|'小限'|'流月'|'流日'|'流時'} ZiweiLayer */
 /** @typedef {ReturnType<typeof makeShare>} Share */
 
-/** @param {ZiweiResult} result @param {YearLayers} year @param {ZiweiLayer} active @param {Profile} profile @param {ExportPrivacy} privacy */
-export function makeShare(result, year, active, profile, privacy) {
+/** @param {ZiweiResult} result @param {DateLayers} moment @param {ZiweiLayer} active @param {Profile} profile @param {ExportPrivacy} privacy */
+export function makeShare(result, moment, active, profile, privacy) {
   const { original, normalized, ...chart } = result;
+  const { year: lunarYear, age, startDate, endDate, decadal, yearly, ...dated } = moment;
   return {
-    ...chart, activeLayer: active, year,
+    ...chart, activeLayer: active, year: { year: lunarYear, age, startDate, endDate, decadal, yearly }, moment: dated,
     includedBirthDetails: {
       ...(privacy.includeNickname ? { nickname: profile.nickname } : {}),
       ...(privacy.includeBirthDate ? { date: original.date, civilDate: normalized.civilDate, effectiveDate: normalized.effectiveDate, lunar: normalized.lunar } : {}),
@@ -30,14 +31,29 @@ export function makeShare(result, year, active, profile, privacy) {
   };
 }
 
+/** @param {{type: string; star: string; branch: string | null}[]} list */
+const sihuaLine = (list) => list.map(({ type, star, branch }) => `${type}${star}（${branch ?? '未定位'}）`).join('、');
+/** @param {{branch: string; names: string[]}[]} stars */
+const flowLine = (stars) => stars.map(({ branch, names }) => `${branch}${names.join('・')}`).join('、') || '無';
+
+/** @param {Share} share @param {ZiweiLayer} layer */
+export function layerOf(share, layer) {
+  return {
+    本命: null, 大限: share.year.decadal, 流年: share.year.yearly, 小限: share.moment.smallLimit,
+    流月: share.moment.monthly, 流日: share.moment.daily, 流時: share.moment.hourly,
+  }[layer];
+}
+
 /** @param {Share} share */
 export function markdown(share) {
-  const { data, year, ruleset } = share;
+  const { data, year, moment, ruleset } = share;
   return [
     '# 紫微斗數', '',
     `- 引擎 ${share.engine.id} ${share.engine.version} / Schema ${share.schemaVersion}`,
     `- 規則 ${ruleset.id} ${ruleset.version}`, `- 完整度 ${share.completeness}`,
     `- ${ruleset.year}，${ruleset.lateZi}，${ruleset.leapMonth}，${ruleset.age}`,
+    `- ${ruleset.flows}`,
+    `- 四化表 ${ruleset.sihua.label}：${ruleset.sihua.note}`,
     `- 選取圖層 ${share.activeLayer}`, '',
     '## 經允許匯出的生辰欄位', '', '    ' + JSON.stringify(share.includedBirthDetails), '',
     '## 本命', '',
@@ -52,11 +68,26 @@ export function markdown(share) {
     '', '## 所選大限與流年', '',
     `- 農曆年 ${year.year}（公曆 ${year.startDate} 至 ${year.endDate} 前）· 虛歲 ${year.age}`,
     `- 大限命宮 ${year.decadal?.ganzhi ?? '無對應大限'} · 流年命宮 ${year.yearly.ganzhi}`,
-    ...(year.decadal ? ['- 大限四化 ' + year.decadal.transformations.map(({ type, star, branch }) => `${type}${star}（${branch ?? '未定位'}）`).join('、')] : []),
-    '- 流年四化 ' + year.yearly.transformations.map(({ type, star, branch }) => `${type}${star}（${branch ?? '未定位'}）`).join('、'),
+    ...(year.decadal ? ['- 大限四化 ' + sihuaLine(year.decadal.transformations), '- 大限流曜 ' + flowLine(year.decadal.stars)] : []),
+    '- 流年四化 ' + sihuaLine(year.yearly.transformations),
+    '- 流年流曜 ' + flowLine(year.yearly.stars),
+    '', '## 所選日期的小限、流月、流日與流時', '',
+    `- 查詢 ${moment.date} ${moment.clock}（排盤日 ${moment.effectiveDate}，農曆 ${moment.lunar.year} 年${moment.lunar.leap ? '閏' : ''}${moment.lunar.month} 月 ${moment.lunar.day} 日，${moment.hour.label}）`,
+    ...(/** @type {const} */ ([['小限', moment.smallLimit], ['流月', moment.monthly], ['流日', moment.daily], ['流時', moment.hourly]])).map(([name, layer]) =>
+      `- ${name} ${layer.ganzhi} · 命宮在${layer.anchorBranch} · 四化 ${sihuaLine(layer.transformations)}${name === '小限' ? '' : ` · 流曜 ${flowLine(layer.stars)}`}`),
     '', '## 時間圖層宮位', '',
     ...(year.decadal ? ['- 大限 ' + year.decadal.byBranch.map(({ branch, name }) => `${branch}${name}`).join('、')] : []),
     '- 流年 ' + year.yearly.byBranch.map(({ branch, name }) => `${branch}${name}`).join('、'),
+    ...(/** @type {const} */ ([['小限', moment.smallLimit], ['流月', moment.monthly], ['流日', moment.daily], ['流時', moment.hourly]]))
+      .map(([name, layer]) => `- ${name} ` + layer.byBranch.map(({ branch, name: palace }) => `${branch}${palace}`).join('、')),
+    '', '## 宮干飛化與自化', '',
+    ...data.flights.map(({ branch, stem, flows, outward, inward }) => `- ${branch}宮 ${stem}干：${flows.map(({ type, star, target }) => `${type}${star}→${target ?? '未定位'}`).join('、')}`
+      + (outward.length ? `；離心自化 ${outward.map(({ type, star }) => star + type).join('、')}` : '')
+      + (inward.length ? `；向心自化 ${inward.map(({ type, star, from }) => `${star}${type}（由${from}）`).join('、')}` : '')),
+    '', '## 格局對照', '',
+    ...(data.patterns.length ? data.patterns.map(({ name, rule, stars, palaces }) => `- ${name}：${rule} 符合星曜 ${stars.join('、')}，宮位 ${palaces.join('、')}`) : ['- 沒有符合本站收錄條件的格局']),
+    '', '## 更多星曜', '',
+    ...data.palaces.map(({ branch, extras }) => `- ${branch}：${extras.map(({ name, group }) => `${name}（${group}）`).join('、')}`),
     '', '## 警告', '', ...share.warnings.map(({ message }) => `- ${message}`),
     '', '## 術語', '', ...Object.entries(share.glossary).map(([name, body]) => `- ${name}：${body}`),
     '', '## 來源', '', ...share.references, '',
@@ -81,7 +112,7 @@ async function makePng(share) {
   ctx.fillText('紫微斗數 · ' + share.activeLayer, 38, 68);
   ctx.font = '19px sans-serif';
   ctx.fillText(`命宮 ${share.data.soulBranch} · 身宮 ${share.data.bodyBranch} · ${share.data.bureau}`, 39, 102);
-  const visible = share.activeLayer === '流年' ? share.year.yearly : share.activeLayer === '大限' ? share.year.decadal : null;
+  const visible = layerOf(share, share.activeLayer);
   const positions = [['巳','午','未','申'], ['辰','','','酉'], ['卯','','','戌'], ['寅','丑','子','亥']];
   const marks = visible?.transformations ?? share.data.natalTransformations;
   for (const [row, rowPositions] of positions.entries()) {
@@ -111,7 +142,11 @@ async function makePng(share) {
   ctx.fillText(`本命身主 ${share.data.bodyStar}`, 306, 488);
   ctx.font = '18px sans-serif';
   ctx.fillText(`選取農曆年 ${share.year.year}　虛歲 ${share.year.age}`, 306, 535);
-  if (visible) ctx.fillText(`${share.activeLayer}命宮 ${visible.ganzhi}`, 306, 568);
+  if (visible) ctx.fillText(`${share.activeLayer} ${visible.ganzhi} · 命宮在${visible.anchorBranch}`, 306, 568);
+  if (['小限', '流月', '流日', '流時'].includes(share.activeLayer)) ctx.fillText(`查詢 ${share.moment.date} ${share.moment.clock}`, 306, 590);
+  ctx.font = '15px sans-serif';
+  ctx.fillText(`四化表 ${share.ruleset.sihua.label}`, 306, 640, 380);
+  ctx.font = '18px sans-serif';
   if (share.completeness === 'candidates') {
     ctx.fillStyle = '#914571';
     ctx.fillText('候選命盤・' + share.includedBirthDetails.calculationHour, 306, 610);
@@ -130,8 +165,8 @@ async function makePng(share) {
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('分享圖片產生失敗。')), 'image/png')));
 }
 
-/** @param {ZiweiResult} result @param {YearLayers} year @param {ZiweiLayer} active @param {Profile} profile @param {AbortSignal} signal */
-export function openZiweiExports(result, year, active, profile, signal) {
+/** @param {ZiweiResult} result @param {DateLayers} moment @param {ZiweiLayer} active @param {Profile} profile @param {AbortSignal} signal */
+export function openZiweiExports(result, moment, active, profile, signal) {
   const privacy = { includeNickname: false, includeBirthDate: false, includeBirthTime: false, includeBirthPlace: false };
   const choices = /** @type {const} */ ([
     ['includeNickname', '包含暱稱'], ['includeBirthDate', '包含出生日期'], ['includeBirthTime', '包含出生時間'], ['includeBirthPlace', '包含出生地'],
@@ -144,7 +179,7 @@ export function openZiweiExports(result, year, active, profile, signal) {
       error.hidden = true;
       trigger.disabled = true;
       try {
-        const share = makeShare(result, year, active, profile, privacy);
+        const share = makeShare(result, moment, active, profile, privacy);
         if (format === 'ai') {
           const prompt = '請依已有紫微斗數排盤解釋術語與傳統取象，保留警告、候選時辰及所有未確定欄位。請勿自行重排命盤、編造資料或以此作確定預言。';
           await navigator.clipboard.writeText(prompt + (topic.input.value.trim() ? '\n我的問題：' + topic.input.value.trim() : '') + '\n\n' + markdown(share));

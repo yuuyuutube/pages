@@ -18,3 +18,16 @@ export function polarPoint(degrees, radius) {
   const radians = degrees * Math.PI / 180;
   return { x: Math.sin(radians) * radius, y: -Math.cos(radians) * radius };
 }
+
+/**
+ * Twenty-four mountains clockwise from 壬, three per trigram palace (地元, 天元, 人元).
+ * `yang` is the Xuan Kong polarity: in 坎震離兌 the 地元 mountain is yang, in 乾坤艮巽 the 天元 and 人元 are yang.
+ */
+export const mountains = [...'壬子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥'].map((name, index) => {
+  const palace = directions[Math.floor(index / 3)];
+  const dragon = /** @type {0 | 1 | 2} */ (index % 3);
+  return { name, index, degrees: (345 + index * 15) % 360, palace: palace.id, dragon,
+    yang: palace.number % 2 === 1 ? dragon === 0 : dragon !== 0 };
+});
+
+/** @typedef {typeof mountains[number]} Mountain */

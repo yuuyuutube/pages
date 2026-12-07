@@ -1,6 +1,7 @@
 import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
+import { picker } from '../../ui/fields.js';
 import { houseForSector, sevenIds } from './engine.js';
 import { bodies, houseTopics } from './knowledge.js';
 import { calculateLimits } from './limits.js';
@@ -83,10 +84,12 @@ export function periodPanel(naming, getNatal, signal) {
   const endDate = new Date(Date.parse(today) + 6 * 86_400_000).toISOString().slice(0, 10);
   const from = datePicker('起日（UTC）', { value: today, signal, minYear: firstYear, maxYear: lastYear, utc: true });
   const to = datePicker('迄日（UTC）', { value: endDate, signal, minYear: firstYear, maxYear: lastYear, utc: true });
-  const kind = el('select', { 'aria-label': '事件類型' }, el('option', { value: '' }, '所有事件'),
-    ...['相會', '入宮', '停逆'].map((name) => el('option', { value: name }, name)));
-  const star = el('select', { 'aria-label': '流曜' }, el('option', { value: '' }, '所有流曜'),
-    ...sevenIds.map((id) => el('option', { value: id }, bodies[id].name)));
+  let kindValue = '';
+  let starValue = '';
+  const kind = picker('事件類型', [{ value: '', label: '所有事件' }, ...['相會', '入宮', '停逆'].map((name) => ({ value: name, label: name }))],
+    kindValue, (value) => { kindValue = value; page = 0; render(); }, signal);
+  const star = picker('流曜', [{ value: '', label: '所有流曜' }, ...sevenIds.map((id) => ({ value: id, label: bodies[id].name }))],
+    starValue, (value) => { starValue = value; page = 0; render(); }, signal);
   const output = el('div', { 'aria-live': 'polite' });
   const submit = el('button', { class: 'button primary', type: 'submit' }, '搜尋流曜事件');
   const form = el('form', { class: 'seven-transit-form' }, from.node, to.node, submit);
@@ -97,7 +100,7 @@ export function periodPanel(naming, getNatal, signal) {
 
   function render() {
     if (!allEvents) return;
-    const events = allEvents.filter(({ id, kind: type }) => (!star.value || id === star.value) && (!kind.value || type === kind.value));
+    const events = allEvents.filter(({ id, kind: type }) => (!starValue || id === starValue) && (!kindValue || type === kindValue));
     const pageSize = 35;
     const pageCount = Math.max(1, Math.ceil(events.length / pageSize));
     page = Math.min(page, pageCount - 1);
@@ -141,11 +144,9 @@ export function periodPanel(naming, getNatal, signal) {
     }, 30);
   }
   form.addEventListener('submit', (event) => { event.preventDefault(); search(); });
-  star.addEventListener('change', () => { page = 0; render(); });
-  kind.addEventListener('change', () => { page = 0; render(); });
   signal.addEventListener('abort', () => clearTimeout(queued), { once: true });
   return { refresh() { if (allEvents || submit.disabled) search(); }, node: el('details', { class: 'paper seven-card' },
     el('summary', {}, '指定期間的流曜事件'),
-    el('p', { class: 'seven-muted' }, '以 UTC 計算，起日與迄日皆包含，最長 366 天。搜尋流曜入宮、順逆行切換，以及與本命星形成的精確角距。時刻顯示到分鐘。'),
-    form, el('div', { class: 'inline-tools' }, el('label', {}, '事件 ', kind), el('label', {}, '流曜 ', star)), output) };
+    el('p', { class: 'seven-muted' }, '以 UTC 計算，起日與迄日皆包含，最長 366 天。搜尋流曜入宮、五星順逆行切換，以及與本命星形成的精確角距。時刻顯示到分鐘。'),
+    form, el('div', { class: 'inline-tools' }, kind.node, star.node), output) };
 }

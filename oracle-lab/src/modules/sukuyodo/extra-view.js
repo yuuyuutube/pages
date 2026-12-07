@@ -94,7 +94,7 @@ export function calendarPanel(result, natal) {
     }
   }
   return panel('特殊日與凌犯期',
-    el('p', { class: 'suyao-meta' }, '特殊日依《宿曜經》的星期與宿位組合查表。凌犯期採現代光晴堂曆例，由農曆月與朔日星期決定。六害名稱另按本命宿和當日宿的距離查表。'),
+    el('p', { class: 'suyao-meta' }, '特殊日依《宿曜經》的星期與宿位組合查表，金剛峯日月曜取女宿。特殊日、凌犯期與六害沿用八雲院現代曆例，按日本舊曆（日本標準時的朔與中氣）重新查宿；朔在北京時間午夜前後時，日本舊曆初一可能晚一天，標記宿會與上方日運不同。凌犯期由舊曆月與朔日星期決定。六害名稱另按本命宿和標記宿的距離查表。'),
     el('p', {}, `本命查表日 · ${birth.special.join('、') || '一般日'}`),
     el('p', {}, `查詢日 · ${today.special.join('、') || '一般日'} · ${today.ryohan?.active ? '凌犯期內' : '凌犯期外'}${today.harm ? ' · 六害 ' + today.harm : ''}`),
     el('h4', {}, '查詢範圍內的凌犯區間'),
@@ -102,7 +102,7 @@ export function calendarPanel(result, natal) {
       : el('p', {}, '此段沒有查得凌犯區間。'),
     el('h4', {}, '查詢日起逐日標記'),
     el('ul', { class: 'suyao-extra-list' }, ...rows.filter(({ special, ryohan }) => special.length || ryohan?.active)
-      .map(({ day, special, ryohan, harm }) => el('li', {}, el('strong', {}, `${day.solar} · ${day.name}宿`),
+      .map(({ day, special, ryohan, harm, name }) => el('li', {}, el('strong', {}, `${day.solar} · ${day.name}宿${name === day.name ? '' : `（日本舊曆 ${name}宿）`}`),
         el('p', {}, [ryohan?.active ? '凌犯期' : '', harm ?? '', ...special].filter(Boolean).join(' · ')),
         ...special.map((name) => el('p', { class: 'suyao-meta' }, specialNotes[name]))))));
 }

@@ -13,4 +13,6 @@ export const ryohanTable = [
   [[2,1,20],[3,21,30]],
   [[4,1,18],[5,19,30]],
 ];
-export const specialMansionByWeekday = [[26,17,5,22,21,3,23],[5,4,12,16,20,24,1],[15,21,25,19,2,13,22]];
+// Mansion indices by weekday (Sun–Sat) for 甘露日、金剛峯日、羅刹日. 金剛峯日 Monday uses 女
+// as in yakumoin's modern almanac; the Taishō text of T1299 reads 心 (大陰直心宿).
+export const specialMansionByWeekday = [[26,17,5,22,21,3,23],[5,8,12,16,20,24,1],[15,21,25,19,2,13,22]];

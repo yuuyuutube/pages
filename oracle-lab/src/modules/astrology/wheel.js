@@ -47,17 +47,18 @@ function ray(group, from, to, className) {
   return line;
 }
 
-/** @param {NatalChart} chart @param {(id: BodyId) => void} onSelect */
-export function wheel(chart, onSelect) {
+/** @param {NatalChart} chart @param {(id: BodyId) => void} onSelect @param {string} [title] chart name for the accessible label */
+export function wheel(chart, onSelect, title) {
   const origin = chart.angles?.ascendant ?? 0;
+  const zodiac = !chart.zodiac || chart.zodiac === 'tropical' ? '熱帶' : '恆星黃道';
   const svg = graphic('svg', { class: 'astro-wheel', viewBox: '0 0 520 520', role: 'img',
-    'aria-label': chart.angles ? '熱帶本命星盤，上升點在左側' : '熱帶黃道與地心星體位置' });
-  const zodiac = graphic('g');
+    'aria-label': chart.angles ? `${title ?? zodiac + '本命星盤'}，上升點在左側` : `${title ?? zodiac + '黃道'}與地心星體位置` });
+  const signsLayer = graphic('g');
   const cusps = graphic('g');
   const aspects = graphic('g');
   const bodies = graphic('g');
-  svg.append(zodiac, cusps, aspects, bodies);
-  zodiac.append(graphic('circle', { cx: center, cy: center, r: 248, class: 'astro-wheel-surface' }));
+  svg.append(signsLayer, cusps, aspects, bodies);
+  signsLayer.append(graphic('circle', { cx: center, cy: center, r: 248, class: 'astro-wheel-surface' }));
   for (let index = 0; index < 12; index++) {
     const longitude = index * 30;
     const outer = point(longitude, 248, origin);
@@ -69,13 +70,13 @@ export function wheel(chart, onSelect) {
         A207 207 0 0 1 ${inner.x} ${inner.y} Z`,
       class: 'astro-sign-band', 'data-element': signs[index].element,
     });
-    zodiac.append(band);
-    symbolAt(zodiac, zodiacPaths[index], point(longitude + 15, 228, origin), 24, 'astro-sign-symbol');
+    signsLayer.append(band);
+    symbolAt(signsLayer, zodiacPaths[index], point(longitude + 15, 228, origin), 24, 'astro-sign-symbol');
   }
   for (let degree = 0; degree < 360; degree += 5) {
-    ray(zodiac, point(degree, 207, origin), point(degree, degree % 30 === 0 ? 192 : 201, origin), 'astro-tick');
+    ray(signsLayer, point(degree, 207, origin), point(degree, degree % 30 === 0 ? 192 : 201, origin), 'astro-tick');
   }
-  zodiac.append(graphic('circle', { cx: center, cy: center, r: 188, class: 'astro-inner-ring' }),
+  signsLayer.append(graphic('circle', { cx: center, cy: center, r: 188, class: 'astro-inner-ring' }),
     graphic('circle', { cx: center, cy: center, r: 103, class: 'astro-inner-ring' }));
 
   for (const { number, longitude, span } of chart.cusps) {
@@ -126,5 +127,5 @@ export function wheel(chart, onSelect) {
       line.classList.toggle('is-linked', linked);
     });
   }
-  return { svg, layers: [zodiac, cusps, bodies, aspects], emphasize };
+  return { svg, layers: [signsLayer, cusps, bodies, aspects], emphasize };
 }

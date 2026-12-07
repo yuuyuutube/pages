@@ -21,7 +21,7 @@ function solsticeAnchors(year) {
     const instant = Date.parse(terms[key].toYmdHms().replace(' ', 'T') + '+08:00');
     const solstice = Math.floor((instant + japanOffset) / dayMs);
     const offset = sexagenary(solstice);
-    return { day: solstice - offset + (offset > 30 ? 60 : 0), ascending: index === 1 };
+    return { day: solstice - offset + (offset >= 30 ? 60 : 0), ascending: index === 1 };
   });
   cached.set(year, anchors);
   return anchors;

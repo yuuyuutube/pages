@@ -1,10 +1,12 @@
 import { href } from '../../app/config.js';
 import { iconButton } from '../../ui/buttons.js';
 import { el } from '../../ui/dom.js';
-import { field, segments } from '../../ui/fields.js';
+import { segments } from '../../ui/fields.js';
+import { yearPicker } from '../../ui/calendar-fields.js';
 import { speech } from '../../ui/npc.js';
 import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { calculateBazi, flowYear } from './engine.js';
+import { analysisPanel, flowMonthPanel, minorPanel, reversePanel, solarPanel, starsPanel } from './advanced-view.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { openExports, positions } from './exports.js';
 import { describePillar, glossary, relationships } from './knowledge.js';
@@ -281,9 +283,10 @@ export function mount({ store, signal }) {
   const start = el('div', { class: 'paper bazi-setup' }, el('div', {}, rule,
     explanation('晚子時換日是什麼',
       el('p', {}, '晚子時是 23:00 到午夜之前。兩種設定決定這段時間的日柱屬於當天還是次日。午夜後都按新的民用日期算。'))), go);
+  const reverse = reversePanel(signal, () => zi);
   const node = el('section', { class: 'content-wrap bazi-page' },
     el('div', { class: 'page-heading' }, el('h1', {}, '八字探索'), tools),
-    noPerson, start, output);
+    noPerson, start, output, reverse.node);
   /** @param {boolean} animate */
   function calculate(animate) {
     chartRun?.abort();
@@ -295,11 +298,17 @@ export function mount({ store, signal }) {
     try {
       const result = calculateBazi(person.birth, zi);
       const cards = chart(result, run.signal);
-      const yearInput = field('立春年', { type: 'number', min: firstYear, max: lastYear, step: '1', required: true, value: new Date().getFullYear() });
-      const yearForm = el('form', { class: 'bazi-year-form' }, yearInput.node,
-        el('button', { type: 'submit', class: 'button outline' }, '查看'));
+      const thisYear = Math.min(lastYear, Math.max(firstYear, new Date().getFullYear()));
       const yearContent = el('div', { class: 'bazi-year-content', 'aria-live': 'polite' });
-      let selectedYear = flowYear(yearInput.input.valueAsNumber, result);
+      let selectedYear = flowYear(thisYear, result);
+      const months = flowMonthPanel(result, () => zi, fortuneReading, (pillar, period) => periodRelations(result, pillar, period));
+      const yearField = yearPicker('立春年', String(thisYear), (value) => {
+        if (!value) return;
+        selectedYear = flowYear(Number(value), result);
+        renderYear();
+        months.setYear(selectedYear.year);
+      }, run.signal, firstYear, lastYear);
+      const yearForm = el('div', { class: 'bazi-year-form' }, yearField.node);
       const renderYear = () => {
         const year = selectedYear;
         const reading = fortuneReading(`${year.year} 流年取象`, year.pillar);
@@ -310,28 +319,28 @@ export function mount({ store, signal }) {
           ...(reading ? [reading] : []),
           periodRelations(result, year.pillar, '流年'));
       };
-      yearForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-        selectedYear = flowYear(yearInput.input.valueAsNumber, result);
-        renderYear();
-      });
       renderYear();
+      months.setYear(selectedYear.year);
+      reverse.fill(result.data.pillars);
       tools.append(iconButton('export', '匯出八字', () => openExports(result, person, selectedYear, run.signal)));
       const disclosures = Object.entries(glossary).map(([name, body]) =>
         el('details', { class: 'term' }, el('summary', {}, name), el('p', {}, body)));
       const rules = el('details', { class: 'term' }, el('summary', {}, '排盤口徑'),
-        ...[result.ruleset.year, result.ruleset.month, result.ruleset.day, result.ruleset.clock, result.ruleset.dayun].map((line) => el('p', {}, line)));
+        ...[result.ruleset.year, result.ruleset.month, result.ruleset.day, result.ruleset.clock, result.ruleset.dayun, result.ruleset.minor, result.ruleset.analysis].map((line) => el('p', {}, line)));
       const editable = result.warnings.some(({ kind, code }) => kind === 'input' || code === 'civil-gap');
       const edit = el('button', { type: 'button', class: 'button outline bazi-edit-profile' }, '編輯生辰卡');
       edit.addEventListener('click', () => editProfile(store, signal, person, () => edit.isConnected ? edit : go));
       const notes = result.warnings.length ? panel('排盤警告',
         el('ul', { class: 'bazi-notes' }, ...result.warnings.map(({ message }) => el('li', {}, message))),
         ...(editable ? [edit] : [])) : null;
-      output.replaceChildren(cards.section, ...(notes ? [notes] : []), overview(result), cycles(result),
+      const relate = (/** @type {Pillar} */ pillar, /** @type {string} */ period) => periodRelations(result, pillar, period);
+      output.replaceChildren(cards.section, ...(notes ? [notes] : []), overview(result), starsPanel(result), analysisPanel(result),
+        solarPanel(result, person.birth.place.longitude, zi), cycles(result), minorPanel(result, fortuneReading, relate),
         panel('流年', yearForm, yearContent,
           explanation('流年怎麼看',
             el('p', {}, '流年是某個立春年對應的年度干支。選年份可以看該年的干支、它相對日主的十神，以及當年遇到的大運。'),
             el('p', {}, glossary.流年))),
+        months.node,
         panel('術語與口徑', el('p', { class: 'bazi-reading-summary' }, '口徑說明本站如何處理交節、換日與交運。術語可以逐項展開查閱。'), rules, ...disclosures));
       if (animate) cards.play();
     } catch (error) {

@@ -1,17 +1,25 @@
 import upstream from '../../../vendor/iztro/iztro.js';
 import { civilSolar, convertDate, firstYear, lastYear, library, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { detectPatterns } from './patterns.js';
+import { flyingTransformations, sihuaSchool, sihuaTable } from './sihua.js';
 
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
 /** @typedef {import('../../core/contracts.js').CalculationWarning} Warning */
 /** @typedef {import('./iztro-api.js').SourcedLayer} SourcedLayer */
 /** @typedef {ReturnType<typeof calculateZiwei>['result']} ZiweiResult */
 /** @typedef {ReturnType<ReturnType<typeof calculateZiwei>['forYear']>} YearLayers */
+/** @typedef {ReturnType<ReturnType<typeof calculateZiwei>['forDate']>} DateLayers */
+/** @typedef {{ sihua?: string }} ZiweiOptions */
 
 const iztro = /** @type {import('./iztro-api.js').Iztro} */ (/** @type {unknown} */ (upstream));
-iztro.astro.config({ yearDivide: 'normal', horoscopeDivide: 'normal', ageDivide: 'normal', dayDivide: 'current', algorithm: 'default' });
+// 每張盤各自帶設定，不改 iztro 的全域預設，避免不同四化表互相污染。
+const baseConfig = /** @type {const} */ ({ yearDivide: 'normal', horoscopeDivide: 'normal', ageDivide: 'normal', dayDivide: 'current', algorithm: 'default' });
 
 export const branchOrder = [...'子丑寅卯辰巳午未申酉戌亥'];
 export const transforms = [...'祿權科忌'];
+const palaceSequence = ['命宮', '兄弟', '夫妻', '子女', '財帛', '疾厄', '遷移', '交友', '官祿', '田宅', '福德', '父母'];
+/** 選配星曜的分組，依 iztro 的雜曜與四組十二神。 */
+export const extraGroups = /** @type {const} */ (['雜曜', '長生十二神', '博士十二神', '將前十二星', '歲前十二星']);
 const purpleStars = new Set(['紫微', '天機', '太陽', '武曲', '天同', '廉貞']);
 const verifiedStars = new Set([
   ...purpleStars, '天府', '太陰', '貪狼', '巨門', '天相', '天梁', '七殺', '破軍',
@@ -50,8 +58,13 @@ function possibleWindow(day, range) {
   return false;
 }
 
-/** @param {BirthInput} input @param {number | null} [selectedHour] */
-export function calculateZiwei(input, selectedHour = null) {
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+/** @param {BirthInput} input @param {number | null} [selectedHour] @param {ZiweiOptions} [options] */
+export function calculateZiwei(input, selectedHour = null, options = {}) {
+  const school = sihuaSchool(options.sihua);
+  const table = sihuaTable(school.id);
   if (!input.traditionalParameter) throw new Error('請在生辰卡選擇傳統排盤參數，才能安星和排大限。');
   const known = input.time.precision !== 'unknown';
   const clock = input.time.precision === 'unknown' ? null : input.time.value;
@@ -91,7 +104,10 @@ export function calculateZiwei(input, selectedHour = null) {
 
   // 先處理晚子跨日，再以早子排次日。閏月及生年也會一起跟著實際日期過界。
   const effective = index === 12 ? civilSolar(solar).next(1).toYmd() : solar;
-  const chart = iztro.astro.bySolar(effective, hour.index % 12, input.traditionalParameter === 'male' ? '男' : '女', true, 'zh-TW');
+  const chart = iztro.astro.withOptions({
+    type: 'solar', dateStr: effective, timeIndex: hour.index % 12, gender: input.traditionalParameter === 'male' ? '男' : '女',
+    fixLeap: true, language: 'zh-TW', config: { ...baseConfig, mutagens: school.overrides },
+  });
   const { lunarYear, lunarMonth, lunarDay, isLeap } = chart.rawDates.lunarDate;
   const palaces = chart.palaces.map((palace) => {
     const major = new Set(palace.majorStars.map(({ name }) => name));
@@ -105,10 +121,15 @@ export function calculateZiwei(input, selectedHour = null) {
         brightness: major.has(star.name) ? star.brightness || null : null,
         transformation: star.mutagen ? `化${star.mutagen}` : null,
       }));
+    const extras = [
+      ...palace.adjectiveStars.filter(({ name }) => !verifiedStars.has(name)).map(({ name }) => ({ name, group: extraGroups[0] })),
+      { name: palace.changsheng12, group: extraGroups[1] }, { name: palace.boshi12, group: extraGroups[2] },
+      { name: palace.jiangqian12, group: extraGroups[3] }, { name: palace.suiqian12, group: extraGroups[4] },
+    ];
     return {
       index: palace.index, name: palaceName(palace.name), branch: palace.earthlyBranch, stem: palace.heavenlyStem,
       isSoul: palace.earthlyBranch === chart.earthlyBranchOfSoulPalace, isBody: palace.isBodyPalace,
-      decadalAges: palace.decadal.range, stars,
+      decadalAges: palace.decadal.range, stars, extras,
     };
   });
   const natalTransformations = palaces.flatMap((palace) => palace.stars
@@ -122,9 +143,11 @@ export function calculateZiwei(input, selectedHour = null) {
   const direction = branchOrder[(branchOrder.indexOf(schedule[0].branch) + 1) % 12] === schedule[1].branch ? '順行' : '逆行';
   const result = {
     schemaVersion: 1,
-    engine: { id: 'oracle-lab.ziwei', version: '1.0.0' },
+    engine: { id: 'oracle-lab.ziwei', version: '1.1.0' },
     ruleset: {
-      id: 'iztro-default-lunar-split15-late-zi', version: '1.0.0',
+      id: 'iztro-default-lunar-split15-late-zi', version: '1.1.0',
+      sihua: { id: school.id, label: school.label, note: school.note, source: school.source },
+      flows: '流月依農曆月（閏月十五日前沿用本月，十六日起算下月），以斗君定正月；流日自流月命宮起初一；流時自流日命宮起子時；小限依生年三合起宮，男順女逆',
       year: '生年及流年以農曆正月初一換年',
       lateZi: '23:00 起以次日子時排盤',
       leapMonth: '閏月初一至十五沿用本月，十六起按下一月安月系星及宮位',
@@ -147,17 +170,21 @@ export function calculateZiwei(input, selectedHour = null) {
       soulBranch: chart.earthlyBranchOfSoulPalace, bodyBranch: chart.earthlyBranchOfBodyPalace,
       soulStar: chart.soul, bodyStar: chart.body, bureau: chart.fiveElementsClass, direction,
       palaces, natalTransformations, schedule,
+      flights: flyingTransformations(palaces, table),
+      patterns: detectPatterns({ soulBranch: chart.earthlyBranchOfSoulPalace, bodyBranch: chart.earthlyBranchOfBodyPalace, palaces, natalTransformations }),
     },
   };
+  const branchAt = (/** @type {number} */ index) => palaces[index].branch;
+  /** @param {string} name */
+  const starBranch = (name) => palaces.find((palace) => palace.stars.some((star) => star.name === name))?.branch ?? null;
   /** @param {SourcedLayer} layer */
   function takeLayer(layer) {
     return {
-      anchorBranch: layer.earthlyBranch, ganzhi: layer.heavenlyStem + layer.earthlyBranch,
+      // iztro 的 index 是命宮所在宮位；流月、流日、流時的 earthlyBranch 是該時段干支，與宮位不同。
+      anchorBranch: branchAt(layer.index), ganzhi: layer.heavenlyStem + layer.earthlyBranch,
       byBranch: palaces.map((palace) => ({ branch: palace.branch, name: palaceName(layer.palaceNames[palace.index]) })),
-      transformations: layer.mutagen.map((name, slot) => ({
-        type: `化${transforms[slot]}`, star: name,
-        branch: palaces.find((palace) => palace.stars.some((star) => star.name === name))?.branch ?? null,
-      })),
+      transformations: layer.mutagen.map((name, slot) => ({ type: `化${transforms[slot]}`, star: name, branch: starBranch(name) })),
+      stars: (layer.stars ?? []).flatMap((list, index) => list.length ? [{ branch: branchAt(index), names: list.map(({ name }) => name) }] : []),
     };
   }
 
@@ -178,5 +205,46 @@ export function calculateZiwei(input, selectedHour = null) {
       yearly: takeLayer(horoscope.yearly),
     };
   }
-  return { result, forYear };
+
+  /**
+   * 小限。iztro 只列到虛歲 120（每宮十輪），之後依十二年一輪沿用同一宮，宮名與四化照同一口徑補上。
+   * @param {SourcedLayer & { nominalAge: number }} age
+   */
+  function smallLimit(age) {
+    if (age.index >= 0) return { ...takeLayer(age), ganzhi: age.heavenlyStem + age.earthlyBranch };
+    const index = chart.palaces.findIndex((palace) => palace.ages.some((value) => (age.nominalAge - value) % 12 === 0));
+    if (index < 0) throw new Error('小限與命盤對照不一致。');
+    const palace = chart.palaces[index];
+    return takeLayer({
+      index, heavenlyStem: palace.heavenlyStem, earthlyBranch: palace.earthlyBranch, mutagen: table[palace.heavenlyStem],
+      palaceNames: chart.palaces.map((_, at) => palaceSequence[(index - at + 12) % 12]),
+    });
+  }
+
+  /**
+   * 指定公曆日期與鐘錶時間的完整運限。23:00 起與出生一樣改用次日早子時。
+   * @param {string} date YYYY-MM-DD @param {string} clock HH:MM
+   */
+  function forDate(date, clock) {
+    if (!datePattern.test(date) || !clockPattern.test(clock)) throw new RangeError('請選擇查詢日期與時間。');
+    const index = hourIndex(clock);
+    const effectiveDate = index === 12 ? civilSolar(date).next(1).toYmd() : date;
+    const solarYear = Number(effectiveDate.slice(0, 4));
+    if (solarYear < firstYear || solarYear > lastYear) throw new RangeError(`查詢日期請落在 ${firstYear}–${lastYear} 年之間。`);
+    const lunarDate = civilSolar(effectiveDate).getLunar();
+    const yearLayers = forYear(lunarDate.getYear());
+    const horoscope = chart.horoscope(effectiveDate, index % 12);
+    if (horoscope.yearly.earthlyBranch !== yearLayers.yearly.anchorBranch || horoscope.age.nominalAge !== yearLayers.age) {
+      throw new Error('流年與流月、流日的換年口徑不一致。');
+    }
+    return {
+      ...yearLayers, date, clock, effectiveDate, hour: hourWindows[index],
+      lunar: { year: lunarDate.getYear(), month: Math.abs(lunarDate.getMonth()), day: lunarDate.getDay(), leap: lunarDate.getMonth() < 0 },
+      smallLimit: smallLimit(horoscope.age),
+      monthly: takeLayer(horoscope.monthly),
+      daily: takeLayer(horoscope.daily),
+      hourly: takeLayer(horoscope.hourly),
+    };
+  }
+  return { result, forYear, forDate };
 }

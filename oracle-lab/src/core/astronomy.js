@@ -38,10 +38,13 @@ export function bodyPosition(id, instant) {
   return { id, ...eclipticPosition(id, instant), speed: angularDifference(last, first) * 12 };
 }
 
-/** @param {number} instant @param {number} latitude @param {number} longitude */
-export function chartAngles(instant, latitude, longitude) {
-  // Limit the initial housing rules to latitudes below the polar circles.
-  if (Math.abs(latitude) > 66) return null;
+/**
+ * Local apparent sidereal frame without the 66° guard of `chartAngles`.
+ * `sidereal` is the RAMC in degrees, `obliquity` the true obliquity in radians.
+ * @param {number} instant @param {number} latitude @param {number} longitude
+ */
+export function localFrame(instant, latitude, longitude) {
+  if (!(Math.abs(latitude) < 90)) return null;
   const date = new Date(instant);
   const sidereal = circle(astronomy.SiderealTime(date) * 15 + longitude);
   const theta = sidereal * radians;
@@ -49,8 +52,56 @@ export function chartAngles(instant, latitude, longitude) {
   const ascendant = Math.atan2(Math.cos(theta),
     -(Math.sin(theta) * Math.cos(obliquity) + Math.tan(latitude * radians) * Math.sin(obliquity)));
   const midheaven = Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(obliquity));
-  return { ascendant: circle(ascendant / radians), midheaven: circle(midheaven / radians), sidereal, obliquity };
+  // Inside the polar circles the formula can return the setting intersection; keep the rising (eastern) one.
+  const { rightAscension } = eclipticToEquatorial(ascendant / radians, 0, obliquity);
+  const rising = Math.sin((sidereal - rightAscension) * radians) <= 0;
+  return { ascendant: circle(ascendant / radians + (rising ? 0 : 180)), midheaven: circle(midheaven / radians), sidereal, obliquity };
 }
+
+/** @param {number} instant @param {number} latitude @param {number} longitude */
+export function chartAngles(instant, latitude, longitude) {
+  // Kept for existing callers: their housing rules stop below the polar circles.
+  if (Math.abs(latitude) > 66) return null;
+  return localFrame(instant, latitude, longitude);
+}
+
+/** Swiss Ephemeris epoch definitions (sweph.h), anchored at t0 and carried by IAU 2006 general precession. */
+export const ayanamsaSystems = /** @type {const} */ ({
+  lahiri: { name: 'Lahiri', epochJd: 2435553.5, degrees: 23.25 - 0.00464207 },
+  'fagan-bradley': { name: 'Fagan-Bradley', epochJd: 2433282.42346, degrees: 24.042044444 },
+});
+
+/** @typedef {keyof typeof ayanamsaSystems} AyanamsaId */
+
+/** @param {number} centuries Julian centuries of TT from J2000 */
+function generalPrecession(centuries) {
+  const t = centuries;
+  return (5028.796195 * t + 1.1054348 * t ** 2 + 0.00007964 * t ** 3 - 0.000023857 * t ** 4 - 0.0000000383 * t ** 5) / 3600;
+}
+
+/**
+ * Apparent ayanamsa in degrees (precession from the system epoch plus nutation in longitude),
+ * the value subtracted from apparent tropical longitudes of date.
+ * @param {number} instant @param {AyanamsaId} id
+ */
+export function ayanamsa(instant, id) {
+  const system = ayanamsaSystems[id];
+  const time = astronomy.MakeTime(new Date(instant));
+  const centuries = time.tt / 36525;
+  const epoch = (system.epochJd - 2451545) / 36525;
+  return system.degrees + generalPrecession(centuries) - generalPrecession(epoch) + astronomy.e_tilt(time).dpsi / 3600;
+}
+
+/** Equatorial coordinates of an ecliptic point of date, in degrees.
+ * @param {number} longitude @param {number} latitude @param {number} obliquity radians */
+export function eclipticToEquatorial(longitude, latitude, obliquity) {
+  const l = longitude * radians;
+  const b = latitude * radians;
+  const declination = Math.asin(Math.sin(b) * Math.cos(obliquity) + Math.cos(b) * Math.sin(obliquity) * Math.sin(l));
+  const rightAscension = Math.atan2(Math.sin(l) * Math.cos(obliquity) - Math.tan(b) * Math.sin(obliquity), Math.cos(l));
+  return { rightAscension: circle(rightAscension / radians), declination: declination / radians };
+}
+
 
 /** @param {number} longitude @param {number} instant */
 export function previousSolarLongitude(longitude, instant) {

@@ -2,12 +2,12 @@ import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { button } from '../../ui/buttons.js';
 import { datePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
-import { checkbox, field, picker } from '../../ui/fields.js';
+import { checkbox, picker } from '../../ui/fields.js';
 import { palaceAnalysis, topicPalaces } from './analysis.js';
 import { chartReader } from './engine.js';
 import { southUp } from './view.js';
 import { palaceName } from './plate.js';
-import { lifetimeStages, scanNatalDates } from './timing.js';
+import { lifetimeStages, scanNatalDates, stageModels } from './timing.js';
 
 /** @typedef {import('./engine.js').Candidate} Candidate */
 /** @typedef {import('./engine.js').ZiRule} ZiRule */
@@ -28,7 +28,7 @@ export function topicsPanel(chart, param, show, signal) {
   const field = picker('選擇人生主題', groups.map(({ name }, i) => ({ value: String(i), label: name })), '0',
     (value) => render(Number(value)), signal);
   /** @param {{ number: number; reasons: string[] }[]} palaces @param {string} name */
-  const row = (palaces, name) => el('div', {}, el('h3', {}, name), ...palaces.map(({ number, reasons }) =>
+  const row = (palaces, name) => el('div', {}, el('h3', {}, name), ...(palaces.length ? [] : [el('p', { class: 'qimen-meta' }, '盤中沒有對應宮位。')]), ...palaces.map(({ number, reasons }) =>
     el('p', {}, button(palaceName(number), 'outline', () => show(number)), ' ',
       el('strong', {}, reasons.join('、')), ' · ', palaceFacts(chart, number))));
   /** @param {number} index */
@@ -44,6 +44,7 @@ export function topicsPanel(chart, param, show, signal) {
 /** @param {Candidate} chart @param {string} date @param {'male'|'female'|null} param @param {(palace: number) => void} show @param {AbortSignal} signal */
 export function stagesPanel(chart, date, param, show, signal) {
   const view = el('div', { class: 'qimen-orbit-summary' });
+  const rule = el('p', { class: 'qimen-meta' });
   /** @type {StageModel} */
   let model = 'pillars';
   /** @type {Anchor} */
@@ -51,36 +52,41 @@ export function stagesPanel(chart, date, param, show, signal) {
   /** @type {'male'|'female'|null} */
   let direction = param;
   let nominal = false;
-  const span = field('巡宮每段年數', { type: 'number', min: 1, max: 100, step: 1, value: 10 });
-  const models = picker('選擇分限模型', [{ label: '四柱四限', value: 'pillars' }, { label: '九宮巡行', value: 'palaces' },
-    { label: '符使交替', value: 'alternating' }], model, (value) => { model = /** @type {StageModel} */ (value); refresh(); }, signal);
+  let years = 10;
+  const span = picker('巡行每段年數', Array.from({ length: 100 }, (_, i) => ({ label: `${i + 1} 年`, value: String(i + 1) })),
+    String(years), (value) => { years = Number(value); refresh(); }, signal);
+  const models = picker('選擇分限模型', Object.entries(stageModels).map(([value, { label }]) => ({ label, value })),
+    model, (value) => { model = /** @type {StageModel} */ (value); refresh(); }, signal);
   const anchors = picker('階段起點', [{ label: '出生地公曆生日', value: 'birthday' }, { label: '立春（UTC+8）', value: 'lichun' },
     { label: '農曆元旦', value: 'lunar' }], anchor, (value) => { anchor = /** @type {Anchor} */ (value); refresh(); }, signal);
-  const directions = picker('巡宮順逆參數', [{ label: '未指定', value: '' }, { label: '男命', value: 'male' },
+  const directions = picker('巡行順逆參數', [{ label: '未指定', value: '' }, { label: '男命', value: 'male' },
     { label: '女命', value: 'female' }], direction ?? '', (value) => { direction = value === 'male' || value === 'female' ? value : null; refresh(); }, signal);
-  span.input.addEventListener('change', refresh);
   const age = checkbox('以虛歲顯示階段年齡', false, (checked) => { nominal = checked; refresh(); });
   function refresh() {
     span.node.hidden = model !== 'palaces';
     directions.node.hidden = model !== 'palaces';
-    if (model === 'palaces' && (!direction || !span.input.checkValidity() || !Number.isInteger(span.input.valueAsNumber))) {
-      view.replaceChildren(el('p', {}, '請選巡宮順逆參數，並填 1 到 100 的整數年數。'));
+    const { rule: text, limitation } = stageModels[model];
+    rule.textContent = `${text}${limitation}${nominal ? '虛歲一律以周歲加 1 計。' : ''}依 Mingyu 終身局分限規則。`;
+    if (model === 'palaces' && !direction) {
+      view.replaceChildren(el('p', {}, '請選巡行順逆參數。'));
       return;
     }
-    const stages = lifetimeStages(chart, date, model, direction, anchor, span.input.valueAsNumber, nominal);
+    const stages = lifetimeStages(chart, date, model, direction, anchor, years, nominal);
     view.replaceChildren(el('ol', { class: 'qimen-stage-list' }, ...stages.map((stage) =>
-      el('li', {}, el('strong', {}, stage.name), el('p', {}, `${stage.ageStart}–${stage.ageEnd} 歲 · ${stage.start} 起，至 ${stage.end} 前`),
+      el('li', {}, el('strong', {}, stage.name),
+        el('p', {}, `${nominal ? '虛歲' : '周歲'} ${stage.ageStart}–${stage.ageEnd} 歲 · ${stage.start} 起，至 ${stage.end} 前`),
         el('p', { class: 'qimen-meta' }, stage.basis), ...stage.palaces.map((palace) =>
           el('p', {}, button(palaceName(palace), 'outline', () => show(palace)), ' ', palaceFacts(chart, palace)))))));
   }
   refresh();
   return el('details', { class: 'paper qimen-card qimen-orbit' }, el('summary', {}, '奇門階段分限'),
-    el('div', { class: 'inline-tools qimen-fields' }, models.node, anchors.node, directions.node, span.node), age, view);
+    el('div', { class: 'inline-tools qimen-fields' }, models.node, anchors.node, directions.node, span.node), age, rule, view);
 }
 
 /** @param {Candidate} chart @param {ZiRule} zi @param {AbortSignal} signal */
 export function scanPanel(chart, zi, signal) {
-  const initial = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const initial = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
   const settings = { value: initial, minYear: firstYear, maxYear: lastYear, signal };
   const start = datePicker('掃描起日', settings);
   const end = datePicker('掃描迄日', settings);

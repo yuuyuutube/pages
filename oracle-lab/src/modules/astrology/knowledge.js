@@ -44,7 +44,13 @@ export const aspectTypes = /** @type {const} */ ([
 export const concepts = {
   熱帶黃道: '從春分點起算，把黃道分為十二個各 30° 的區段。星盤上的星座採用這些區段。',
   上升與天頂: '上升點是出生當地的東方地平線與黃道的交點。天頂是黃道和當地上中天子午線的交點。兩者都對出生時刻敏感。',
-  宮位: '宮位將盤面用於描述不同的生活領域。普拉西德制（Placidus）按出生地的天體升落時間分宮，第一宮從上升點起、第十宮從天頂起。整宮制從上升星座的 0° 起第一宮，等宮制從上升點起第一宮，兩者的每宮都是 30°。',
+  宮位: '宮位將盤面用於描述不同的生活領域。普拉西德制（Placidus）按出生地的天體升落時間分宮，第一宮從上升點起、第十宮從天頂起。科赫制三等分天頂度數的晝弧，芮氏制等分天赤道，坎氏制等分卯酉圈，波菲利制三等分上升與天頂之間的黃道弧。整宮制從上升星座的 0° 起第一宮，等宮制從上升點起第一宮，兩者的每宮都是 30°。',
   元素與模式: '相同元素的星座在傳統上共享行動、具體化、理解或感受的取象。基本、固定、變動是啟動、延續、調整的三種分類。',
+  恆星黃道: '以歲差值（ayanamsa）把星座起點對齊恆星。Lahiri 與 Fagan-Bradley 是兩種常用定義，熱帶與恆星黃道的差距每年約增加 50″。',
   相位與逆行: '相位取兩顆星的黃經角距，依容許度判定。逆行是從地球觀測時，星體黃經在一段時間內反向變化。',
 };
+
+const angleNames = { Ascendant: '上升', Midheaven: '天頂', IC: '天底', Descendant: '下降' };
+/** Chinese name of a body or chart angle. @param {string} id */
+export const pointName = (id) => id in planets ? planets[/** @type {keyof typeof planets} */ (id)].name
+  : angleNames[/** @type {keyof typeof angleNames} */ (id)] ?? id;

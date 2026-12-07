@@ -6,6 +6,7 @@ import { announce } from '../../ui/feedback.js';
 import { speech } from '../../ui/npc.js';
 import { compass, labelChip, palaceGrid } from './chart-parts.js';
 import { stampPreview } from './stamp-preview.js';
+import { bondSpecimen } from './bond-specimen.js';
 
 /** @param {import('../../app/config.js').PageContext} context */
 export function mount(context) {
@@ -49,7 +50,8 @@ export function mount(context) {
       group('八卦與方位', bagua, compass()),
       group('十二宮格線', palaces),
       group('九宮格', square),
-      group('時間軸', timeline)));
+      group('時間軸', timeline),
+      group('人物識別與關係線', ...bondSpecimen(signal))));
   return { node };
 }
 

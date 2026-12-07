@@ -4,11 +4,11 @@ import { emptyProfiles, makeProfile, mergeProfiles, readProfileState } from './p
 /** @typedef {import('./contracts.js').ProfileState} ProfileState */
 /** @typedef {(before: ProfileState) => ProfileState} Change */
 
-const databaseName = 'oracle-lab';
-const objectStore = 'documents';
+export const databaseName = 'oracle-lab';
+export const objectStore = 'documents';
 const key = 'profiles';
 
-function openDatabase() {
+export function openDatabase() {
   return /** @type {Promise<IDBDatabase>} */ (new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(objectStore);

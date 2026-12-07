@@ -6,6 +6,7 @@ import { relations } from './knowledge.js';
 /** @typedef {import('../../core/contracts.js').CalculationWarning} CalculationWarning */
 /** @typedef {NonNullable<BirthInput['traditionalParameter']>} Parameter */
 /** @typedef {ReturnType<typeof calculateDirections>} DirectionsResult */
+/** @typedef {import('../../core/directions.js').Direction} Direction */
 
 export const parameterLabels = { male: '男命', female: '女命' };
 
@@ -20,6 +21,11 @@ const ruleset = {
   ],
 };
 
+/** 以某卦為伏位，按三爻異同排出八方游年。命卦和宅卦共用。 @param {Direction} home */
+export function sectorsFor(home) {
+  return directions.map((direction) => ({ ...direction, relation: relations[home.lines ^ direction.lines] }));
+}
+
 /** @param {number} year @param {Parameter} parameter */
 export function directionsForYear(year, parameter) {
   const raw = ((parameter === 'male' ? 10 - year : year + 3) % 9 + 9) % 9 + 1;
@@ -27,8 +33,7 @@ export function directionsForYear(year, parameter) {
   const home = directions.find((direction) => direction.number === number);
   if (!home) throw new Error('找不到這個命卦的方位。');
   return {
-    year, parameter, raw, home,
-    sectors: directions.map((direction) => ({ ...direction, relation: relations[home.lines ^ direction.lines] })),
+    year, parameter, raw, home, sectors: sectorsFor(home),
   };
 }
 
