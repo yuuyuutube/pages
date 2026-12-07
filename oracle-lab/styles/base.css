@@ -268,7 +268,11 @@ svg { display: block; }
 .picker-search { display: block; width: calc(100% - 32px); min-height: var(--tap); margin: 8px 16px 0; padding: 7px 10px; border: 1px solid var(--ink); }
 .picker-empty { padding: 10px 16px; font-size: 13px; }
 .date-time-trigger { gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.date-time-panel { display: grid; gap: 10px; }
+/* 日期／時間面板：只讓數字格捲動，標題與「確定」那列永遠留在畫面裡，iPhone 短螢幕也按得到。 */
+.dialog[open]:has(> .date-time-panel) { display: flex; flex-direction: column; overflow: hidden; }
+.dialog > .date-time-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.date-time-panel { display: flex; flex-direction: column; gap: 10px; }
+.date-time-panel > * { flex: none; }
 .date-time-panel .dialog-actions { margin-top: 2px; }
 .date-time-jump, .date-time-units { display: flex; gap: 8px; }
 .date-time-jump > .field, .date-time-units > button { flex: 1; }
@@ -278,7 +282,7 @@ svg { display: block; }
 .date-time-grid { display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
 .date-time-days { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .date-time-months { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.date-time-clock { grid-template-columns: repeat(6, minmax(0, 1fr)); max-height: min(470px, 59dvh); overflow-y: auto; }
+.date-time-panel > .date-time-clock { flex: 0 1 auto; min-height: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); max-height: 470px; overflow-y: auto; overscroll-behavior: contain; }
 .date-time-weekday { text-align: center; font-size: 12px; padding-block: 4px; }
 .date-time-grid > button { min-height: var(--tap); padding: 0; border: 1px solid var(--line); background: transparent; color: var(--ink); }
 .date-time-grid > button[aria-current] { border-color: var(--ink); }
@@ -365,6 +369,7 @@ svg { display: block; }
     padding-bottom: env(safe-area-inset-bottom);
     animation: sheet-appear .23s var(--ease-out) both;
   }
+  .date-time-panel .dialog-actions > button { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
