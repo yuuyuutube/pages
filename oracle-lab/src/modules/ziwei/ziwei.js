@@ -5,7 +5,7 @@ import { field, picker } from '../../ui/fields.js';
 import { speech } from '../../ui/npc.js';
 import { civilSolar, lastYear, firstYear } from '../../core/chinese-calendar.js';
 import { editProfile } from '../profiles/profile-form.js';
-import { calculateZiwei, hourIndex, hourWindows } from './engine.js';
+import { calculateZiwei, hourWindows } from './engine.js';
 import { openZiweiExports } from './exports.js';
 import { encyclopedia, explanation, palaceView } from './palace-view.js';
 import { glossary } from './knowledge.js';
@@ -205,20 +205,19 @@ export function mount({ store, signal }) {
           hasProfiles ? '選擇生辰卡' : '新增生辰卡')));
       return;
     }
-    const exact = person.birth.time.precision === 'exact';
-    const precision = person.birth.time;
+    const timed = person.birth.time.precision !== 'unknown';
     const advice = !person.birth.traditionalParameter ? '請先補傳統排盤參數，才能安星及排大限。'
-      : !exact ? '出生時間尚未確定。選一個時辰，可以查看候選命盤。' : '';
+      : !timed ? '出生時間尚未確定。選一個時辰，可以查看候選命盤。' : '';
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     edit.addEventListener('click', () => editProfile(store, signal, person, () => setup.querySelector('button')));
     /** @type {number | null} */
     let selectedHour = null;
-    const go = el('button', { type: 'button', class: 'button primary', disabled: !exact }, '排紫微盤');
-    const hours = exact ? null : picker('候選出生時辰', [{ value: '', label: '請選擇' },
+    const go = el('button', { type: 'button', class: 'button primary', disabled: !timed }, '排紫微盤');
+    const hours = timed ? null : picker('候選出生時辰', [{ value: '', label: '請選擇' },
       ...hourWindows.map((option) => ({
         value: String(option.index),
-        label: option.label + (precision.precision === 'approximate' && hourIndex(precision.value) === option.index ? ' · 接近卡片時間' : ''),
+        label: option.label,
       }))], '', (value) => {
         selectedHour = value === '' ? null : Number(value);
         go.disabled = selectedHour === null;

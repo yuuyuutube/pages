@@ -53,8 +53,8 @@ function possibleWindow(day, range) {
 /** @param {BirthInput} input @param {number | null} [selectedHour] */
 export function calculateZiwei(input, selectedHour = null) {
   if (!input.traditionalParameter) throw new Error('請在生辰卡選擇傳統排盤參數，才能安星和排大限。');
-  const known = input.time.precision === 'exact';
-  const clock = input.time.precision === 'exact' ? input.time.value : null;
+  const known = input.time.precision !== 'unknown';
+  const clock = input.time.precision === 'unknown' ? null : input.time.value;
   const index = clock === null ? selectedHour : hourIndex(clock);
   const hour = index === null || !Number.isInteger(index) ? undefined : hourWindows[index];
   if (!hour) throw new Error('請選一個候選出生時辰。');
@@ -63,6 +63,19 @@ export function calculateZiwei(input, selectedHour = null) {
   /** @type {Warning[]} */
   const warnings = [];
   if (!known) warnings.push({ kind: 'input', code: 'assumed-hour', message: `目前展示你選的候選命盤：${hour.label}。` });
+  if (input.time.precision === 'approximate' && clock !== null) {
+    const minutes = Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
+    const nearby = [...new Set([-30, 0, 30].map((offset) => {
+      const value = Math.min(1439, Math.max(0, minutes + offset));
+      return hourIndex(`${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`);
+    }))].map((at) => hourWindows[at].label.split(' ')[0]);
+    warnings.push({
+      kind: 'input', code: 'approximate-time',
+      message: nearby.length === 1
+        ? `出生時間是約略值，前後 30 分鐘內都在${nearby[0]}，命盤不受影響。`
+        : `出生時間是約略值，前後 30 分鐘內可能落在 ${nearby.join('～')}，不同時辰的命盤會不一樣。`,
+    });
+  }
   if (input.place.timeZone) {
     const resolver = resolveCivilDate(solar, input.place.timeZone);
     if (clock !== null) {

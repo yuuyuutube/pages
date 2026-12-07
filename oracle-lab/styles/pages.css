@@ -1088,6 +1088,7 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .hd-channel-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
 .hd-channel-heading h3 { font-size: 14px; }
 .hd-channel-heading small { color: var(--hd-muted); white-space: nowrap; }
+.hd-channel-end { padding: 0 4px; border-radius: 2px; color: var(--hd-tag-ink); background: var(--hd-tag-bg); font-weight: 800; }
 .hd-channel-meaning, .hd-knowledge-sources { font-size: 13px; }
 .hd-knowledge-sources { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 5px; }
 .hd-knowledge-sources a { text-decoration: underline; text-underline-offset: .18em; }
