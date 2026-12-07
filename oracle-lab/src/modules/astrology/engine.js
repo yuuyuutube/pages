@@ -132,7 +132,7 @@ export function calculateNatal(input, system, window = null) {
   const normalized = convertDate(input.date);
   if (!input.place.timeZone) throw new Error('請先在生辰卡填出生地時區，才能換算星曆所需的 UTC。');
   const civil = resolveCivilDate(normalized.solar, input.place.timeZone);
-  const clock = input.time.precision === 'exact' ? input.time.value : null;
+  const clock = input.time.precision === 'unknown' ? null : input.time.value;
   /** @type {Warning[]} */
   const warnings = [];
   const metadata = {
@@ -171,6 +171,18 @@ export function calculateNatal(input, system, window = null) {
       ? '座標尚未填寫。本命星體及相位可照常查看，補上座標後可計算上升、天頂和宮位。'
       : '目前上升、天頂和宮位的驗證範圍是南北緯 66° 以內。這張盤顯示地心星體及相位。',
   });
+  if (axesAvailable && input.time.precision === 'approximate') {
+    const { latitude, longitude } = input.place;
+    const spread = [...new Set(instants.flatMap((instant) => [-30, 0, 30].map((offset) =>
+      signIndex(chartAngles(instant + offset * 60000, /** @type {number} */ (latitude), /** @type {number} */ (longitude)).ascendant))))];
+    const names = spread.length === 1 ? signs[spread[0]].name : spread.map((index) => signs[index].name).join('～');
+    warnings.push({
+      kind: 'input', code: 'approximate-time',
+      message: spread.length === 1
+        ? `出生時間是約略值，前後 30 分鐘內上升都在${names}。宮位與天頂仍可能略有偏移。`
+        : `出生時間是約略值，前後 30 分鐘內上升可能落在 ${names}。`,
+    });
+  }
   const completeness = /** @type {'complete' | 'partial' | 'candidates'} */ (
     charts.length > 1 ? 'candidates' : axesAvailable ? 'complete' : 'partial');
   return { ...metadata, kind: /** @type {const} */ ('instant'), completeness, charts };

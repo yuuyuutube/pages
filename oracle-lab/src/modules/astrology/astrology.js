@@ -191,10 +191,10 @@ export function mount({ store, signal }) {
     }
 
     const profileForChart = profile;
-    const exact = profile.birth.time.precision === 'exact';
+    const timed = profile.birth.time.precision !== 'unknown';
     const firstClock = timePicker('起始時分', { signal, clearable: true });
     const lastClock = timePicker('結束時分', { signal, clearable: true });
-    const window = exact ? null : el('details', { class: 'astro-time-window' },
+    const window = timed ? null : el('details', { class: 'astro-time-window' },
       el('summary', {}, '限定出生時間範圍'),
       el('p', { class: 'astro-meta' }, '可填出生地同一天的起訖時分。留空會取樣整個民用日。'),
       el('div', { class: 'astro-time-fields' }, firstClock.node, lastClock.node));
@@ -223,7 +223,7 @@ export function mount({ store, signal }) {
       tools.replaceChildren();
       error.hidden = true;
       try {
-        const range = !exact && (firstClock.value || lastClock.value)
+        const range = !timed && (firstClock.value || lastClock.value)
           ? { start: firstClock.value, end: lastClock.value } : null;
         const result = calculateNatal(profileForChart.birth, system, range);
         showResult(result, profileForChart, calculation.signal, animate);

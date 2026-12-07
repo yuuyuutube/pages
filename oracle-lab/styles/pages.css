@@ -375,14 +375,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 62%, transparent 30%, #4120355c 100%);
+  background: radial-gradient(ellipse at 50% 62%, transparent 38%, #a8166a38 100%);
 }
 .tent-canopy::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   height: clamp(20px, 5vh, 44px);
-  background: repeating-linear-gradient(105deg, #4a273c 0 32px, #5c324b 32px 67px);
+  background: repeating-linear-gradient(105deg, #a8166a 0 32px, #d42e8f 32px 67px);
   clip-path: polygon(0 0,100% 0,100% 100%,75% 58%,50% 38%,25% 58%,0 100%);
 }
 .tent-incense {
@@ -404,12 +404,12 @@
 .tent-curtains { position: absolute; inset: 0; z-index: 4; display: flex; pointer-events: none; overflow: hidden; }
 .tent-curtains i {
   width: 50%; height: 100%;
-  background: repeating-linear-gradient(90deg,#4a273c 0,#63364e 11%,#3e2133 22%);
-  box-shadow: inset -3px 0 #dba866;
+  background: repeating-linear-gradient(90deg,#d42e8f 0,#ff48b0 11%,#a8166a 22%);
+  box-shadow: inset -3px 0 #ffe800;
   animation: open-tent 1.55s .12s var(--ease-out) both;
   --curtain-exit: -100%;
 }
-.tent-curtains i + i { --curtain-exit: 100%; box-shadow: inset 3px 0 #dba866; }
+.tent-curtains i + i { --curtain-exit: 100%; box-shadow: inset 3px 0 #ffe800; }
 @keyframes open-tent { to { transform: translateX(var(--curtain-exit)); visibility: hidden; } }
 @keyframes incense-drift { 45% { transform: translate(6px, -6px) rotate(13deg); opacity: .25; } 80% { transform: translate(-4px, -9px); } }
 @media (max-width: 599px) {
