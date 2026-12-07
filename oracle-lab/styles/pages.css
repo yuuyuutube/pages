@@ -2084,6 +2084,73 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .bazi-element-row p { flex-basis: 100%; margin: 2px 0 0; }
 .bazi-god-table td { white-space: normal; min-width: 150px; }
 .bazi-climate p { margin: 4px 0 0; }
+/* BOND B03 紫微關係 */
+.zp-hours { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.zp-hours > p { flex-basis: 100%; margin: 0; }
+.zp-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.zp-chart-card { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.zp-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.zp-chart-head small { color: var(--mute); }
+.zp-chart { grid-template-rows: repeat(4, minmax(86px, auto)); }
+.zp-chart-card.person-b .zp-chart { background: #e2cfd8; border-color: #c7a6b6; }
+.zp-palace { cursor: pointer; padding: 4px 5px; }
+.zp-palace .zi-palace-head strong { font-size: clamp(12px, 1.1vw, 15px); }
+.zp-palace .zi-core-stars { font-size: clamp(11px, 1vw, 14px); }
+.zp-palace:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
+.zp-palace[data-mapped] { background: #fff6b8; border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
+.zp-palace[data-topic]:not([aria-pressed="true"]):not([data-mapped]) { box-shadow: inset 0 0 0 2px #c2531f; }
+.zp-center { gap: 4px; }
+.zp-center svg { width: 28px; height: 28px; }
+.zp-blocked { display: flex; gap: 6px; align-items: flex-start; padding: 14px; border: 1px dashed var(--faint); }
+.zp-blocked .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+.zp-empty { margin: 0; padding: 24px; color: var(--mute); text-align: center; grid-column: 1 / -1; }
+.zp-panel { padding: 16px; }
+.zp-category { display: grid; gap: 2px; margin: 0; padding: 8px 10px; background: var(--card); font-size: 13px; }
+.zp-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.zp-compare h3 { display: flex; align-items: center; gap: 4px; }
+.zp-stars { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.zp-stars li { display: flex; align-items: baseline; gap: 6px; }
+.zp-stars small { color: var(--mute); }
+.zp-table tr.is-shared td, .zodiac-table tr.is-shared td { background: #fff6b8; }
+.zp-row-button { min-height: var(--tap); padding: 0 6px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; cursor: pointer; }
+@media (max-width: 860px) {
+  .zp-charts, .zp-compare { grid-template-columns: minmax(0, 1fr); }
+}
+/* BOND B04 宿曜關係 */
+.sk-app { --tone-life: #1d1b18; --tone-karma: #8f6bb3; --tone-prosper: #5f9a63; --tone-friend: #3f7fa6; --tone-peace: #c2531f; --tone-risk: #d6a821; }
+.sk-center-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.sk-rotate { display: flex; gap: 4px; }
+.sk-ring { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; user-select: none; touch-action: none; overflow: visible; cursor: grab; }
+.sk-ring:active { cursor: grabbing; }
+.sk-sector { cursor: pointer; outline: none; }
+.sk-sector-band { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; transition: fill .2s var(--ease-out); }
+.sk-sector:hover .sk-sector-band { fill: var(--card); }
+.sk-sector:focus-visible .sk-sector-band { stroke: var(--blue); stroke-width: 3; }
+.sk-sector.is-center .sk-sector-band { stroke-width: 3; }
+.sk-sector.is-selected .sk-sector-band, .sk-sector.is-explore .sk-sector-band { fill: #fff6b8; }
+.sk-sector.is-pending .sk-sector-band { fill: #fff6b8; stroke-dasharray: 4 3; }
+.sk-sector-label { font: 800 18px/1 var(--font); fill: var(--ink); pointer-events: none; }
+.sk-crowd circle { fill: var(--ink); }
+.sk-crowd text { font: 800 9px/1 var(--font); fill: var(--paper); }
+.sk-tint path { fill-opacity: .3; stroke: none; }
+.sk-tint text { font: 700 11px/1 var(--font); fill: var(--ink); pointer-events: none; }
+.tone-life { --tone: var(--tone-life); } .tone-karma { --tone: var(--tone-karma); } .tone-prosper { --tone: var(--tone-prosper); }
+.tone-friend { --tone: var(--tone-friend); } .tone-peace { --tone: var(--tone-peace); } .tone-risk { --tone: var(--tone-risk); }
+.sk-tint path { fill: var(--tone); }
+.sk-track { fill: none; stroke: var(--faint); stroke-width: 3; }
+.sk-track-近 { stroke: var(--ink); } .sk-track-中 { stroke: #6b6760; stroke-dasharray: 6 3; } .sk-track-遠 { stroke: #a8a29a; stroke-dasharray: 2 4; }
+.sk-track-label { font: 600 10px/1 var(--font); fill: var(--mute); }
+.sk-route { fill: none; stroke: var(--person-a); stroke-width: 4; stroke-linecap: round; }
+.sk-route-head { fill: var(--person-a); }
+.sk-person.is-candidate { opacity: .45; }
+.sk-hub-title { font: 800 17px/1 var(--font); fill: var(--ink); }
+.sk-hub-sub { font: 600 12px/1 var(--font); fill: var(--mute); }
+.sk-kind { display: inline-block; padding: 1px 8px; color: #fff; background: var(--tone); font-weight: 800; }
+.sk-kind.tone-risk { color: var(--ink); }
+.sk-research-item { display: flex; gap: 6px; align-items: center; }
+.sk-research-item .zodiac-explore { flex: 1; }
+.sk-research-item .zodiac-explore[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
+.sk-table td:last-child { white-space: normal; min-width: 220px; }
 @media (max-width: 860px) {
   .zodiac-stage { grid-template-columns: minmax(0, 1fr); }
 }

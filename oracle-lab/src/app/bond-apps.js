@@ -1,4 +1,4 @@
-/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字）。
+/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字、B03 紫微、B04 宿曜）。
  * 篇目選單、首頁進度與緣分篇應用列都由 load 判斷是否開放，不另外維護清單。
  * requires 描述該體系所需的出生資料精確度，用於可用性提示，不代表已有合盤計算。 */
 
@@ -20,10 +20,12 @@ export const bondApps = [
   { id: 'ziwei', stage: 'B03', name: '紫微關係', system: '紫微斗數', icon: 'stars', scope: 'pair',
     requires: { time: 'required', place: 'none', sex: 'required',
       effects: { time: '命宮與十二宮需要時辰，需先選定候選時辰', sex: '大限順逆需要傳統排盤參數' } },
-    note: '十二宮由出生時辰決定，時間未知時不可冒充確定命盤。' },
+    note: '十二宮由出生時辰決定；時間未知時須先選候選時辰，結果只代表該時辰的命盤。',
+    load: () => import('../modules/bond/ziwei/view.js') },
   { id: 'sukuyodo', stage: 'B04', name: '宿曜相性', system: '宿曜', icon: 'moon', scope: 'pair',
     requires: { time: 'none', place: 'none' },
-    note: '本命宿只需日期；晚子時邊界與恆星月亮口徑可能產生候選。' },
+    note: '本命宿只需日期；晚子時邊界與恆星月亮口徑可能產生候選；農曆查表與恆星月亮分開計算。',
+    load: () => import('../modules/bond/sukuyodo/view.js') },
   { id: 'astrology', stage: 'B05', name: '西洋占星合盤', system: '西洋占星', icon: 'stars', scope: 'pair',
     requires: { time: 'preferred', place: 'preferred',
       effects: { time: '上升、宮位與宮位疊加不可用；月亮位置可能有候選', coordinates: '宮位需要出生地經緯度' } },
