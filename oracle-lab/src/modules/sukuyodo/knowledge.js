@@ -104,6 +104,8 @@ export const roles = {
 };
 
 export const references = [
+  { name: 'Mingyu · 宿曜天文、閏月及凌犯月表', url: 'https://github.com/Brhiza/mingyu/tree/82cedc74fb0b47ec64e3cfb96845bd9fd52315a9/src/systems/suyao' },
+  { name: '八雲院 · 凌犯日和特殊日的現代曆例', url: 'https://yakumoin.net/about/ryouhan_kikkyou_list' },
   { name: '《宿曜經》卷上 · 宿直所生、三九祕宿與七曜直日', url: 'https://www.dazangjing.org/read/zh-hant/T1299_001.html' },
   { name: '國立天文台暦Wiki 二十七宿朔日配當表', url: 'https://eco.mtk.nao.ac.jp/koyomi/wiki/C6F3BDBDC8ACBDC9.html' },
   { name: '診斷ナビ · 宿與宿的關係及現代距離分法', url: 'https://shindan-navi.jp/play/shukuyo/aisho/' },

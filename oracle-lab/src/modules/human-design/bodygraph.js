@@ -121,7 +121,7 @@ const curves = channels.map((channel) => {
   return { ...channel, base, left, right };
 });
 
-/** @param {Chart} chart @param {Layer} layer */
+/** @param {Pick<Chart, 'personality'|'design'>} chart @param {Layer} layer */
 export function layerGates(chart, layer) {
   const personal = new Set(chart.personality.map(({ gate }) => gate));
   const design = new Set(chart.design.map(({ gate }) => gate));
@@ -147,7 +147,7 @@ function svgLabel([x, y], value, className) {
   return label;
 }
 
-/** @param {Chart} chart @param {(id: CenterId, gate?: number) => void} select */
+/** @param {Pick<Chart, 'personality'|'design'>} chart @param {(id: CenterId, gate?: number) => void} select */
 export function bodygraph(chart, select) {
   const svg = element({ viewBox: `0 0 ${width} ${height}`, class: 'hd-graph', role: 'img', 'aria-label': '人類圖九中心與通道' }, 'svg');
   const lines = element({}, 'g');

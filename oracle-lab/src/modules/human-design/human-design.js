@@ -1,3 +1,4 @@
+import { cyclesPanel, partnerPanel, transitPanel } from './extra-view.js';
 import { href } from '../../app/config.js';
 import { displayDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
@@ -176,8 +177,8 @@ function chartView(chart, signal) {
   return { node, play: motion.start };
 }
 
-/** @param {HumanDesignResult} result @param {Profile} profile @param {AbortSignal} signal */
-function resultView(result, profile, signal) {
+/** @param {HumanDesignResult} result @param {Profile} profile @param {Profile[]} profiles @param {AbortSignal} signal */
+function resultView(result, profile, profiles, signal) {
   let index = 0;
   let animation = new AbortController();
   const section = el('div', { class: 'hd-result' });
@@ -214,7 +215,8 @@ function resultView(result, profile, signal) {
     result.range ? el('p', { class: 'hd-meta' },
       `出生地時段 ${result.range.start}–${result.range.end} · ${result.sampleCount} 個取樣點 · ${result.candidates.length} 張候選圖`) : '');
     const view = chartView(chart, animation.signal);
-    body.replaceChildren(view.node);
+    body.replaceChildren(view.node,
+      transitPanel(chart, animation.signal), cyclesPanel(chart, example, animation.signal), partnerPanel(chart, profile, profiles, animation.signal));
     view.play();
   }
 
@@ -272,7 +274,7 @@ export function mount({ store, signal }) {
       try {
         const window = !exact && (start.value || end.value) ? { start: start.value, end: end.value } : null;
         const result = calculateHumanDesign(profile.birth, window);
-        const view = resultView(result, profile, running.signal);
+        const view = resultView(result, profile, store.current.profiles, running.signal);
         output.replaceChildren(view.section);
         view.title.focus({ preventScroll: true });
       } catch (issue) {

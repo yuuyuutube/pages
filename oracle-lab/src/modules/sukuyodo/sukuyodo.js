@@ -11,6 +11,7 @@ import { editProfile } from '../profiles/profile-form.js';
 import { beginning, birthWeekday, boundaries, calculateSukuyodo, compatibilityFor, end, roleFrom, shiftDate } from './engine.js';
 import { openSukuyodoExport } from './exports.js';
 import { compatibilityKinds, mansionGroups, mansionProfiles, mansions, references, roles, weekdays } from './knowledge.js';
+import { calendarPanel, pairPanel, skyPanel } from './extra-view.js';
 import { renderRing } from './ring.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
@@ -19,8 +20,8 @@ import { renderRing } from './ring.js';
 /** @typedef {SukuyodoResult['days'][number]} MansionDay */
 
 /** @param {MansionDay} day */
-function lunarLabel({ lunar, start }) {
-  return `農曆 ${lunar.year} 年${lunar.leap ? '閏' : ''}${lunar.month} 月 ${lunar.day} 日 · 朔日 ${start}宿`;
+function lunarLabel({ lunar, start, effectiveMonth }) {
+  return `農曆 ${lunar.year} 年${lunar.leap ? '閏' : ''}${lunar.month} 月 ${lunar.day} 日 · 朔日 ${start}宿${effectiveMonth !== lunar.month ? ' · 採第 ' + effectiveMonth + ' 月朔日宿' : ''}`;
 }
 
 /** @param {MansionDay} natal @param {string} civilBirthday */
@@ -59,9 +60,9 @@ function compatibilityPanel(natal) {
             el('p', { class: 'suyao-meta' }, `你看對方 ${fromNatal} · 對方看你 ${fromOther}`)))))));
 }
 
-/** @param {SukuyodoResult} result @param {Profile} person @param {AbortSignal} signal
+/** @param {SukuyodoResult} result @param {Profile} person @param {Profile[]} profiles @param {AbortSignal} signal
  * @param {{ initial: number, chooseCandidate: (index: number) => void, chooseDate: (date: string) => void }} controls */
-function resultView(result, person, signal, controls) {
+function resultView(result, person, profiles, signal, controls) {
   let selected = controls.initial;
   let animation = new AbortController();
   signal.addEventListener('abort', () => animation.abort(), { once: true });
@@ -128,7 +129,8 @@ function resultView(result, person, signal, controls) {
       })));
     inspect(natal.index);
     output.replaceChildren(summary, el('div', { class: 'suyao-diagram' }, wheel, glossary),
-      profilePanel(natal, result.original.solar), compatibilityPanel(natal), forecast);
+      profilePanel(natal, result.original.solar), compatibilityPanel(natal), pairPanel(result, natal, person, profiles, animation.signal),
+      forecast, calendarPanel(result, natal), skyPanel(result, natal, person, animation.signal));
     motion.start();
   }
   render(selected);
@@ -137,7 +139,7 @@ function resultView(result, person, signal, controls) {
 
 function method() {
   return el('details', { class: 'paper suyao-method' }, el('summary', {}, '曆法與三九怎麼看'),
-    el('p', {}, '以本站共用農曆日期查二十七宿。閏月沿用同名月份的朔日宿，從閏月初一重新查表。預設午夜換日，23:00 選項只套用生辰卡。'),
+    el('p', {}, '以本站共用農曆日期查二十七宿。閏月沿用同名月份的朔日宿，從閏月初一重新查表。也能選擇從農曆十六換用下月的朔日宿。預設午夜換日，23:00 選項只套用生辰卡。'),
     el('p', {}, '從本命宿順數三組九宿，各組以命、業、胎起首，其餘順序為榮、衰、安、危、成、壞、友、親。宿的舊分類是古籍用語，日運解說提供傳統取象。'),
     el('ul', { class: 'suyao-sources', 'aria-label': '宿曜資料來源' }, ...references.map(({ name, url }) =>
       el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name)))));
@@ -155,6 +157,8 @@ export function mount({ store, signal }) {
   let run;
   /** @type {Boundary} */
   let boundary = 'midnight';
+  /** @type {import('./engine.js').LeapPolicy} */
+  let leap = 'base';
   let query = new Date().toLocaleDateString('sv-SE');
   let selected = 0;
   signal.addEventListener('abort', () => run?.abort(), { once: true });
@@ -192,9 +196,9 @@ export function mount({ store, signal }) {
       error.hidden = true;
       output.replaceChildren();
       try {
-        const result = calculateSukuyodo(person.birth, date.value, boundary);
+        const result = calculateSukuyodo(person.birth, date.value, boundary, leap);
         query = date.value;
-        const view = resultView(result, person, run.signal, {
+        const view = resultView(result, person, store.current.profiles, run.signal, {
           initial: Math.min(selected, result.candidates.length - 1),
           chooseCandidate: (value) => { selected = value; },
           chooseDate: (value) => {
@@ -214,9 +218,15 @@ export function mount({ store, signal }) {
       boundary = value === 'lateZi' ? 'lateZi' : 'midnight';
       if (output.childElementCount) calculate();
     });
+    const leapInput = segments('閏月取法', [{ value: 'base', label: '沿用同名月份' }, { value: 'split', label: '十六日起用下月' }],
+      leap, (value) => {
+        leap = value === 'split' ? 'split' : 'base';
+        if (output.childElementCount) calculate();
+      });
     const form = el('form', { class: 'suyao-form' }, el('div', { class: 'suyao-header' },
       el('div', {}, el('strong', {}, person.nickname), el('p', { class: 'suyao-meta' }, displayDate(person.birth.date))), edit),
-    el('div', { class: 'suyao-form-row' }, boundaryInput, date.node,
+    el('div', { class: 'suyao-form-row' }, boundaryInput, leapInput),
+    el('div', { class: 'suyao-form-row' }, date.node,
       el('div', { class: 'inline-tools' }, before, after, calculateButton)), error);
     form.addEventListener('submit', (event) => {
       event.preventDefault();

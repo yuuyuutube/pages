@@ -18,7 +18,7 @@ const boundaryTolerance = .03;
 const motors = /** @type {const} */ (['sacral', 'heart', 'solar', 'root']);
 const activationOrder = /** @type {BodyId[]} */ (Object.keys(bodyNames));
 export const humanDesignRules = {
-  id: 'tropical-true-node-302', version: '1.2.0', zodiac: '熱帶黃道',
+  id: 'tropical-true-node-302', version: '1.3.0', zodiac: '熱帶黃道',
   mandala: '水瓶座 2°（黃經 302°）起第 41 閘門第 1 爻',
   lunarNodes: '地心真月交點',
   design: '回推到太陽黃經比出生時少 88°的時刻',
@@ -60,6 +60,11 @@ function activationsAt(instant, sun) {
     if (longitude === undefined) throw new Error('有星體位置暫時無法計算。');
     return activation(id, longitude);
   });
+}
+
+/** @param {number} instant */
+export function transitAt(instant) {
+  return activationsAt(instant, eclipticPosition('Sun', instant).longitude);
 }
 
 /** @param {Set<number>} active */
@@ -158,7 +163,7 @@ export function calculateHumanDesign(input, window = null) {
   else if (birthClock !== null && (civil.at(birthClock).length > 1 || civil.at(birthClock, 59).length > 1)) warnings.push('出生地時鐘回撥，已納入這一分鐘的兩組 UTC 時點。');
   else if (candidates.length > 1) warnings.push('出生分鐘內的部分閘線可能改變，已列出分鐘兩端的結果。');
   return {
-    schemaVersion: 1, engine: { id: 'oracle-lab.human-design', version: '1.2.0' },
+    schemaVersion: 1, engine: { id: 'oracle-lab.human-design', version: '1.3.0' },
     ephemeris, ruleset: humanDesignRules, solar, range, candidates, sampleCount: samples.length, warnings,
     completeness: range || candidates.length > 1 ? /** @type {const} */ ('candidates') : /** @type {const} */ ('complete'),
   };

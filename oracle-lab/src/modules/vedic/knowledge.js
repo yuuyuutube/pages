@@ -96,6 +96,9 @@ export const nakshatras = [
 ];
 
 export const sources = [
+  { name: 'Mingyu · Ashtakavarga、Ashta Koota、Yoga 與流曜', url: 'https://github.com/Brhiza/mingyu/tree/82cedc74fb0b47ec64e3cfb96845bd9fd52315a9/src/systems/vedic' },
+  { name: 'VedAstro · 分盤查表', url: 'https://github.com/VedAstro/VedAstro/blob/4d14da8ae07560d5a4d8ba95ea6f5f5cf997e298/Library/Logic/Calculate/Vargas.cs' },
+  { name: 'XALEN · KP 與 Raman 歲差曆元', url: 'https://www.npmjs.com/package/@xalen/wasm' },
   { name: 'Swiss Ephemeris · Lahiri 恆星黃道', url: 'https://www.astro.com/swisseph-download/doc/swisseph.pdf#page=36' },
   { name: 'Bṛhat Parāśara Horā Śāstra · D9 分盤', url: 'https://storage.yandexcloud.net/j108/library/hr6fkynz/Maharishi_Parashara_-_Brihat_Parasara_Hora_Sastra_%28Vol._1%29.pdf#page=71' },
   { name: 'Bṛhat Parāśara Horā Śāstra · 十二宮主落宮', url: 'https://saptamatrika.ru/en/chapter-26-en' },

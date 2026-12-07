@@ -1,0 +1,9 @@
+NASA/JPL Horizons — 2060 Chiron ephemeris
+https://ssd.jpl.nasa.gov/horizons/
+
+Generated from the Horizons API, 2060 Chiron (JPL#171), observer at the
+geocenter of Earth (DE441), quantity 31 (observer-centered apparent ecliptic
+longitude of date), UTC 1900-12-17 through 2160-12-28, 5-day output step.
+Location code 500@399. Only longitude is distributed, rounded to 0.00001°.
+See https://ssd.jpl.nasa.gov/api/horizons.api.html for the request parameters.
+Data are from the NASA/JPL Solar System Dynamics Group.

@@ -1,5 +1,8 @@
 // Original Traditional Chinese introductions to the Human Design themes.
 export const knowledgeSources = [
+  { label: 'Jovian Archive · 人類圖雙人連線', url: 'https://jovianarchive.com/pages/understanding-partnership-analysis-in-human-design' },
+  { label: 'Jovian Archive · 人生週期與回歸', url: 'https://jovianarchive.com/pages/cycle-analysis-in-human-design' },
+  { label: 'NASA/JPL Horizons · 凱龍星星曆', url: 'https://ssd.jpl.nasa.gov/horizons/' },
   { label: 'Jovian Archive 閘門導讀', url: 'https://jovianarchive.com/blogs/chart-interpretations-components/the-64-gates-in-human-design-what-they-represent-in-your-chart' },
   { label: 'Jovian Archive 通道導讀', url: 'https://jovianarchive.com/pages/channels-in-human-design-the-life-force' },
   { label: 'Jovian Archive 輪迴交叉導讀', url: 'https://jovianarchive.com/pages/incarnation-crosses-in-human-design' },

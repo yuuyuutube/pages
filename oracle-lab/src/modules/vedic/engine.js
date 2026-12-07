@@ -1,4 +1,5 @@
 import { angularDifference, bodyPosition, chartAngles, circle, eclipticPosition, ephemeris, meanLunarFrame } from '../../core/astronomy.js';
+import { vargas, vargaSign } from './vargas.js';
 import { convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 
 /** @typedef {import('../../core/contracts.js').BirthInput} BirthInput */
@@ -8,14 +9,14 @@ import { convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
 const dayMs = 86_400_000;
 const padaWidth = 10 / 3;
 const nakshatraWidth = 40 / 3;
-const classicalBodies = /** @type {const} */ (['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
+export const classicalBodies = /** @type {const} */ (['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn']);
 const lords = /** @type {const} */ (['Ketu', 'Venus', 'Sun', 'Moon', 'Mars', 'Rahu', 'Jupiter', 'Saturn', 'Mercury']);
 const years = [7, 20, 6, 10, 7, 18, 16, 19, 17];
 const dashaYearDays = 365.25;
 const cycleYears = 120;
 
 export const ruleset = {
-  id: 'lahiri-whole-sign-vimshottari', version: '1.0.0',
+  id: 'lahiri-whole-sign-vimshottari', version: '1.1.0',
   zodiac: 'Lahiri 恆星黃道，以 J2000 平歲差值及 IAU 2006 歲差推至當天，再加入章動。',
   nodes: '平均羅睺，計都在羅睺正對面。',
   houses: '整宮制。上升點所處星座為第一宮，每宮占完整的 30° 星座。',
@@ -25,11 +26,17 @@ export const ruleset = {
   ephemeris,
 };
 
-/** @param {number} time UTC instant in milliseconds */
-export function siderealFrame(time) {
+export const ayanamsas = /** @type {const} */ ({ lahiri: 'Lahiri', kp: 'Krishnamurti（KP）', raman: 'B.V. Raman' });
+/** @typedef {keyof typeof ayanamsas} Ayanamsa */
+
+/** @param {number} t Julian centuries since J2000. */
+const precessionArcsec = (t) => t * (5028.796195 + t * (1.1054348 + t * (0.00007964 + t * (-0.000023857 - t * 0.0000000383))));
+
+/** @param {number} time UTC instant in milliseconds @param {Ayanamsa} [mode] */
+export function siderealFrame(time, mode = 'lahiri') {
   const { centuries: t, node, nutationArcsec } = meanLunarFrame(time);
-  const precession = t * (5028.796195 + t * (1.1054348 + t * (0.00007964 + t * (-0.000023857 - t * 0.0000000383))));
-  const meanAyanamsa = 23.857092 + precession / 3600;
+  const base = mode === 'lahiri' ? 23.857092 : (mode === 'kp' ? 22.363889 : 21.01444) - precessionArcsec(-1) / 3600;
+  const meanAyanamsa = base + precessionArcsec(t) / 3600;
   return { ayanamsa: meanAyanamsa + nutationArcsec / 3600, rahu: circle(node - meanAyanamsa) };
 }
 
@@ -71,17 +78,17 @@ export function vimshottari(moon, birth) {
   });
 }
 
-/** @param {number} instant @param {BirthInput['place']} place */
-function atInstant(instant, place) {
-  const { ayanamsa, rahu } = siderealFrame(instant);
-  const angles = place.latitude != null && place.longitude != null ? chartAngles(instant, place.latitude, place.longitude) : null;
+/** @param {number} instant @param {BirthInput['place'] | null} [place] @param {Ayanamsa} [mode] */
+export function atInstant(instant, place = null, mode = 'lahiri') {
+  const { ayanamsa, rahu } = siderealFrame(instant, mode);
+  const angles = place?.latitude != null && place.longitude != null ? chartAngles(instant, place.latitude, place.longitude) : null;
   const ascLongitude = angles ? circle(angles.ascendant - ayanamsa) : null;
   const ascendant = ascLongitude == null ? null : { longitude: ascLongitude, ...zodiacPlacement(ascLongitude) };
   const bodies = classicalBodies.map((id) => {
     const position = bodyPosition(id, instant);
     return { id, longitude: circle(position.longitude - ayanamsa), speed: position.speed };
   });
-  const nodeSpeed = angularDifference(siderealFrame(instant + dayMs / 2).rahu, siderealFrame(instant - dayMs / 2).rahu);
+  const nodeSpeed = angularDifference(siderealFrame(instant + dayMs / 2, mode).rahu, siderealFrame(instant - dayMs / 2, mode).rahu);
   const positions = [...bodies,
     { id: /** @type {const} */ ('Rahu'), longitude: rahu, speed: nodeSpeed },
     { id: /** @type {const} */ ('Ketu'), longitude: circle(rahu + 180), speed: nodeSpeed },
@@ -95,8 +102,9 @@ function atInstant(instant, place) {
 
 /** @param {VedicChart} chart */
 function boundaries(chart) {
-  return [chart.ascendant?.navamsa ?? '', ...chart.positions.map(({ sign, navamsa, nakshatra, pada }) =>
-    `${sign}/${navamsa}/${nakshatra}/${pada}`)].join(':');
+  const divisions = /** @type {import('./vargas.js').Varga[]} */ (Object.keys(vargas).map(Number));
+  return [chart.ascendant, ...chart.positions].filter((body) => body !== null)
+    .map((body) => [body.nakshatra, body.pada, ...divisions.map((division) => vargaSign(body.longitude, division))].join('/')).join(':');
 }
 
 /** @param {BirthInput} birth */

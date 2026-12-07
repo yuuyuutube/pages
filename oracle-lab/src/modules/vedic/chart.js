@@ -1,4 +1,5 @@
 import { wholeSignHouse } from './engine.js';
+import { vargaSign, vargas } from './vargas.js';
 import { grahas, signs } from './knowledge.js';
 
 /** @typedef {import('./engine.js').VedicChart} VedicChart */
@@ -21,20 +22,21 @@ function text(value, x, y, className) {
   return node;
 }
 
-/** @param {Pick<VedicChart, 'ascendant' | 'positions'>} chart @param {'sign' | 'navamsa'} mode */
+/** @param {Pick<VedicChart, 'ascendant' | 'positions'>} chart @param {'sign' | 'navamsa' | import('./vargas.js').Varga} mode */
 export function southChart({ ascendant, positions }, mode) {
-  const title = mode === 'sign' ? 'D1 本命盤' : 'D9 九分盤';
+  const division = mode === 'sign' ? 1 : mode === 'navamsa' ? 9 : mode;
+  const title = vargas[division][0];
   const node = graphic('svg', { viewBox: '0 0 449 449', class: 'vedic-map', role: 'img', 'aria-label': title });
   const background = graphic('g', {});
   const labels = graphic('g', {});
   const planets = graphic('g', {});
-  const rising = ascendant?.[mode];
+  const rising = ascendant ? vargaSign(ascendant.longitude, division) : null;
   const described = cells.map(([column, row], sign) => {
     const x = column * cellSize + 0.5;
     const y = row * cellSize + 0.5;
     const house = rising == null ? null : wholeSignHouse(sign, rising);
     const isRising = sign === rising;
-    const entries = positions.filter((body) => body[mode] === sign);
+    const entries = positions.filter((body) => vargaSign(body.longitude, division) === sign);
     const names = entries.map(({ id }) => grahas[id].name);
     background.append(graphic('rect', { x, y, width: cellSize, height: cellSize,
       class: isRising ? 'vedic-map-cell vedic-map-rising' : 'vedic-map-cell' }));
@@ -51,7 +53,7 @@ export function southChart({ ascendant, positions }, mode) {
   });
   background.append(graphic('rect', { x: 112.5, y: 112.5, width: 224, height: 224, class: 'vedic-map-center' }));
   labels.append(text(title, 224, 218, 'vedic-map-title'),
-    text(rising == null ? '恆星黃道 · Lahiri' : `上升 ${signs[rising]}`, 224, 245, 'vedic-map-caption'));
+    text(rising == null ? '恆星黃道' : `上升 ${signs[rising]}`, 224, 245, 'vedic-map-caption'));
   node.setAttribute('aria-description', described.join('；'));
   node.append(background, labels, planets);
   return { node, layers: [background, labels, planets] };
