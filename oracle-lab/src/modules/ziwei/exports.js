@@ -1,3 +1,4 @@
+import { placeLabel } from '../../core/places.js';
 import { download } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
@@ -119,7 +120,7 @@ async function makePng(share) {
     share.includedBirthDetails.nickname,
     share.includedBirthDetails.date ? share.includedBirthDetails.civilDate : null,
     share.includedBirthDetails.time?.precision !== 'unknown' ? share.includedBirthDetails.time?.value : null,
-    share.includedBirthDetails.place ? [share.includedBirthDetails.place.country, share.includedBirthDetails.place.city].filter(Boolean).join(' ') : null,
+    placeLabel(share.includedBirthDetails.place) || null,
   ].filter(Boolean).join('  /  ');
   ctx.fillStyle = '#6b615d';
   ctx.font = '16px sans-serif';

@@ -1,3 +1,4 @@
+import { placeLabel } from '../../core/places.js';
 import { paintSvg } from '../../core/result-export.js';
 import { birthGridGraphic } from './birth-grid.js';
 import { lineThemes } from './knowledge.js';
@@ -57,7 +58,7 @@ export async function numerologySharePng(share, grid) {
   if (!ctx) throw new Error('瀏覽器暫時無法產生分享圖。');
   const { nickname, solar, time, place } = share.includedBirthDetails;
   const details = [nickname, solar, time && time.precision !== 'unknown' ? time.value : '',
-    place ? [place.country, place.city].filter(Boolean).join(' ') : ''].filter(Boolean);
+    placeLabel(place)].filter(Boolean);
   ctx.font = `14px ${fonts}`;
   const detailRows = wrap(ctx, details.join('　/　'), 520);
   const cycleY = grid ? 608 : 292;

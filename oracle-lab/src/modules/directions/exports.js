@@ -1,4 +1,5 @@
 import { polarPoint } from '../../core/directions.js';
+import { placeLabel } from '../../core/places.js';
 import { download } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
@@ -76,7 +77,7 @@ function png(share) {
     ? '候選盤 ' + share.activeCandidate + ' / ' + share.charts.length : '本命方位'}${raw === 5 ? ' · 五寄' + home.trigram : ''}`, 54, 117);
   const details = share.includedBirthDetails;
   const permitted = [details.nickname, details.solarDate, details.time?.precision === 'unknown' ? '時間不詳' : details.time?.value,
-    details.place ? [details.place.country, details.place.city].filter(Boolean).join(' ') : null].filter(Boolean).join('　/　');
+    placeLabel(details.place) || null].filter(Boolean).join('　/　');
   if (permitted) ctx.fillText(permitted, 54, 144, 690);
 
   ctx.translate(400, 450);

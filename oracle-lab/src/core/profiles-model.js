@@ -107,7 +107,7 @@ export function validateBirth(value) {
     date: birthDate(data.date),
     time: birthTime(data.time),
     place: {
-      country: line(place.country, '國家／地區', 80),
+      country: line(place.country, '國家', 80),
       city: line(place.city, '城市', 80),
       timeZone,
       latitude: coordinate(place.latitude, 90, '緯度'),

@@ -1,6 +1,7 @@
 import { copy } from '../../app/copy.js';
 import { library } from '../../core/chinese-calendar.js';
 import { profileTags } from '../../core/profile-tags.js';
+import { cityByName, countries, countryById, countryByName, countryZone } from '../../core/places.js';
 import { validateBirth } from '../../core/profiles-model.js';
 import { button, iconButton } from '../../ui/buttons.js';
 import { padded } from '../../ui/calendar-fields.js';
@@ -13,6 +14,7 @@ import { speech } from '../../ui/npc.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('../../core/profiles-store.js').ProfileStore} ProfileStore */
+/** @typedef {import('../../core/places.js').PresetCountry} PresetCountry */
 
 /** @param {ProfileStore} store @param {AbortSignal} signal @param {Profile} [profile] @param {HTMLElement | (() => HTMLElement | null)} [returnFocus] */
 export function editProfile(store, signal, profile, returnFocus) {
@@ -73,47 +75,72 @@ export function editProfile(store, signal, profile, returnFocus) {
   updateCalendar(calendar);
   updatePrecision(precision);
 
-  // 台北市政府公布的地理中心（內湖區西康里），以十進位表示。
-  const taipei = { city: '臺北市', longitude: 121.555556, latitude: 25.087222 };
-  let region = birth ? (['台灣', '臺灣'].includes(birth.place.country) ? 'tw' : (birth.place.country || birth.place.city) ? 'other' : '') : 'tw';
-  let county = birth ? birth.place.city : taipei.city;
-  const isTaipei = () => region === 'tw' && ['臺北市', '台北市', '臺北', '台北'].includes(county);
-  const preset = isTaipei() && birth?.place.longitude == null && birth?.place.latitude == null ? taipei : null;
-  const otherCountry = field('自訂國家／地區', { type: 'text', maxlength: 80, value: birth?.place.country });
-  const otherCity = field('城市', { type: 'text', maxlength: 80, value: birth?.place.city });
+  // region：預設國家的 id、'other'（自行填寫）或 ''（未指定）。選到預設城市就自動帶入經緯度與時區。
+  const customCity = '__custom';
+  const savedCountry = birth ? countryByName(birth.place.country) : countryById('tw');
+  let region = birth ? savedCountry?.id ?? ((birth.place.country || birth.place.city) ? 'other' : '') : 'tw';
+  const savedCity = savedCountry && birth?.place.city ? cityByName(savedCountry, birth.place.city) : undefined;
+  /** @type {string} */
+  let cityValue = !birth ? '臺北市' : !savedCountry || !birth.place.city ? ''
+    : savedCity ? savedCity.name : savedCountry.id === 'tw' ? birth.place.city : customCity;
+  const presetCity = !birth ? cityByName(/** @type {PresetCountry} */ (savedCountry), cityValue)
+    : savedCity && birth.place.longitude == null && birth.place.latitude == null ? savedCity : undefined;
+  const otherCountry = field('自訂國家', { type: 'text', maxlength: 80, value: region === 'other' ? birth?.place.country : '' });
+  const otherCity = field('城市', { type: 'text', maxlength: 80,
+    value: region === 'other' || cityValue === customCity ? birth?.place.city : '' });
   const zone = field('時區（IANA）', { type: 'text', name: 'timeZone', placeholder: 'Asia/Taipei', maxlength: 100,
-    spellcheck: 'false', autocapitalize: 'off', value: birth?.place.timeZone || (region === 'tw' ? 'Asia/Taipei' : '') });
+    spellcheck: 'false', autocapitalize: 'off',
+    value: birth?.place.timeZone || (savedCity ?? presetCity)?.timeZone || (savedCountry ? countryZone(savedCountry) : '') });
   const longitude = field('經度', { type: 'number', name: 'longitude', min: -180, max: 180, step: 'any',
-    value: birth?.place.longitude ?? preset?.longitude });
+    value: birth?.place.longitude ?? presetCity?.longitude });
   const latitude = field('緯度', { type: 'number', name: 'latitude', min: -90, max: 90, step: 'any',
-    value: birth?.place.latitude ?? preset?.latitude });
-  const counties = '臺北市 新北市 基隆市 桃園市 新竹市 新竹縣 苗栗縣 臺中市 彰化縣 南投縣 雲林縣 嘉義市 嘉義縣 臺南市 高雄市 屏東縣 宜蘭縣 花蓮縣 臺東縣 澎湖縣 金門縣 連江縣'.split(' ');
-  if (county && region === 'tw' && !counties.includes(county)) counties.unshift(county);
-  const city = picker('縣市', [{ value: '', label: '未指定' },
-    ...counties.map((name) => ({ value: name, label: name }))], county, (value) => {
-    if (county === value) return;
-    county = value;
-    updateCoordinates();
-  }, setup.signal);
-  const country = picker('國家／地區', [
-    { value: 'tw', label: '台灣' }, { value: 'other', label: '其他地區' }, { value: '', label: '未指定' },
-  ], region, (value) => {
-    if (region === value) return;
-    const previous = region;
-    region = value;
-    if (region === 'tw') zone.input.value = 'Asia/Taipei';
-    else if (previous === 'tw') zone.input.value = '';
-    updateCoordinates();
+    value: birth?.place.latitude ?? presetCity?.latitude });
+  function cityOptions() {
+    const preset = countryById(region);
+    if (!preset) return [];
+    const options = [{ value: '', label: '未指定' }, ...preset.cities.map(({ name }) => ({ value: name, label: name }))];
+    // 舊資料裡不在清單上的台灣縣市名稱，保留成一個選項，免得編輯時被洗掉。
+    if (preset.id === 'tw' && cityValue && !cityByName(preset, cityValue)) options.splice(1, 0, { value: cityValue, label: cityValue });
+    if (preset.id !== 'tw') options.push({ value: customCity, label: '其他城市（自行填寫）' });
+    return options;
+  }
+  const city = picker('城市', cityOptions(), cityValue, (value) => {
+    if (cityValue === value) return;
+    cityValue = value;
+    applyCity();
     updatePlace();
   }, setup.signal);
-  function updateCoordinates() {
-    longitude.input.value = isTaipei() ? String(taipei.longitude) : '';
-    latitude.input.value = isTaipei() ? String(taipei.latitude) : '';
+  const country = picker('國家', [
+    ...countries.map(({ id, name }) => ({ value: id, label: name })),
+    { value: 'other', label: '其他國家（自行填寫）' }, { value: '', label: '未指定' },
+  ], region, (value) => {
+    if (region === value) return;
+    const previous = countryById(region);
+    region = value;
+    const preset = countryById(region);
+    cityValue = preset?.cities.length === 1 ? preset.cities[0].name : '';
+    city.setOptions(cityOptions());
+    city.setValue(cityValue);
+    if (preset) zone.input.value = countryZone(preset);
+    else if (previous) zone.input.value = '';
+    applyCity();
+    updatePlace();
+  }, setup.signal);
+  function applyCity() {
+    const preset = countryById(region);
+    const match = preset && cityValue !== customCity ? cityByName(preset, cityValue) : undefined;
+    longitude.input.value = match ? String(match.longitude) : '';
+    latitude.input.value = match ? String(match.latitude) : '';
+    if (match) zone.input.value = match.timeZone;
+    else if (preset && countryZone(preset)) zone.input.value = countryZone(preset);
   }
+  const cityCaption = /** @type {HTMLElement} */ (city.node.querySelector('.field-label'));
   function updatePlace() {
-    city.node.hidden = region !== 'tw';
+    const preset = countryById(region);
+    city.node.hidden = !preset;
+    cityCaption.textContent = preset?.cityLabel ?? '城市';
     otherCountry.node.hidden = region !== 'other';
-    otherCity.node.hidden = region !== 'other';
+    otherCity.node.hidden = !(region === 'other' || (preset && cityValue === customCity));
   }
   updatePlace();
   const parameter = picker('傳統排盤參數', [
@@ -152,12 +179,16 @@ export function editProfile(store, signal, profile, returnFocus) {
       if (calendar === 'lunar' && !lunarDate.value) throw new Error('請先選擇農曆出生年月日。');
       if (precision !== 'unknown' && !time.value) throw new Error('請先選擇出生時分。');
       const [year, month, day] = lunarDate.value.split('-').map(Number);
+      const preset = countryById(region);
       const input = validateBirth({
         date: calendar === 'gregorian' ? { calendar, date: date.value } : { calendar, year, month, day, leap },
         time: precision === 'unknown' ? { precision } : { precision, value: time.value },
         place: {
-          country: region === 'tw' ? (birth?.place.country === '臺灣' ? '臺灣' : '台灣') : region === 'other' ? otherCountry.input.value.trim() : '',
-          city: region === 'tw' ? county : region === 'other' ? otherCity.input.value.trim() : '', timeZone: zone.input.value.trim(),
+          country: preset ? (preset.id === 'tw' && birth?.place.country === '臺灣' ? '臺灣' : preset.name)
+            : region === 'other' ? otherCountry.input.value.trim() : '',
+          city: preset ? (cityValue === customCity ? otherCity.input.value.trim() : cityValue)
+            : region === 'other' ? otherCity.input.value.trim() : '',
+          timeZone: zone.input.value.trim(),
           longitude: longitude.input.value ? longitude.input.valueAsNumber : null,
           latitude: latitude.input.value ? latitude.input.valueAsNumber : null,
         },

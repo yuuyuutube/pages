@@ -1,3 +1,4 @@
+import { placeLabel } from '../../core/places.js';
 import { download } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
@@ -93,7 +94,7 @@ function png(share) {
   ctx.fillText(`${share.ruleset.zodiac} · ${share.ruleset.houseSystem} · ${share.ephemeris.frame}`, 43, 110);
   const details = share.includedBirthDetails;
   const permitted = [details.nickname, details.solarDate, details.time?.precision === 'unknown' ? '時間不詳' : details.time?.value,
-    details.place ? [details.place.country, details.place.city].filter(Boolean).join(' ') : null].filter(Boolean).join('　/　');
+    placeLabel(details.place) || null].filter(Boolean).join('　/　');
   if (permitted) ctx.fillText(permitted, 43, 140, 840);
   const chart = share.kind === 'instant' ? share.charts[share.activeCandidate - 1] : null;
   const x = 270;

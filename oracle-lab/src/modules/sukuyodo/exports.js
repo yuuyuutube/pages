@@ -1,3 +1,4 @@
+import { placeLabel } from '../../core/places.js';
 import { download } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
@@ -68,7 +69,7 @@ async function png(share) {
   ctx.fillText(`${day.solar} · 當日 ${day.name}宿 · 三九「${day.role}」`, 53, 110);
   const { nickname, solar, time, place } = share.includedBirthDetails;
   const details = [nickname, solar, time && time.precision !== 'unknown' ? time.value : '',
-    place ? [place.country, place.city].filter(Boolean).join(' ') : ''].filter(Boolean);
+    placeLabel(place)].filter(Boolean);
   if (details.length) ctx.fillText(details.join('　/　'), 53, 140, 650);
   ctx.save();
   ctx.translate(375, 365);
