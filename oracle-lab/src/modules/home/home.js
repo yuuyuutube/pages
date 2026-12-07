@@ -1,6 +1,6 @@
 import { chapters, href } from '../../app/config.js';
 import { copy } from '../../app/copy.js';
-import { face, kioskArt } from '../../ui/art.js';
+import { kioskArt } from '../../ui/art.js';
 import { el } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { stageNpc } from '../../ui/npc.js';
@@ -9,7 +9,7 @@ import { stageNpc } from '../../ui/npc.js';
 export function mount({ store, signal }) {
   const art = kioskArt();
   const lines = store.active ? [copy.welcomeBack, ...copy.home.slice(2)] : [...copy.home];
-  const { bubble, clerk } = stageNpc(lines, art, signal);
+  const { bubble, clerk, books, bird, faces } = stageNpc(lines, art, signal, { tidbits: copy.tidbits, bird: copy.bird });
   const action = el('a', { class: 'button primary desk-action' });
   const updateAction = () => {
     const active = store.active;
@@ -19,14 +19,34 @@ export function mount({ store, signal }) {
   updateAction();
   store.addEventListener('change', updateAction, { signal });
 
+  // 插畫會依螢幕比例留白，點擊區改用實際畫出來的位置對齊，手機上才不會點偏。
+  const perspective = el('div', { class: 'desk-perspective' }, art, books, clerk, bird);
+  /** @type {[HTMLElement | null, string][]} */
+  const hotspots = [[books, '.book-prop'], [clerk, '.kiosk-clerk'], [bird, '.bird-prop']];
+  const alignHotspots = () => {
+    const frame = perspective.getBoundingClientRect();
+    if (!frame.width) return;
+    for (const [button, selector] of hotspots) {
+      const shape = art.querySelector(selector);
+      if (!button || !shape) continue;
+      const box = shape.getBoundingClientRect();
+      const pad = Math.max(0, (44 - box.height) / 2); // 手機上插畫很小，至少留 44px 高的點擊區
+      Object.assign(button.style, { left: `${box.left - frame.left}px`, top: `${box.top - frame.top - pad}px`,
+        width: `${box.width}px`, height: `${box.height + pad * 2}px` });
+    }
+  };
+  const resize = new ResizeObserver(alignHotspots);
+  resize.observe(perspective);
+  signal.addEventListener('abort', () => resize.disconnect(), { once: true });
+
   const fittings = el('div', { class: 'desk-fittings', 'aria-hidden': 'true' },
     el('i'), el('i'), el('i'), el('i'));
   const curtains = el('div', { class: 'tent-curtains', 'aria-hidden': 'true' }, el('i'), el('i'));
   const incense = el('div', { class: 'tent-incense', 'aria-hidden': 'true' }, el('i'), el('i'), el('b'));
   const service = el('section', { class: 'desk', 'aria-label': '生辰櫃台' },
     fittings, el('div', { class: 'tent-canopy', 'aria-hidden': 'true' }), incense, curtains,
-    el('div', { class: 'desk-perspective' }, art, clerk),
-    el('div', { class: 'desk-greeting' }, face(), bubble),
+    perspective,
+    el('div', { class: 'desk-greeting' }, ...faces, bubble),
     el('div', { class: 'counter' }, action));
   const homeChapters = chapters.filter((chapter) => chapter.load);
   const upcoming = chapters.length - homeChapters.length;

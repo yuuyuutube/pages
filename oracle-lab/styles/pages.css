@@ -57,8 +57,26 @@
   background: transparent;
 }
 .stage-clerk:active { background: rgb(255 255 255 / .035); }
+/* 書堆與小鳥的點擊區，比例對齊 kioskArt 的 680×420 畫布。 */
+.stage-books, .stage-bird { position: absolute; border: 0; border-radius: 18px; background: transparent; cursor: pointer; }
+.stage-books { left: 14.4%; top: 59%; width: 21%; height: 25%; }
+.stage-bird { left: 67%; top: 58%; width: 17.4%; height: 26%; }
+.stage-books:active, .stage-bird:active { background: rgb(255 255 255 / .05); }
+.book-prop, .bird-body { transition: translate .18s var(--ease-out); }
+.desk-perspective:has(.stage-books:hover) .book-prop { translate: 0 -3px; }
+.desk-perspective:has(.stage-bird:hover) .bird-body { translate: 0 -3px; }
+.bird-body { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-bird="chirp"] .bird-body { animation: bird-hop .46s var(--ease-jump) both; }
+@keyframes bird-hop {
+  0%, 100% { translate: 0 0; }
+  35% { translate: 0 -9px; rotate: -6deg; }
+  65% { translate: 0 0; rotate: 3deg; }
+}
+.bubble-tag { display: block; width: fit-content; margin-bottom: 3px; padding: 0 7px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 11px; font-weight: 650; line-height: 1.7; letter-spacing: .04em; }
+.bubble-tag[hidden] { display: none; }
 .desk-greeting { position: absolute; top: clamp(21px, 5.2vh, 62px); left: clamp(23px, 4.2vw, 65px); right: 21px; display: flex; align-items: center; gap: 11px; z-index: 1; pointer-events: none; }
 .desk-greeting button { pointer-events: auto; }
+.desk-greeting > svg[hidden] { display: none; }
 .npc-speech { max-width: min(330px, 87%); }
 .npc-speech:hover { box-shadow: var(--lift-shadow); }
 .counter {

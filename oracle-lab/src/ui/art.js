@@ -18,6 +18,20 @@ export function face() {
   </svg>`);
 }
 
+/** 櫃台小鳥的頭像，和 face() 同尺寸、同畫法。 */
+export function birdFace() {
+  return illustration(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="22" fill="#0078bf"/>
+    <path d="M22.5 13.5q.5-4.5 4.5-5-1.5 2.5-.5 5z" fill="#fffdf7"/>
+    <path d="M31 31q6 1.5 9.5-3-1.5 6-9 8z" fill="#fffdf7"/>
+    <circle cx="24" cy="26" r="12.5" fill="#fffdf7"/>
+    <path d="M12 23.5l-5.2 1.9q-1.3.6 0 1.2L12 28.5z" fill="#e5829b"/>
+    <circle cx="18" cy="24" r="1.7" fill="#24221f"/>
+    <circle cx="20" cy="29.5" r="1.8" fill="#ff48b0" opacity=".5"/>
+    <path d="M25.5 30.5q4.5-3.5 9.5-1-3 5.5-9.5 1z" fill="#ebe4d6"/>
+  </svg>`);
+}
+
 export function kioskArt() {
   return illustration(`<svg class="kiosk-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" aria-hidden="true">
     <defs>
@@ -70,10 +84,12 @@ export function kioskArt() {
       <ellipse cx="517" cy="351" rx="58" ry="8" fill="#24221f" opacity=".13"/>
       <path d="M468 338h100v12H468z" fill="#533048"/>
       <path d="M470 335h96v5h-96z" fill="#dba866"/>
+      <g class="bird-body">
       <path d="M472 277c0-15 10-25 24-25 14 0 22 7 26 20 6 16 16 28 32 33q5 2 1 5c-11 11-28 18-43 18-24 0-39-16-40-39Z" fill="#fffdf7"/>
       <path d="M477 273q2-1 2 2l-1 12q0 3-3 1l-16-7q-3-2 0-3Z" fill="#e5829b"/>
       <circle cx="491" cy="273" r="3.4" fill="#24221f"/>
       <path d="m507 323-1 12m17-10-1 10m-21 0h9m8 0h9" fill="none" stroke="#c8748b" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
     </g>
     <path d="M164 369h353" stroke="#24221f" stroke-opacity=".27" stroke-dasharray="2 7" stroke-linecap="round"/>
   </svg>`);
