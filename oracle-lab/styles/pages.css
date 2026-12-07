@@ -1142,8 +1142,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .num-card .num-theme { font-weight: 650; margin-bottom: 4px; }
 .num-card p { font-size: 13px; line-height: 1.53; }
 .num-life-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-block: 5px 9px; }
-.num-color { display: flex; align-items: center; gap: 6px; color: var(--num-soft); }
-.num-color span { width: 13px; height: 13px; border: 1px solid var(--num-soft); border-radius: 50%; }
 .num-personality { display: grid; gap: 3px; font-size: 13px; line-height: 1.55; margin: 9px 0 0; }
 .num-personality dt { margin-top: 5px; font-weight: 650; }
 .num-personality dd { margin: 0; }
@@ -1187,6 +1185,11 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .num-rules summary { min-height: 44px; padding-block: 9px; font-weight: 680; }
 .num-rules li { padding-block: 3px; }
 .num-rules li strong { display: inline-block; min-width: 5em; }
+.num-rules h2 { margin-top: 12px; font-size: 15px; }
+.num-method-differences { display: grid; gap: 6px; margin: 7px 0 12px; }
+.num-method-differences > div { padding: 7px 9px; background: var(--card); }
+.num-method-differences dt { font-weight: 680; }
+.num-method-differences dd { margin: 0; }
 .num-sources { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
 .num-sources a { text-decoration: underline; text-underline-offset: .18em; }
 .num-export-actions { flex-wrap: wrap; margin-top: 8px; }
@@ -1221,15 +1224,27 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .vedic-summary { margin-block: 10px; padding: 8px 11px; border-left: 2px solid #997dac; background: var(--vedic-tint); }
 .vedic-summary dt { font-size: 12px; }
 .vedic-summary dd { margin: 0 0 4px; font-weight: 650; }
+.vedic-house-guide > summary, .vedic-dignity-guide > summary { min-height: var(--tap); padding-block: 8px; font-weight: 680; cursor: pointer; }
+.vedic-reading-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 7px; margin-top: 6px; }
+.vedic-reading-grid > section { padding: 8px 11px; border: 1px solid var(--vedic-line); font-size: 14px; }
+.vedic-reading-grid h4 { margin: 0 0 3px; color: var(--vedic-ink); font-size: 14px; }
+.vedic-reading-grid p + p { margin-top: 4px; }
+.vedic-house-ruler strong { display: block; }
+.vedic-current-dasha > section { background: var(--vedic-tint); }
+.vedic-dignity-guide { margin-top: 5px; padding-inline: 9px; background: var(--vedic-tint); font-size: 13px; }
+.vedic-dignity-guide dt { font-weight: 650; }
+.vedic-dignity-guide dd { margin: 0 0 4px; }
+.vedic-dignity-guide > p { padding-bottom: 6px; }
 .vedic-graha, .vedic-period { border-top: 1px solid var(--vedic-line); margin-top: 6px; }
 .vedic-graha summary, .vedic-period summary { min-height: var(--tap); padding-block: 8px; cursor: pointer; }
 .vedic-graha summary > *, .vedic-period summary > * { display: inline-block; margin-inline: 5px; }
 .vedic-graha-detail, .vedic-period > p { margin-inline: 15px; font-size: 13px; }
-.vedic-period-dates, .vedic-subperiods, .vedic-current { font-size: 12px; }
-.vedic-current { margin-left: 8px; background: var(--vedic-tint); color: var(--vedic-ink); padding: 2px 5px; }
+.vedic-graha-detail p + p { margin-top: 3px; }
+.vedic-period-dates, .vedic-subperiods, .vedic-dignity { font-size: 12px; }
+.vedic-dignity { background: var(--vedic-tint); color: var(--vedic-ink); padding: 2px 5px; }
 .vedic-subperiods, .vedic-moon-candidates { display: grid; gap: 4px; list-style: none; padding: 0; }
-.vedic-subperiods { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); margin: 7px 15px 11px; }
-.vedic-subperiods li, .vedic-moon-candidates li { display: grid; padding: 6px 8px; border: 1px solid var(--vedic-line); }
+.vedic-subperiods { grid-template-columns: repeat(auto-fit, minmax(min(100%, 221px), 1fr)); margin: 7px 15px 11px; }
+.vedic-subperiods li, .vedic-moon-candidates li { display: grid; align-content: start; padding: 6px 8px; border: 1px solid var(--vedic-line); }
 .vedic-subperiods li[aria-current="true"] { background: var(--vedic-tint); }
 .vedic-moon-candidates { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-top: 8px; font-size: 13px; }
 .vedic-moon-candidates strong { color: var(--vedic-ink); }

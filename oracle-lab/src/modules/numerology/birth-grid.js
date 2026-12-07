@@ -1,6 +1,6 @@
 import { diagramMotion } from '../../ui/diagram-motion.js';
 import { el } from '../../ui/dom.js';
-import { digits, lineThemes, numberNotes } from './knowledge.js';
+import { lineThemes, missingPractices, numberNotes } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NumerologyResult['grid']} Grid */
 
@@ -67,9 +67,9 @@ export function birthGrid(grid, signal) {
     return el('li', {}, el('strong', {}, `${line.join('–')} · ${info.title}`), el('p', {}, info.text));
   })) : el('p', { class: 'num-meta' }, '這張命盤沒有橫、直、斜三格都出現的連線。');
   const gaps = el('div', { class: 'num-missing' }, el('h4', {}, '缺數'),
-    el('p', { class: 'num-meta' }, '缺數是生日裡未出現的數字。點開號數可查看對應的練習。'),
+    el('p', { class: 'num-meta' }, '缺數是生日裡未出現的數字。點開號數可查看本站編寫的練習。'),
     ...missing.map((digit) => el('details', { class: 'num-missing-item' },
-      el('summary', {}, el('strong', {}, digit), numberNotes[digit].title), el('p', {}, digits[digit].practice))));
+      el('summary', {}, el('strong', {}, digit), numberNotes[digit].title), el('p', {}, missingPractices[digit]))));
   const section = el('section', { class: 'paper num-birth-grid' },
     el('div', { class: 'num-header' }, el('h3', {}, '九宮命盤'), motion.controls),
     el('div', { class: 'num-birth-layout' },

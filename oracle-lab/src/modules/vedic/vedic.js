@@ -9,35 +9,17 @@ import { editProfile } from '../profiles/profile-form.js';
 import { southChart } from './chart.js';
 import { calculateVedic, ruleset } from './engine.js';
 import { openVedicExport } from './exports.js';
-import { grahas, houses, nakshatras, signNotes, signs, sources } from './knowledge.js';
+import { chartReading } from './interpretation.js';
+import { dignityNotes, grahas, houses, nakshatras, signNotes, signRulers, signs, sources } from './knowledge.js';
+import { dashaView, grahaView, houseView, moonView } from './reading-view.js';
 
 /** @typedef {import('./engine.js').VedicResult} VedicResult */
 /** @typedef {import('./engine.js').VedicChart} VedicChart */
+/** @typedef {import('./interpretation.js').ChartReading} ChartReading */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 
-/** @param {number} value */
-const dayLabel = (value) => new Date(value).toISOString().slice(0, 10);
-
-/** @param {VedicChart['periods']} periods */
-function dashaView(periods) {
-  const now = Date.now();
-  const entries = periods.map(({ lord, start, end, subperiods }) => {
-    const current = start <= now && now < end;
-    return el('details', { class: 'vedic-period', open: current },
-      el('summary', {}, el('span', { class: 'vedic-period-title' }, el('strong', {}, grahas[lord].name),
-        current ? el('span', { class: 'vedic-current' }, '目前大運') : null),
-      el('span', { class: 'vedic-period-dates' }, `${dayLabel(start)} 至 ${dayLabel(end)}`)),
-      el('p', {}, `傳統主星主題為${grahas[lord].theme}。`),
-      el('ul', { class: 'vedic-subperiods', 'aria-label': `${grahas[lord].name}大運的子運` }, ...subperiods.map((part) =>
-        el('li', { 'aria-current': part.start <= now && now < part.end ? 'true' : undefined }, el('strong', {}, grahas[part.lord].name),
-          el('span', {}, `${dayLabel(part.start)} 至 ${dayLabel(part.end)}`)))));
-  });
-  return el('section', { class: 'paper vedic-card' }, el('h3', {}, 'Vimshottari 大運'),
-    el('p', { class: 'vedic-muted' }, '從出生月宿的剩餘弧度起運。日期採 UTC，點開大運可看主星解說和子運。'), ...entries);
-}
-
-/** @param {VedicChart} chart @param {AbortSignal} signal */
-function chartPanel(chart, signal) {
+/** @param {VedicChart} chart @param {ChartReading} reading @param {AbortSignal} signal */
+function chartPanel(chart, reading, signal) {
   const diagram = el('div', { class: 'vedic-drawing' });
   const details = el('div', { class: 'vedic-map-description' });
   let diagramSignal = new AbortController();
@@ -53,12 +35,22 @@ function chartPanel(chart, signal) {
     const motion = diagramMotion(map.layers, diagramSignal.signal, { replay: '重播印度占星命盤', skip: '跳過印度占星命盤動畫' });
     diagram.replaceChildren(motion.controls, map.node);
     const rising = chart.ascendant?.[mode];
-    details.replaceChildren(el('h3', {}, mode === 'sign' ? 'D1 本命盤' : 'D9 九分盤'),
-      el('p', {}, mode === 'sign' ? '南印度盤固定星座位置，從上升星座起算第一宮。' : '每個星座均分九段，把同一顆星換算到九分盤的星座，再以 D9 上升起宮。'),
+    const natalMode = mode === 'sign';
+    const lord = rising == null ? undefined : reading.byId.get(signRulers[rising]);
+    const lordHouse = natalMode ? lord?.house : lord?.navamsaHouse;
+    const sameRising = chart.ascendant && chart.ascendant.sign === chart.ascendant.navamsa;
+    details.replaceChildren(el('h3', {}, natalMode ? 'D1 本命盤' : 'D9 九分盤'),
+      el('p', {}, natalMode
+        ? '南印度盤固定星座位置，從上升起算第一宮。上升主星是這個星座的守護星，傳統會看它落在哪裡，理解自我呈現與哪些生活領域相連。'
+        : '每座均分九段，把星曜與上升換算到九分盤。傳統會和 D1 一起閱讀，包含星曜在分盤的表現，以及伴侶與長期承諾的主題。'),
       rising == null ? el('p', { class: 'vedic-muted' }, '目前可以查看九曜的星座。補上經緯度後可計算上升與宮位，緯度須在南北 66° 內。')
-        : el('dl', { class: 'vedic-summary' }, el('dt', {}, '上升'), el('dd', {}, `${signs[rising]} · ${signNotes[rising]}`)),
+        : el('dl', { class: 'vedic-summary' }, el('dt', {}, '上升'), el('dd', {}, `${signs[rising]} · ${signNotes[rising]}`),
+          lord && lordHouse ? el('dt', {}, natalMode ? '上升主星' : 'D9 上升主星') : null,
+          lord && lordHouse ? el('dd', {}, `${grahas[lord.id].name} · ${signs[lord[mode]]} · 第 ${lordHouse} 宮（${houses[lordHouse - 1]}）`) : null,
+          !natalMode && sameRising ? el('dt', {}, '上升 D1／D9 同座') : null,
+          !natalMode && sameRising ? el('dd', {}, 'Vargottama。' + dignityNotes.Vargottama) : null),
       el('dl', { class: 'vedic-summary' }, el('dt', {}, '出生月宿'), el('dd', {}, `${mansion.name} · 第 ${moon.pada} 足`),
-        el('dt', {}, '月宿主星'), el('dd', {}, grahas[moon.lord].name)), el('p', { class: 'vedic-muted' }, mansion.text));
+        el('dt', {}, '月宿主星'), el('dd', {}, grahas[moon.lord].name)));
     if (animate) motion.start();
     return motion.start;
   }
@@ -71,16 +63,6 @@ function chartPanel(chart, signal) {
   return { section, play };
 }
 
-/** @param {VedicChart} chart */
-function grahaView(chart) {
-  return el('section', { class: 'paper vedic-card' }, el('h3', {}, '九曜落點'),
-    ...chart.positions.map(({ id, sign, navamsa, house, longitude, nakshatra, pada, speed }) => el('details', { class: 'vedic-graha' },
-      el('summary', {}, el('strong', {}, grahas[id].name), el('span', {}, `${signs[sign]} · ${(longitude % 30).toFixed(2)}°`),
-        house ? el('span', {}, `第 ${house} 宮`) : null),
-      el('div', { class: 'vedic-graha-detail' }, el('p', {}, `傳統主題為${grahas[id].theme}。${house ? `此星落在第 ${house} 宮，該宮關注${houses[house - 1]}。` : ''}`),
-        el('p', { class: 'vedic-muted' }, `${nakshatras[nakshatra].name} 第 ${pada} 足 · D9 ${signs[navamsa]} · ${speed < 0 ? '逆行' : '順行'}`)))));
-}
-
 /** @param {VedicResult} result @param {Profile} profile @param {AbortSignal} signal */
 function resultView(result, profile, signal) {
   const title = el('h2', { tabindex: -1 }, '印度占星結果');
@@ -89,17 +71,19 @@ function resultView(result, profile, signal) {
   const section = el('section', { class: 'vedic-results' },
     el('div', { class: 'vedic-header' }, title, share));
   if (result.kind === 'moon-candidates') {
-    /** @type {Map<number, { lord: VedicChart['positions'][number]['lord']; padas: number[] }>} */
+    /** @type {Map<number, { lord: VedicChart['positions'][number]['lord']; padas: string[] }>} */
     const mansions = new Map();
-    for (const { nakshatra, pada, lord } of result.moonCandidates) {
+    for (const { nakshatra, pada, lord, navamsa } of result.moonCandidates) {
       const existing = mansions.get(nakshatra);
-      if (existing) existing.padas.push(pada);
-      else mansions.set(nakshatra, { lord, padas: [pada] });
+      const description = `第 ${pada} 足（D9 ${signs[navamsa]}）`;
+      if (existing) existing.padas.push(description);
+      else mansions.set(nakshatra, { lord, padas: [description] });
     }
     section.append(el('section', { class: 'paper vedic-card' }, el('h3', {}, '當日可能的月宿'),
-      el('p', { class: 'vedic-muted' }, '生時是約略值或未知。可以先看出生地當天的月宿範圍。上升、宮位、九分盤和大運需有確切生時。'),
+      el('p', { class: 'vedic-muted' }, '生時是約略值或未知。這裡列出出生地當天的月宿、足與對應的月亮 D9 候選。要確認本命上升、完整九分盤與大運，請填寫確切生時。'),
       el('ul', { class: 'vedic-moon-candidates' }, ...[...mansions].map(([index, { lord, padas }]) => el('li', {},
-        el('strong', {}, nakshatras[index].name), el('span', {}, `第 ${padas.join('、')} 足 · ${grahas[lord].name}`),
+        el('strong', {}, nakshatras[index].name), el('span', {}, `月宿主星 · ${grahas[lord].name}`),
+        el('span', {}, padas.join('、')),
         el('p', {}, nakshatras[index].text))))));
     return { section, title, play() {} };
   }
@@ -113,8 +97,9 @@ function resultView(result, profile, signal) {
     run.abort();
     run = new AbortController();
     const chart = charts[selected];
-    const panel = chartPanel(chart, run.signal);
-    output.replaceChildren(panel.section, grahaView(chart), dashaView(chart.periods));
+    const reading = chartReading(chart);
+    const panel = chartPanel(chart, reading, run.signal);
+    output.replaceChildren(panel.section, moonView(chart.positions[1]), houseView(reading), grahaView(reading), dashaView(chart.periods, reading));
     if (animate) panel.play();
     return panel.play;
   }

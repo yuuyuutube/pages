@@ -3,7 +3,18 @@ export const references = [
   { name: 'Numerology.com 生日數口徑', url: 'https://www.numerology.com/articles/your-numerology-chart/birth-day-number/' },
   { name: 'World Numerology 個人年與個人月', url: 'https://www.worldnumerology.com/personal-numerology-forecast/' },
   { name: 'Type of You 九宮格、連線與缺數', url: 'https://typeofyou.com/guide/life-path-grid' },
-  { name: 'Vogue Taiwan 數字與代表色', url: 'https://www.vogue.com.tw/lifestyle/article/生命靈數-數字色彩能量術' },
+  { name: 'Hans Decoz · 主數歸約與姓名缺項', url: 'https://www.worldnumerology.com/do-your-own-reading/' },
+  { name: 'David A. Phillips · 生日九宮格、連線與生命數', url: 'https://www.lightforcenetwork.com/wp-content/uploads/2015/06/David_Phillips_The_Complete_Book_of_NumerologyBookFi.org_.pdf#page=44' },
+  { name: 'Professional Numerology Association · 生日換個人年', url: 'https://professionalnumerologyassociation.org/more-articles/article.php?lang=en&slug=personal-year-meaning-1-9' },
+  { name: 'Stanford 哲學百科 · 畢達哥拉斯史料', url: 'https://plato.stanford.edu/entries/pythagoras/' },
+];
+
+export const methodDifferences = [
+  { title: '生命數與主數', text: '本站沿用 Hans Decoz 等現代西方靈數作者的分項算法。以 1987/07/26 為例，年、月、日各自歸約後得 7＋7＋8＝22，直接把生日數字相加則是 40，再歸約為 4。主數也有不同口徑，David A. Phillips 把 33 歸為 6。現有古希臘史料無法把這套現代生日算法歸給畢達哥拉斯本人。' },
+  { title: '九宮格與連線', text: '本站和 Phillips 的出生圖都用公曆生日原始數字、略過 0、記錄出現次數。本站的排列與書中上下相反，八組橫直斜線相同。有些華文版本另填生命數、天賦數或星座數，會改變連線。本站沿用部分華文解讀再編寫，例如本站的 3–5–7 是交流與人緣、4–5–6 是組織與細節，Phillips 則把兩條線分別讀作靈性與意志。' },
+  { title: '缺數怎麼讀', text: '缺數只記生日九宮格的空位。出生年代會影響出現次數與連線，例如 1950 至 1959 年的年分本身就有 1、5、9。本站為每個缺數編寫的練習供自我觀察。Decoz 的「業力課題」另根據出生全名換算後的數字缺項。' },
+  { title: '生日數、個人年與個人月', text: '本站保留出生日原數 1 至 31 作為生日數，另顯示個位根數。個人年採 Decoz 的公曆口徑，於 1 月 1 日切換，個人月於每月 1 日切換。採生日換年的流派，在元旦到當年生日之間可能得到不同的個人年。' },
+  { title: '站上的性格與週期解說', text: '以生命數閱讀性格、以個人年或個人月閱讀週期，是現代靈數的用法。關鍵輪廓中的優勢與課題、生日數與週期的文字是本站依數字主題編寫的入門解說。' },
 ];
 
 /** @type {Record<number, {title: string, text: string}>} */
@@ -38,22 +49,22 @@ export const profiles = {
   33: { strengths: '擅長照料、教導或分享經驗，能依他人的需要調整協助方式。', challenge: '容易因為在乎，把他人的進度也當成自己的責任。可以約定協助的範圍，並把一部分決定交還給對方。' },
 };
 
-/** @type {Record<number, { name: string; hex: string; practice: string }>} */
-export const digits = {
-  1: { name: '紅色', hex: '#bb4246', practice: '挑一件自己真正在意的小事，訂下第一步並在今天動手。' },
-  2: { name: '橙色', hex: '#d87945', practice: '談合作分工時，先說清楚自己的需要，再問對方最在意哪個部分。' },
-  3: { name: '黃色', hex: '#e5bc52', practice: '用三句話、一張圖或一段錄音，把最近的一個想法分享出去。' },
-  4: { name: '綠色', hex: '#527958', practice: '挑一件常常漏掉的小事，固定時間做一週，觀察哪個步驟最難維持。' },
-  5: { name: '藍色', hex: '#4a799c', practice: '在行程裡留一個彈性時段，試一次平常不會先選的做法。' },
-  6: { name: '靛藍色', hex: '#514a86', practice: '先問對方需要什麼，再提供一件自己有餘裕做的具體幫助。' },
-  7: { name: '紫色', hex: '#8d5e99', practice: '留十分鐘整理最近的一次決定，寫下知道的、推測的和還想查證的。' },
-  8: { name: '金色', hex: '#bc8c39', practice: '為一個近期目標估算時間和費用，一週後對照花了多少，再調整分配。' },
-  9: { name: '白色', hex: '#fcfaf5', practice: '替一件快做完的事寫下交接或收尾清單，決定哪些成果值得保留。' },
+/** @type {Record<number, string>} */
+export const missingPractices = {
+  1: '挑一件自己真正在意的小事，訂下第一步並在今天動手。',
+  2: '談合作分工時，先說清楚自己的需要，再問對方最在意哪個部分。',
+  3: '用三句話、一張圖或一段錄音，把最近的一個想法分享出去。',
+  4: '挑一件常常漏掉的小事，固定時間做一週，觀察哪個步驟最難維持。',
+  5: '在行程裡留一個彈性時段，試一次平常不會先選的做法。',
+  6: '先問對方需要什麼，再提供一件自己有餘裕做的具體幫助。',
+  7: '留十分鐘整理最近的一次決定，寫下知道的、推測的和還想查證的。',
+  8: '為一個近期目標估算時間和費用，一週後對照花了多少，再調整分配。',
+  9: '替一件快做完的事寫下交接或收尾清單，決定哪些成果值得保留。',
 };
 
 /** @type {Record<string, { title: string; text: string }>} */
 export const lineThemes = {
-  '1-4-7': { title: '務實規劃', text: '傳統解讀著重實際成果與資源安排。可以從管理預算、估算工時，或把構想拆成能執行的步驟來觀察。' },
+  '1-4-7': { title: '務實規劃', text: '著重實際成果與資源安排。可以從管理預算、估算工時，或把構想拆成能執行的步驟來觀察。' },
   '2-5-8': { title: '感受與共鳴', text: '著重對氣氛、人際回應和情緒變化的敏感度。可以觀察自己何時自然察覺別人的需要，以及如何說出自己的需求。' },
   '3-6-9': { title: '理解與靈感', text: '著重把觀察、推理和直覺連起來。遇到複雜問題時，可以留意自己如何從零散線索看出關聯，再用事實驗證想法。' },
   '1-2-3': { title: '創意表達', text: '著重想像力、美感和分享點子的能力。可以從寫作、設計、說故事，或用新方法呈現熟悉的事物來觀察。' },

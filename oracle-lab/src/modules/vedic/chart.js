@@ -1,3 +1,4 @@
+import { wholeSignHouse } from './engine.js';
 import { grahas, signs } from './knowledge.js';
 
 /** @typedef {import('./engine.js').VedicChart} VedicChart */
@@ -31,7 +32,7 @@ export function southChart({ ascendant, positions }, mode) {
   const described = cells.map(([column, row], sign) => {
     const x = column * cellSize + 0.5;
     const y = row * cellSize + 0.5;
-    const house = rising == null ? null : (sign - rising + 12) % 12 + 1;
+    const house = rising == null ? null : wholeSignHouse(sign, rising);
     const isRising = sign === rising;
     const entries = positions.filter((body) => body[mode] === sign);
     const names = entries.map(({ id }) => grahas[id].name);

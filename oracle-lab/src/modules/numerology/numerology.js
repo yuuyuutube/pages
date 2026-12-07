@@ -7,10 +7,10 @@ import { el } from '../../ui/dom.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { birthGrid } from './birth-grid.js';
-import { calculateNumerology, describeReduction, reduceNumber, ruleset } from './engine.js';
+import { calculateNumerology, describeReduction, ruleset } from './engine.js';
 import { openNumerologyExport } from './exports.js';
 import { lifePathFlow } from './flow.js';
-import { numberNotes, cycleNotes, birthdayNotes, digits, profiles, references } from './knowledge.js';
+import { numberNotes, cycleNotes, birthdayNotes, methodDifferences, profiles, references } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NumerologyResult} NumerologyResult */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
@@ -30,7 +30,6 @@ function calculationSteps(result) {
 function resultView(result, person, selectMonth, signal) {
   const life = numberNotes[result.lifePath.value];
   const personality = profiles[result.lifePath.value];
-  const color = digits[reduceNumber(result.lifePath.value).value];
   const title = el('h2', { tabindex: -1 }, '生命靈數結果');
   const share = iconButton('export', '匯出生命靈數', () => openNumerologyExport(result, person, signal));
   const flow = lifePathFlow(result);
@@ -40,8 +39,7 @@ function resultView(result, person, selectMonth, signal) {
     el('section', { class: 'paper num-card num-life' },
       el('h3', {}, '關鍵輪廓'),
       el('div', { class: 'num-life-identity' }, el('strong', { class: 'num-value' }, result.lifePath.value),
-        el('div', {}, el('p', { class: 'num-theme' }, `生命數 · ${life.title}${result.lifePath.master ? ' · 主數' : ''}`),
-          el('p', { class: 'num-color' }, el('span', { style: `background-color: ${color.hex}`, 'aria-hidden': true }), `代表色 ${color.name}`))),
+        el('p', { class: 'num-theme' }, `生命數 · ${life.title}${result.lifePath.master ? ' · 主數' : ''}`)),
       el('p', {}, life.text),
       el('dl', { class: 'num-personality' }, el('dt', {}, '性格與優勢'), el('dd', {}, personality.strengths),
         el('dt', {}, '容易遇到的課題'), el('dd', {}, personality.challenge))),
@@ -72,9 +70,12 @@ function resultView(result, person, selectMonth, signal) {
 }
 
 function method() {
-  return el('details', { class: 'paper num-rules' }, el('summary', {}, '計算口徑與參考'),
-    el('ul', {}, ...[ruleset.calendar, ruleset.lifePath, ruleset.grid, ruleset.colors, ruleset.birthday, ruleset.personalYear, ruleset.personalMonth]
+  return el('details', { class: 'paper num-rules' }, el('summary', {}, '計算口徑、流派差異與參考'),
+    el('ul', {}, ...[ruleset.calendar, ruleset.lifePath, ruleset.grid, ruleset.birthday, ruleset.personalYear, ruleset.personalMonth]
       .map((value) => el('li', {}, value))),
+    el('h2', {}, '流派與解讀差異'),
+    el('dl', { class: 'num-method-differences' }, ...methodDifferences.map(({ title, text }) =>
+      el('div', {}, el('dt', {}, title), el('dd', {}, text)))),
     el('ul', { class: 'num-sources', 'aria-label': '生命靈數資料來源' }, ...references.map(({ name, url }) =>
       el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name)))));
 }

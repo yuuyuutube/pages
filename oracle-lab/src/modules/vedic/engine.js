@@ -43,6 +43,9 @@ export function zodiacPlacement(longitude) {
     pada: segment % 4 + 1, lord: lords[nakshatra % lords.length] };
 }
 
+/** @param {number} sign @param {number} rising */
+export const wholeSignHouse = (sign, rising) => (sign - rising + 12) % 12 + 1;
+
 /** @param {number} moon @param {number} birth */
 export function vimshottari(moon, birth) {
   const { nakshatra } = zodiacPlacement(moon);
@@ -84,7 +87,7 @@ function atInstant(instant, place) {
     { id: /** @type {const} */ ('Ketu'), longitude: circle(rahu + 180), speed: nodeSpeed },
   ].map((body) => {
     const placement = zodiacPlacement(body.longitude);
-    return { ...body, ...placement, house: ascendant ? (placement.sign - ascendant.sign + 12) % 12 + 1 : null };
+    return { ...body, ...placement, house: ascendant ? wholeSignHouse(placement.sign, ascendant.sign) : null };
   });
   const moon = positions[1];
   return { utc: new Date(instant).toISOString(), ayanamsa, ascendant, positions, periods: vimshottari(moon.longitude, instant) };

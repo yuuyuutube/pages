@@ -4,8 +4,8 @@ import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
 import { checkbox, field } from '../../ui/fields.js';
 import { announce } from '../../ui/feedback.js';
-import { describeReduction, reduceNumber } from './engine.js';
-import { birthdayNotes, cycleNotes, digits, lineThemes, numberNotes, profiles } from './knowledge.js';
+import { describeReduction } from './engine.js';
+import { birthdayNotes, cycleNotes, lineThemes, numberNotes, profiles } from './knowledge.js';
 import { numerologySharePng } from './share-card.js';
 
 /** @typedef {import('./engine.js').NumerologyResult} NumerologyResult */
@@ -16,7 +16,6 @@ import { numerologySharePng } from './share-card.js';
 /** @param {NumerologyResult} result @param {Profile} profile @param {ExportPrivacy} options */
 export function makeShare(result, profile, options) {
   const { solar, components, lifePath, birthday, grid, personalYear, personalMonth, months, ...data } = result;
-  const { name, hex } = digits[reduceNumber(lifePath.value).value];
   return {
     ...data,
     includedBirthDetails: {
@@ -26,7 +25,7 @@ export function makeShare(result, profile, options) {
       ...(options.includeBirthPlace ? { place: profile.birth.place } : {}),
     },
     lifePath: { value: lifePath.value, master: lifePath.master, ...numberNotes[lifePath.value],
-      ...profiles[lifePath.value], color: { name, hex } },
+      ...profiles[lifePath.value] },
     birthday: { value: birthday.value, root: birthday.root.value, text: birthdayNotes[birthday.value - 1] },
     personalYear: { value: personalYear.value, text: cycleNotes[personalYear.value] },
     personalMonth: { value: personalMonth.value, text: cycleNotes[personalMonth.value] },
@@ -43,7 +42,7 @@ function markdown(share) {
     `- 生命數 ${lifePath.value} · ${lifePath.title}。 ${lifePath.text}`,
     `- 生日數 ${birthday.value} · 根數 ${birthday.root}。 ${birthday.text}`,
     `- 個人年 ${personalYear.value}。 ${personalYear.text}`, `- 個人月 ${personalMonth.value}。 ${personalMonth.text}`,
-    '', '## 關鍵輪廓', '', `- 代表色 ${lifePath.color.name}`, `- 性格與優勢 · ${lifePath.strengths}`, `- 容易遇到的課題 · ${lifePath.challenge}`,
+    '', '## 關鍵輪廓', '', `- 性格與優勢 · ${lifePath.strengths}`, `- 容易遇到的課題 · ${lifePath.challenge}`,
     ...(grid ? ['', '## 九宮命盤', '', ...grid.rows.map((row) => '- ' + row.map(({ digit, count }) => `${digit} ×${count}`).join(' / ')),
       `- 缺數 ${grid.missing.join('、')}`, ...grid.lines.map((line) => {
         const info = lineThemes[line.join('-')];
