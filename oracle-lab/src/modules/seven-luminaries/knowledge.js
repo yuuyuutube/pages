@@ -45,12 +45,35 @@ export const houseTopics = {
   相貌: { title: '外在儀態與呈現', text: '看儀態、表情與身段如何被人感知，也可留意自己慣用的外在呈現方式。' },
 };
 
+const dignityLabels = ['廟', '旺', '喜', '樂', '陷'];
+const dignityPalaces = {
+  Sun: ['戌', '巳', '寅', '午', '子辰'], Moon: ['戌', '酉', '亥', '未', '卯丑'],
+  Mercury: ['午', '子巳', '辰', '巳申', '寅亥'], Venus: ['辰', '午亥', '午', '辰酉', '卯戌巳'],
+  Mars: ['卯', '丑', '申', '卯戌', '辰酉未'], Jupiter: ['亥', '未亥', '未', '亥寅', '巳申丑'],
+  Saturn: ['丑', '卯辰', '午', '子丑', '午未戌'], Rahu: [], Ketu: [], Apogee: [], Ziqi: [],
+};
+
+export const dignityNotes = /** @type {Record<string, string>} */ ({
+  廟: '傳統表列為星曜特質容易顯出的宮位。',
+  旺: '傳統表列為星曜表現較活躍的宮位。',
+  喜: '按查表口徑，此宮的條件和星曜較相宜。',
+  樂: '傳統以舒展自如取象。有些宮也同時標為入垣。',
+  陷: '傳統表列為星曜的發揮可能較需調整的宮位。',
+});
+
 /** @param {Pick<Position, 'id'|'branch'|'mansion'>} body */
 export function dignityFor(body) {
   return { inPalace: palaceRulers[body.branch] === body.id, inMansion: mansionRulers[body.mansion] === body.id };
 }
 
+/** @param {Pick<Position, 'id'|'branch'>} body */
+export function dignityStatesFor(body) {
+  return dignityLabels.filter((_, i) => dignityPalaces[body.id][i]?.includes(body.branch));
+}
+
 export const references = [
+  { title: '《張果星宗》卷十七 · 洞微行限', url: 'https://guolaoxing.com/archives/4937' },
+  { title: 'Mingyu 固定版 · 洞微、廟旺化曜與流曜事件', url: 'https://github.com/Brhiza/mingyu/tree/82cedc74fb0b47ec64e3cfb96845bd9fd52315a9/src/systems/qizheng' },
   { title: '《七政算內篇》四餘常數', url: 'https://zh.wikisource.org/zh/朝鮮王朝實錄/世宗實錄/七政算內外篇#第七四餘星' },
   { title: 'Mihn 等人《授時曆相關曆法的間隔常數分析》', url: 'https://doi.org/10.1088/1674-4527/14/4/009' },
   { title: '七政四餘的分宮、宿度與羅計沿革', url: 'https://lhttjdr.github.io/calendar/docs/folk/qizheng' },

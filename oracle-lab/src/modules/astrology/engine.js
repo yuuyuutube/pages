@@ -173,8 +173,10 @@ export function calculateNatal(input, system, window = null) {
   });
   if (axesAvailable && input.time.precision === 'approximate') {
     const { latitude, longitude } = input.place;
-    const spread = [...new Set(instants.flatMap((instant) => [-30, 0, 30].map((offset) =>
-      signIndex(chartAngles(instant + offset * 60000, /** @type {number} */ (latitude), /** @type {number} */ (longitude)).ascendant))))];
+    const spread = [...new Set(instants.flatMap((instant) => [-30, 0, 30].flatMap((offset) => {
+      const angles = chartAngles(instant + offset * 60_000, /** @type {number} */ (latitude), /** @type {number} */ (longitude));
+      return angles ? [signIndex(angles.ascendant)] : [];
+    })))];
     const names = spread.length === 1 ? signs[spread[0]].name : spread.map((index) => signs[index].name).join('～');
     warnings.push({
       kind: 'input', code: 'approximate-time',

@@ -62,11 +62,12 @@ function channelList(chart) {
       const lit = gates.filter((gate) => active(gate) !== 'inactive');
       const status = connected ? '已定義' : lit.length ? '單端啟動' : '未啟動';
       // 單端啟動時，把啟動那一端的閘門號碼換成人格／設計／兩側的顏色。
-      const label = connected || !lit.length ? [key] : gates.flatMap((gate, index) => [
-        ...(index ? ['–'] : []),
-        lit.includes(gate)
-          ? el('span', { class: 'hd-channel-end', 'data-tone': active(gate), title: `閘門 ${gate}：${active(gate) === 'both' ? '兩側' : streams[active(gate)]}啟動` }, String(gate))
-          : String(gate)]);
+      const label = connected || !lit.length ? [key] : gates.flatMap((gate, index) => {
+        const tone = active(gate);
+        const text = tone === 'inactive' ? String(gate) : el('span', { class: 'hd-channel-end', 'data-tone': tone,
+          title: `閘門 ${gate}：${tone === 'both' ? '兩側' : streams[tone]}啟動` }, String(gate));
+        return index ? ['–', text] : [text];
+      });
       return el('li', { 'data-defined': String(connected) },
         el('div', { class: 'hd-channel-heading' }, el('h3', {}, ...label, ' · ', meaning.title),
           el('small', {}, status)),

@@ -11,8 +11,9 @@ import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { sevenChart } from './chart.js';
 import { branches, calculateSevenLuminaries, houseForSector, houses, nodeNames, ruleset, sevenTransits } from './engine.js';
+import { limitPanel, periodPanel, relationPanel, traditionPanel } from './panels.js';
 import { openSevenExport } from './exports.js';
-import { bodies, dignityFor, houseTopics, mansionRulers, palaceRulers, references } from './knowledge.js';
+import { bodies, dignityFor, dignityNotes, dignityStatesFor, houseTopics, mansionRulers, palaceRulers, references } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NatalResult} NatalResult */
 /** @typedef {import('./engine.js').SevenChart} SevenChart */
@@ -72,6 +73,7 @@ function positionsList(chart, natal) {
   return el('div', { class: 'seven-position-list' }, ...chart.positions.map((body) => {
     const { name, glyph, text } = bodies[body.id];
     const { inPalace, inMansion } = dignityFor(body);
+    const states = dignityStatesFor(body);
     const transitHouse = natal?.ascendant ? houseForSector(body.sector, natal.ascendant.sector) : null;
     const house = body.house ?? transitHouse;
     const reference = natalById.get(body.id);
@@ -82,18 +84,20 @@ function positionsList(chart, natal) {
         el('span', {}, `${body.branch}宮 ${degrees(body.sectorDegree)}`), el('span', {}, `${body.mansion}宿 ${degrees(body.mansionDegree)}`),
         transitHouse ? el('span', { class: 'seven-muted' }, `入本命${transitHouse}`) : null,
         inPalace ? el('span', { class: 'seven-dignity' }, '入垣') : null,
-        inMansion ? el('span', { class: 'seven-dignity' }, '升殿') : null),
+        inMansion ? el('span', { class: 'seven-dignity' }, '升殿') : null,
+        ...states.map((state) => el('span', { class: 'seven-dignity' }, state))),
       el('div', { class: 'seven-position-copy' }, el('p', {}, text), el('p', { class: 'seven-muted' },
         `${body.group} · 真黃經 ${degrees(body.longitude)} · ${body.speed < 0 ? '逆行' : '順行'}`),
       house ? el('p', {}, el('strong', {}, `${transitHouse ? '行運入本命' : '本命落'}${house} · ${houseTopics[house].title}`), '。' + houseTopics[house].text) : null,
       inPalace ? el('p', {}, `入垣。 ${name}落在自己所主的${body.branch}宮，傳統上可留意這一曜如何展現本身的特質。`) : null,
       inMansion ? el('p', {}, `升殿。 ${name}落在自己所主的${body.mansion}宿，可再參照宿度與實際落宮一起讀。`) : null,
+      ...states.map((state) => el('p', {}, el('strong', {}, state + '。'), dignityNotes[state])),
       difference == null ? null : el('p', { class: 'seven-muted' }, `本命 ${reference?.branch}宮${reference?.mansion}宿 · 行運相對本命 ${direction}${degrees(Math.abs(difference))}`)));
   }));
 }
 
-/** @param {SevenChart} chart @param {AbortSignal} signal */
-function natalPanel(chart, signal) {
+/** @param {SevenChart} chart @param {AbortSignal} signal @param {string} zone */
+function natalPanel(chart, signal, zone) {
   const sky = sevenChart(chart);
   const motion = diagramMotion(sky.layers, signal, { replay: '重播七政四餘命盤', skip: '跳過七政四餘命盤動畫' });
   const asc = chart.ascendant;
@@ -112,7 +116,7 @@ function natalPanel(chart, signal) {
   return { play: motion.start, panels: [panel, rulersPanel(chart), housesPanel(chart),
     el('section', { class: 'paper seven-card' }, el('h3', {}, '十一曜落點'),
       el('p', { class: 'seven-muted' }, '七政落在自己所主的地支宮稱為入垣，落在自己所主的宿稱為升殿。展開各曜可看落點解說。'),
-      positionsList(chart)), mansions] };
+      positionsList(chart)), traditionPanel(chart), relationPanel(chart), limitPanel(chart, zone, signal), mansions] };
 }
 
 /** @param {NodeNaming} naming @param {AbortSignal} signal @param {() => SevenChart | undefined} natalChart
@@ -141,7 +145,7 @@ function transitPanel(naming, signal, natalChart, update) {
     sky.node, el('p', { class: 'seven-muted' }, natal?.ascendant
       ? '行運入本命宮表示查詢時刻的星曜落入本命盤的哪個生活領域。展開各曜可查看宮位主題。'
       : '可查看行運星曜的地支宮與宿度。取得本命上升點後可對照行運落入的本命宮。'),
-    positionsList(flow, natal));
+    positionsList(flow, natal), ...(natal ? [relationPanel(flow, natal)] : []));
     if (animate) motion.start();
   }
 
@@ -169,9 +173,10 @@ function resultView(result, profile, signal) {
   /** @type {SevenChart | null} */
   let flow = null;
   const selectedChart = () => result.kind === 'chart' ? result.charts[selected] : undefined;
+  const period = periodPanel(result.naming, selectedChart, signal);
   const compare = transitPanel(result.naming, signal, selectedChart, (chart) => { flow = chart; });
   const share = iconButton('export', '匯出七政四餘', () => openSevenExport(result, selected, flow, profile, signal));
-  const section = el('section', { class: 'seven-results' }, el('div', { class: 'seven-header' }, title, share), output, compare.section);
+  const section = el('section', { class: 'seven-results' }, el('div', { class: 'seven-header' }, title, share), output, compare.section, period.node);
   let run = new AbortController();
   signal.addEventListener('abort', () => run.abort(), { once: true });
 
@@ -184,10 +189,11 @@ function resultView(result, profile, signal) {
         el('p', { class: 'seven-candidates' }, result.moonCandidates.map((name) => `${name}宿`).join('、'))));
       return;
     }
-    const natal = natalPanel(result.charts[selected], run.signal);
+    const natal = natalPanel(result.charts[selected], run.signal, profile.birth.place.timeZone ?? 'UTC');
     output.replaceChildren(...natal.panels);
     natal.play();
     compare.render();
+    period.refresh();
   }
   if (result.kind === 'chart' && result.charts.length > 1) {
     const choices = result.charts.map(({ utc }, index) => ({ value: String(index), label: `候選 ${index + 1} · ${utc.slice(11, 19)} UTC` }));

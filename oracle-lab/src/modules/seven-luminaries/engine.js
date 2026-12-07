@@ -19,7 +19,7 @@ export const houses = /** @type {const} */ (['命宮', '財帛', '兄弟', '田�
 export const nodeNames = { rahu: '羅睺為升交點', ketu: '計都為升交點' };
 
 export const ruleset = {
-  id: 'tropical-mansion-ascendant', version: '1.0.0', ephemeris,
+  id: 'tropical-mansion-ascendant', version: '1.1.0', ephemeris,
   sectors: '黃道以中氣分十二宮。春分 0° 起為戌宮，每宮 30°，依地支逆序排列。',
   houses: '採出生地的地平真上升點起命。上升所在的整宮為命宮，沿黃經增加方向排十二宮。',
   mansions: '二十八宿採距星的當日真黃道投影。每宿從該距星黃經起算至下一距星，依黃經排序。星表採 J2000 座標及自行。',
@@ -85,6 +85,22 @@ export function ziqiLongitude(instant) {
   return circle(ziqiStart + (days % ziqiCycle) * (360 / ziqiCycle));
 }
 
+export const sevenIds = /** @type {const} */ ([...seven, 'Rahu', 'Ketu', 'Apogee', 'Ziqi']);
+/** @typedef {typeof sevenIds[number]} SevenId */
+
+/** @param {SevenId} id @param {number} instant @param {NodeNaming} naming */
+export function sevenPosition(id, instant, naming) {
+  if (id === 'Rahu' || id === 'Ketu') {
+    const node = trueAscendingNode(instant);
+    const speed = angularDifference(trueAscendingNode(instant + dayMs / 24), trueAscendingNode(instant - dayMs / 24)) * 12;
+    return { id, longitude: (id === 'Rahu') === (naming === 'rahu') ? node : circle(node + 180), speed, group: /** @type {const} */ ('四餘') };
+  }
+  if (id === 'Apogee') return { id, longitude: meanApogee(instant),
+    speed: angularDifference(meanApogee(instant + dayMs / 2), meanApogee(instant - dayMs / 2)), group: /** @type {const} */ ('四餘') };
+  if (id === 'Ziqi') return { id, longitude: ziqiLongitude(instant), speed: 360 / ziqiCycle, group: /** @type {const} */ ('四餘') };
+  return { ...bodyPosition(id, instant), id, group: /** @type {const} */ ('七政') };
+}
+
 /** @param {number} instant @param {NodeNaming} naming @param {BirthInput['place']} [place] */
 function skyAt(instant, naming, place) {
   const boundaries = mansionBoundaries(instant);
@@ -92,19 +108,7 @@ function skyAt(instant, naming, place) {
   const latitude = place?.latitude;
   const angles = longitude == null || latitude == null ? null : chartAngles(instant, latitude, longitude);
   const ascendant = angles ? { longitude: angles.ascendant, ...sectorFor(angles.ascendant), ...mansionFor(angles.ascendant, boundaries) } : null;
-  const ascending = trueAscendingNode(instant);
-  const ascendingSpeed = angularDifference(trueAscendingNode(instant + dayMs / 24), trueAscendingNode(instant - dayMs / 24)) * 12;
-  const apogee = meanApogee(instant);
-  const apogeeSpeed = angularDifference(meanApogee(instant + dayMs / 2), meanApogee(instant - dayMs / 2));
-  const rahu = naming === 'rahu' ? ascending : circle(ascending + 180);
-  const ketu = naming === 'ketu' ? ascending : circle(ascending + 180);
-  const points = [
-    ...seven.map((id) => ({ ...bodyPosition(id, instant), id, group: /** @type {const} */ ('七政') })),
-    { id: /** @type {const} */ ('Rahu'), longitude: rahu, speed: ascendingSpeed, group: /** @type {const} */ ('四餘') },
-    { id: /** @type {const} */ ('Ketu'), longitude: ketu, speed: ascendingSpeed, group: /** @type {const} */ ('四餘') },
-    { id: /** @type {const} */ ('Apogee'), longitude: apogee, speed: apogeeSpeed, group: /** @type {const} */ ('四餘') },
-    { id: /** @type {const} */ ('Ziqi'), longitude: ziqiLongitude(instant), speed: 360 / ziqiCycle, group: /** @type {const} */ ('四餘') },
-  ];
+  const points = sevenIds.map((id) => sevenPosition(id, instant, naming));
   const positions = points.map((point) => {
     const sector = sectorFor(point.longitude);
     const house = ascendant ? houseForSector(sector.sector, ascendant.sector) : null;

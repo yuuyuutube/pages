@@ -6,6 +6,7 @@ import { checkbox, field } from '../../ui/fields.js';
 import { announce } from '../../ui/feedback.js';
 import { sevenChart } from './chart.js';
 import { nodeNames } from './engine.js';
+import { illuminationRelations, natalPatterns, transformsFor } from './relations.js';
 import { bodies, references } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NatalResult} NatalResult */
@@ -26,8 +27,11 @@ export function makeShare(result, index, transits, profile, privacy) {
   const shared = { schemaVersion: 1, ruleset: result.ruleset, naming: result.naming, includedBirthDetails, references,
     ...(transits ? { transits } : {}) };
   if (result.kind === 'moon-candidates') return { ...shared, moonCandidates: result.moonCandidates };
-  const { utc, boundaries, ...chart } = result.charts[index];
+  const selected = result.charts[index];
+  const { utc, boundaries, ...chart } = selected;
   return { ...shared, candidate: index + 1, candidateCount: result.charts.length,
+    interpretation: { transforms: transformsFor(selected), patterns: natalPatterns(selected), relations: illuminationRelations(selected),
+      ...(transits ? { transitRelations: illuminationRelations(transits, selected) } : {}) },
     natal: { ...chart, ...(privacy.includeBirthDate ? { boundaries } : {}),
       ...(privacy.includeBirthDate && privacy.includeBirthTime && privacy.includeBirthPlace ? { utc } : {}) } };
 }
@@ -46,6 +50,11 @@ function markdown(share) {
     ...Object.values(share.ruleset).filter((value) => typeof value === 'string').map((value) => `- ${value}`),
     '', '## 生辰欄位', '', '    ' + JSON.stringify(share.includedBirthDetails),
     ...(natal ? ['', '## 本命', `- 命宮 ${natal.ascendant ? `${natal.ascendant.branch}宮` : '待定'}`, ...listing(natal.positions)] : []),
+    ...('interpretation' in share && share.interpretation ? ['', '## 十干化曜與格局',
+      ...share.interpretation.transforms.items.map(({ role, id, branch }) => `- ${role} · ${bodies[id].name} · ${branch}宮`),
+      ...share.interpretation.patterns.map(({ name, text }) => `- ${name} · ${text}`), '', '## 本命吊照',
+      ...share.interpretation.relations.map(({ moving, target, type, orb }) =>
+        `- ${bodies[moving].name} · ${type} · ${bodies[target].name} · 偏離 ${degreeText(orb)}`)] : []),
     ...('moonCandidates' in share && share.moonCandidates ? ['', '## 當日月宿候選', ...share.moonCandidates.map((name) => `- ${name}宿`)] : []),
     ...(share.transits ? ['', '## 行運', `- ${share.transits.utc}`, ...listing(share.transits.positions)] : []),
     '', '## 參考', ...share.references.map(({ title, url }) => `- [${title}](${url})`), '',
