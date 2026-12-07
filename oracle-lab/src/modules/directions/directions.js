@@ -9,7 +9,8 @@ import { editProfile } from '../profiles/profile-form.js';
 import { compassMotion } from './compass-motion.js';
 import { calculateDirections, parameterLabels } from './engine.js';
 import { openDirectionsExports } from './exports.js';
-import { concepts, relations, toneLabels, trigramNotes } from './knowledge.js';
+import { concepts, housingNotes, references, relationGuide, relations, starElementNote, toneLabels } from './knowledge.js';
+import { chartMethod, directionOverview, sectorReading, trigramExplanation } from './reading-view.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('../../core/directions.js').DirectionId} DirectionId */
@@ -29,16 +30,23 @@ function encyclopedia() {
     encyclopediaSection('八卦與方位', directions.map(({ trigram, glyph, number, label, degrees, element, group }) =>
       el('div', {}, el('h3', {}, el('span', { 'aria-hidden': 'true' }, glyph + ' '), trigram + '卦'),
         el('p', { class: 'directions-meta' }, `${label} ${degrees}° · 洛書 ${number} · ${element} · ${group}`),
-        el('p', {}, trigramNotes[trigram])))),
+        trigramExplanation(trigram)))),
     encyclopediaSection('八種游年', relations.map(({ name, text, tone, star, change }) =>
-      el('div', {}, el('h3', {}, name), el('p', { class: 'directions-meta' }, `${toneLabels[tone]} · ${star} · ${change}`), el('p', {}, text)))));
+      el('div', {}, el('h3', {}, name), el('p', { class: 'directions-meta' }, `${toneLabels[tone]} · ${star}（${relationGuide[name].element}） · ${change}`),
+        el('p', {}, text), name === '伏位' ? el('p', { class: 'directions-meta' }, starElementNote) : null))),
+    encyclopediaSection('命卦與住宅怎麼一起看', housingNotes.map(({ title, text }) =>
+      el('div', {}, el('h3', {}, title), el('p', {}, text)))),
+    el('details', { class: 'directions-article' }, el('summary', {}, '古籍與資料來源'),
+      el('ul', { class: 'directions-references' }, ...references.map(({ name, url }) =>
+        el('li', {}, el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name))))));
 }
 
 /** @param {DirectionChart} chart @param {AbortSignal} signal */
 function chartView(chart, signal) {
   const { home, sectors } = chart;
   const detailId = idFor('direction-info');
-  const detail = el('div', { class: 'directions-sector', id: detailId, 'aria-live': 'polite', 'aria-atomic': 'true' });
+  const detail = el('div', { class: 'directions-sector', id: detailId });
+  const selectionStatus = el('p', { class: 'sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const center = el('div', {},
     el('span', { class: 'direction-compass-mark' }, home.glyph), el('strong', {}, home.trigram + '卦'));
   const compass = directionCompass(sectors.map(({ id, label, relation }) => (
@@ -55,21 +63,16 @@ function chartView(chart, signal) {
   function showSector(id) {
     const direction = sectors.find((candidate) => candidate.id === id);
     if (!direction) return;
-    const { label, degrees, trigram, glyph, image, element, relation } = direction;
-    detail.dataset.tone = relation.tone;
-    detail.replaceChildren(
-      el('div', { class: 'directions-sector-heading' },
-        el('h3', {}, `${label}方 · ${relation.name}`),
-        el('span', { class: 'direction-degree' }, `${degrees}°`)),
-      el('p', { class: 'directions-meta' }, `${toneLabels[relation.tone]} · ${relation.star} · ${relation.change}`),
-      el('p', {}, relation.text),
-      el('p', { class: 'directions-sector-gua' }, el('span', { 'aria-hidden': 'true' }, glyph), `${trigram}卦 · ${image}象 · 五行${element}`));
+    const comparing = detail.querySelector('details')?.open ?? false;
+    detail.dataset.tone = direction.relation.tone;
+    detail.replaceChildren(...sectorReading(home, direction, comparing));
+    selectionStatus.textContent = `${direction.label}方 · ${direction.relation.name} · ${direction.relation.change}`;
   }
   showSector(home.id);
 
   const motion = compassMotion(compass, signal);
   const note = chart.raw === 5 ? el('p', { class: 'directions-meta' }, `洛書原數五，${parameterLabels[chart.parameter]}五寄${home.trigram}。`) : null;
-  const node = el('div', { class: 'directions-chart' },
+  const plot = el('div', { class: 'directions-chart' },
     el('div', { class: 'paper directions-wheel-panel' },
       el('div', { class: 'directions-wheel-toolbar' },
         el('p', { id: 'direction-select-hint', class: 'directions-meta' }, '點選方位查看游年'), motion.controls),
@@ -83,8 +86,9 @@ function chartView(chart, signal) {
           el('span', { 'aria-hidden': 'true' }, home.glyph),
           el('div', {}, el('h2', {}, `${home.trigram}命 · ${home.group}`),
             el('p', { class: 'directions-meta' }, `立春年 ${chart.year} · ${parameterLabels[chart.parameter]} · 洛書 ${home.number} · 五行${home.element}`))),
-        el('p', {}, trigramNotes[home.trigram]), note),
-      detail));
+        trigramExplanation(home.trigram), note),
+      detail, selectionStatus));
+  const node = el('div', { class: 'directions-reading-stack' }, plot, directionOverview(chart), chartMethod(chart));
   return { node, play: motion.start };
 }
 
