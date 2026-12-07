@@ -82,7 +82,7 @@ export function dayMasterStrength(pillars) {
 const salary = { 甲: '寅', 乙: '卯', 丙: '巳', 丁: '午', 戊: '巳', 己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子' };
 const conversion = { 伤: '傷', 财: '財', 杀: '殺', 劫: '劫', 枭: '梟' };
 /** @param {string} dayStem @param {string} stem */
-const tenGod = (dayStem, stem) => [...library.LunarUtil.SHI_SHEN[dayStem + stem]]
+export const tenGod = (dayStem, stem) => [...library.LunarUtil.SHI_SHEN[dayStem + stem]]
   .map((char) => conversion[/** @type {keyof typeof conversion} */ (char)] ?? char).join('');
 
 /**

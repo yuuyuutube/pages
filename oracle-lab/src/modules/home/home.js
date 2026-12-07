@@ -1,3 +1,4 @@
+import { bondApps } from '../../app/bond-apps.js';
 import { chapters, href } from '../../app/config.js';
 import { copy } from '../../app/copy.js';
 import { kioskArt } from '../../ui/art.js';
@@ -66,7 +67,8 @@ export function mount({ store, signal }) {
     el('h2', { id: 'chapter-title' }, '生辰篇目'), list);
   const bond = el('a', { href: href('bond'), class: 'chapter chapter-bond home-volume' },
     el('span', { class: 'chapter-glyph', 'aria-hidden': 'true' }, icon('handshake')),
-    el('span', { class: 'chapter-name' }, '緣分篇'),
+    el('div', { class: 'chapter-caption' }, el('span', { class: 'chapter-name' }, '緣分篇'),
+      el('span', { class: 'chapter-status' }, `${bondApps.filter(({ load }) => load).length}／${bondApps.length} 個應用已開放`)),
     el('span', { class: 'chapter-lock', 'aria-hidden': 'true' }, icon('arrow')));
   index.append(bond);
   const node = el('div', { class: 'home-layout' }, el('h1', { class: 'sr-only' }, '生辰篇'), service, index);

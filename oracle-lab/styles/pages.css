@@ -2042,6 +2042,48 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .zodiac-summary dt { font-weight: 700; }
 .zodiac-summary dd { margin: 0; }
 .zodiac-sources { margin: 12px 0 0; padding-inline-start: 18px; font-size: 13px; }
+/* BOND B02 八字合盤 */
+.bazi-pair-wrap { min-width: 0; }
+.bazi-pair-board { display: block; width: 100%; max-width: 580px; height: auto; margin: 0 auto; user-select: none; touch-action: manipulation; overflow: visible; }
+.bazi-cell { cursor: pointer; outline: none; }
+.bazi-cell.is-unknown { cursor: default; }
+.bazi-cell-box { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; transition: fill .2s var(--ease-out), opacity .2s; }
+.bazi-cell.person-a .bazi-cell-box { stroke: var(--person-a); }
+.bazi-cell.person-b .bazi-cell-box { stroke: var(--person-b); stroke-dasharray: 7 4; }
+.bazi-cell.is-unknown .bazi-cell-box { stroke: var(--faint); stroke-dasharray: 3 4; fill: var(--bg); }
+.bazi-cell.is-master .bazi-cell-box { stroke-width: 3; }
+.bazi-cell:hover .bazi-cell-box { fill: var(--card); }
+.bazi-cell:focus-visible .bazi-cell-box { stroke: var(--blue); stroke-width: 3; }
+.bazi-cell.is-selected .bazi-cell-box, .bazi-cell.is-linked .bazi-cell-box { fill: #fff6b8; stroke-width: 3; }
+.layer-element .bazi-cell.tone-wood .bazi-cell-box { fill: #e0e7b6; }
+.layer-element .bazi-cell.tone-fire .bazi-cell-box { fill: #f3d6e5; }
+.layer-element .bazi-cell.tone-earth .bazi-cell-box { fill: #f4dfcc; }
+.layer-element .bazi-cell.tone-metal .bazi-cell-box { fill: #f7e9a4; }
+.layer-element .bazi-cell.tone-water .bazi-cell-box { fill: #d4e7ed; }
+.bazi-cell-caption { font: 600 12px/1 var(--font); fill: var(--mute); }
+.bazi-cell-note { font: 700 12px/1 var(--font); fill: var(--ink); }
+.bazi-cell-char { font: 800 30px/1 var(--font); fill: var(--ink); }
+.bazi-cell-unknown { font: 600 14px/1 var(--font); fill: var(--mute); }
+.bazi-cell-god, .bazi-god-label { font: 700 13px/1 var(--font); }
+.god-a { fill: var(--person-a); color: var(--person-a); }
+.god-b { fill: var(--person-b); color: var(--person-b); }
+.bazi-link.is-dim { opacity: .18; }
+.bazi-link.zodiac-kind-stem-combo line { stroke-width: 3; }
+.bazi-link.zodiac-kind-same-stem line { stroke: var(--ink); }
+.bazi-empty { font: 600 13px/1 var(--font); fill: var(--mute); }
+.bazi-bar.person-a { fill: var(--person-a); }
+.bazi-bar.person-b { fill: var(--person-b); }
+.bazi-bar-label { font: 800 13px/1 var(--font); fill: var(--ink); }
+.bazi-bar-count { font: 600 11px/1 var(--font); fill: var(--mute); }
+.bazi-internal { fill: none; stroke-width: 1.5; stroke-dasharray: 3 3; }
+.bazi-internal.person-a { stroke: var(--person-a); }
+.bazi-internal.person-b { stroke: var(--person-b); }
+.zodiac-kind-stem-combo .zodiac-swatch { border-top-color: var(--person-a); box-shadow: 0 3px 0 var(--person-b); }
+.zodiac-kind-same-stem .zodiac-swatch { width: 14px; height: 14px; border: 2.5px solid var(--ink); border-radius: 50%; }
+.bazi-element-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.bazi-element-row p { flex-basis: 100%; margin: 2px 0 0; }
+.bazi-god-table td { white-space: normal; min-width: 150px; }
+.bazi-climate p { margin: 4px 0 0; }
 @media (max-width: 860px) {
   .zodiac-stage { grid-template-columns: minmax(0, 1fr); }
 }

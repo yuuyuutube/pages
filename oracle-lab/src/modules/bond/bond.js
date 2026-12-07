@@ -112,7 +112,7 @@ function exportPair({ bond, signal }, opener, system, apps) {
           || item.aId === current.b.id && item.bId === current.a.id)?.relation ?? '',
         availability: apps.filter((app) => app.scope === 'pair').map((app) => ({ id: app.id, name: app.name, built: Boolean(app.load),
           ...pairAvailability(app.requires, current.a, current.b) })),
-        limitations: ['緣分篇各應用尚未開放，本資料只包含人物組合與資料可用性。'] };
+        limitations: ['本資料只包含人物組合與各應用的資料可用性；已開放應用的計算結果請在該應用內匯出。'] };
     },
   });
 }

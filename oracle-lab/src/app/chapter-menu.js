@@ -53,16 +53,20 @@ export function openChapterMenu(active, signal, opener) {
   }, icon('gallery'), '元件展示', icon('arrow'));
   const birth = el('h3', { class: 'mega-birth-title', id: idFor('birth-volume') }, '生辰篇', el('span', { lang: 'en' }, 'BIRTH'));
   const bondTitle = el('h3', { class: 'mega-birth-title', id: idFor('bond-volume') }, '緣分篇', el('span', { lang: 'en' }, 'BOND'));
-  const bondHub = el('a', { class: 'mega-chapter chapter-bond', href: href('bond'), 'aria-current': active === 'bond' ? 'page' : undefined },
+  const current = location.hash.replace(/^#\/bond\/?/, '');
+  const bondHub = el('a', { class: 'mega-chapter chapter-bond', href: href('bond'), 'aria-current': active === 'bond' && !current ? 'page' : undefined },
     el('span', { class: 'chapter-glyph' }, icon('handshake')), el('span', {}, '人物組合與群組'), icon('arrow'));
-  const bondUpcoming = bondApps.map(({ id, name, icon: glyph }) =>
+  const bondLive = bondApps.filter(({ load }) => load).map(({ id, name, icon: glyph }) =>
+    el('a', { class: `mega-chapter bond-app-${id}`, href: `${href('bond')}/${id}`, 'aria-current': active === 'bond' && current === id ? 'page' : undefined },
+      el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('arrow')));
+  const bondUpcoming = bondApps.filter(({ load }) => !load).map(({ id, name, icon: glyph }) =>
     el('div', { class: `mega-chapter bond-app-${id} mega-chapter-locked` },
       el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('lock')));
   const content = el('nav', { class: 'dialog-body mega-chapters', 'aria-label': '所有篇目' },
     el('section', { class: 'mega-birth', 'aria-labelledby': birth.id }, birth,
       group('已開放', live), group('即將開放', upcoming)),
     el('section', { class: 'mega-birth mega-bond', 'aria-labelledby': bondTitle.id }, bondTitle,
-      group('已開放', [bondHub]), group('即將開放', bondUpcoming)),
+      group('已開放', [bondHub, ...bondLive]), group('即將開放', bondUpcoming)),
     previewGroup('其他篇目預告', volumeList(chapterPreviews)), previewGroup('長期構想', volumeList(longTermPreviews)), gallery);
   const dialog = openDialog({ title: '展示所有篇目', content, sheet: true, signal, returnFocus: opener });
   dialog.classList.add('chapter-mega-dialog');

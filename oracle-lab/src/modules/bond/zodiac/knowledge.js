@@ -76,14 +76,14 @@ export const kindLines = {
 const inPairs = (list, x, y) => list.includes(x + y) || list.includes(y + x);
 
 /** 兩個地支之間的傳統關係。兩支同屬三合或三會時，只是部分組合，不成完整的局或方。
- * @param {string} x @param {string} y @param {{ selfPunishment?: boolean }} [options] @returns {BranchRelation[]} */
-export function branchRelations(x, y, { selfPunishment = true } = {}) {
+ * @param {string} x @param {string} y @param {{ selfPunishment?: boolean; subject?: string }} [options] @returns {BranchRelation[]} */
+export function branchRelations(x, y, { selfPunishment = true, subject = '年支' } = {}) {
   branchInfo(x);
   branchInfo(y);
   /** @type {BranchRelation[]} */
   const found = [];
   if (x === y) {
-    found.push({ kind: 'same', name: `同支 ${x}${x}`, basis: `雙方年支同為${x}（${animals[branches.indexOf(x)]}）。`, complete: null });
+    found.push({ kind: 'same', name: `同支 ${x}${x}`, basis: `雙方${subject}同為${x}（${animals[branches.indexOf(x)]}）。`, complete: null });
     if (selfPunishment && selfPunishing.includes(x)) {
       found.push({ kind: 'self-punishment', name: `${x}${x}自刑`, complete: null,
         basis: `辰、午、酉、亥四支逢同支為自刑（${selfPunishing}）。是否取自刑依流派而定。` });

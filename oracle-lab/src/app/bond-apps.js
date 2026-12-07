@@ -1,4 +1,5 @@
-/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上。
+/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字）。
+ * 篇目選單、首頁進度與緣分篇應用列都由 load 判斷是否開放，不另外維護清單。
  * requires 描述該體系所需的出生資料精確度，用於可用性提示，不代表已有合盤計算。 */
 
 /** @typedef {import('../core/bond-engines.js').Requirements} Requirements */
@@ -14,7 +15,8 @@ export const bondApps = [
     load: () => import('../modules/bond/zodiac/view.js') },
   { id: 'bazi', stage: 'B02', name: '八字合盤', system: '八字', icon: 'pillars', scope: 'pair',
     requires: { time: 'preferred', place: 'none', effects: { time: '時柱不可用；節氣交接日的年、月柱保留候選' } },
-    note: '年、月、日柱只需日期；時柱需要出生時間。' },
+    note: '年、月、日柱只需日期；時柱需要出生時間；未確定的柱位不參與跨盤比對。',
+    load: () => import('../modules/bond/bazi/view.js') },
   { id: 'ziwei', stage: 'B03', name: '紫微關係', system: '紫微斗數', icon: 'stars', scope: 'pair',
     requires: { time: 'required', place: 'none', sex: 'required',
       effects: { time: '命宮與十二宮需要時辰，需先選定候選時辰', sex: '大限順逆需要傳統排盤參數' } },
