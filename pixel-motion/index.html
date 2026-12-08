@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Motion｜輕量點陣動畫工具</title>
+<meta name="theme-color" content="#15191f">
+<meta name="description" content="把多張點陣圖排成時間軸、逐格設定停留時間，放大輸出像素清晰的 GIF。可拆開動畫 GIF、切割 sprite sheet，作品自動存在瀏覽器。">
+<link rel="icon" type="image/svg+xml" href="pixel-motion-icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="pixel-motion-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pixel-motion-apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="Pixel Motion｜Pixel Animation">
+<meta property="og:description" content="逐格排好，一鍵輸出 GIF。支援拆開動畫 GIF、切割 sprite sheet、逐格時間與放大輸出。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/pixel-motion/">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/pixel-motion/pixel-motion-og.png?v=16f8d27d619e">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Pixel Motion：布丁掉落、壓扁、彈起、抖到停的 12 格點陣動畫排成影格表滿版背景，中央深色方塊寫著 Pixel Animation、Pixel Motion 與『逐格排好，一鍵輸出 GIF』">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pixel Motion｜Pixel Animation">
+<meta name="twitter:description" content="逐格排好，一鍵輸出 GIF。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/pixel-motion/pixel-motion-og.png?v=16f8d27d619e">
+<meta name="twitter:image:alt" content="Pixel Motion：Pixel Animation，逐格排好，一鍵輸出 GIF。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+<div id="mTop">
+  <button id="mMenuBtn" data-panel="mMenu" aria-label="選單"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button id="mUndo" aria-label="復原"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button id="mRedo" aria-label="重做"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  <button id="mInfo" aria-label="符合畫面"></button>
+  <button id="mSettingsBtn" data-panel="sidebar" aria-label="設定"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></button>
+  <button id="mExport" data-proxy="exportBtn" class="primary">GIF</button>
+</div>
+<header>
+  <strong>✦ Pixel Motion</strong>
+  <button id="importBtn" class="primary">匯入圖片</button>
+  <button id="newBtn">清空／新動畫</button>
+  <button id="loadBtn">載入專案</button>
+  <button id="saveBtn">保存專案</button>
+  <button id="exportBtn">匯出 GIF</button>
+  <button id="sheetExportBtn">匯出 sprite sheet…</button>
+  <button id="draftBtn">上一件作品</button>
+  <button id="helpBtn">說明</button>
+</header>
+
+<div id="content">
+  <div id="workspace">
+    <div id="previewArea">
+      <canvas id="preview" width="64" height="64"></canvas>
+      <div id="empty">
+        <strong class="desktop-only">把圖片拖進來，開始排動畫</strong>
+        <strong class="phone-only">點下方「匯入」開始排動畫</strong><br>
+        支援多選圖片、檔名自然排序；GIF 會拆成影格<br>
+        原始圖片不會自動縮放
+      </div>
+    </div>
+
+    <div class="bar" id="playBar">
+      <button id="prevBtn">← 上一格</button>
+      <button id="playBtn" class="primary">▶ 播放</button>
+      <button id="stopBtn">■ 停止</button>
+      <button id="nextBtn">下一格 →</button>
+      <select id="playMode">
+        <option value="loop">循環預覽／GIF</option>
+        <option value="once">單次預覽／GIF</option>
+      </select>
+      <label id="selectionOnlyLabel"><input id="selectionOnly" type="checkbox">只預覽選取</label>
+      <span id="playInfo" class="small"></span>
+    </div>
+
+    <div class="bar" id="viewBar">
+      <label id="speedGroup">整體速度
+      <select id="speed">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+        <option value="4">4×</option>
+      </select>
+      </label>
+      <span class="small">同時影響預覽與 GIF，不改寫影格原始時間</span>
+      <span style="flex:1"></span>
+      <button id="zoomOut">−</button>
+      <span id="zoomInfo">4×</span>
+      <button id="zoomIn">＋</button>
+      <button id="fitBtn">適合視窗</button>
+      <button id="actualBtn">1:1</button>
+    </div>
+
+    <div id="mTimelineBar">
+      <button id="multiBtn" aria-pressed="false">多選</button>
+      <button data-proxy="selectAllBtn">全選</button>
+      <span id="mSelInfo" class="small"></span>
+    </div>
+    <div id="timeline" aria-label="影格時間軸"></div>
+
+    <div class="bar" id="editBar">
+      <button id="selectAllBtn">全選</button>
+      <button id="copyBtn">複製</button>
+      <button id="pasteBtn">貼上</button>
+      <button id="duplicateBtn">直接複製一段</button>
+      <button id="deleteBtn">刪除</button>
+      <button id="reverseBtn">反轉順序</button>
+      <button id="undoBtn">復原</button>
+      <button id="redoBtn">重做</button>
+    </div>
+  </div>
+
+  <aside id="sidebar">
+    <section id="selectionSection">
+      <h3>選取影格</h3>
+      <div id="selectionInfo">尚未選取</div>
+      <div class="row">
+        <input id="duration" type="number" min="20" max="60000" step="10"
+               placeholder="毫秒">
+        <span>ms</span>
+        <button id="applyDuration">套用</button>
+      </div>
+      <div id="durationInfo" class="small"></div>
+      <div class="row">
+        <button data-duration="50">50</button>
+        <button data-duration="100">100</button>
+        <button data-duration="200">200</button>
+        <button data-duration="500">500 ms</button>
+      </div>
+      <div class="row">
+        <button id="slowerBtn">段落慢一倍</button>
+        <button id="fasterBtn">段落快一倍</button>
+      </div>
+      <button id="allDurationBtn" class="full">全部設為目前輸入時間</button>
+      <div class="row">
+        <button id="thinBtn" class="full">選取段落隔格抽格，保留總時間</button>
+      </div>
+      <div class="small desktop-only">
+        Shift 選連續範圍；Ctrl／⌘ 增減選取。<br>
+        拖曳已選取的影格，可整段移動。
+      </div>
+    </section>
+
+    <section id="playSection" class="phone-section">
+      <h3>播放</h3>
+      <div id="mPlaySlot" class="row"></div>
+      <div class="small">整體速度同時影響預覽與 GIF，不改寫影格原始時間。</div>
+    </section>
+
+    <section>
+      <h3>匯入設定</h3>
+      <button id="sheetBtn" class="full">切割 sprite sheet…</button>
+      <div class="row">
+        <label>位置
+          <select id="importPosition">
+            <option value="end">追加末端</option>
+            <option value="after">插入目前格後</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>對齊
+          <select id="alignment">
+            <option value="center">置中</option>
+            <option value="topLeft">左上</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <label>新格時間
+          <input id="defaultDuration" type="number"
+                 min="20" max="60000" step="10" value="100">
+        </label>
+        <span>ms</span>
+      </div>
+      <div class="small">
+        空動畫依匯入圖片的最大寬高建立畫布。<br>
+        後續圖片大於畫布時，會詢問是否擴大。
+      </div>
+    </section>
+
+    <section>
+      <h3>畫布</h3>
+      <div class="row">
+        <input id="canvasW" type="number" min="1" max="1024" value="64">
+        <span>×</span>
+        <input id="canvasH" type="number" min="1" max="1024" value="64">
+      </div>
+      <button id="resizeBtn" class="full">套用畫布尺寸</button>
+      <div class="small">
+        不缩放圖片；較小畫布會裁切顯示。<br>
+        原圖仍保留於專案，可再次擴大畫布。
+      </div>
+    </section>
+
+    <section>
+      <h3>GIF 匯出</h3>
+      <div class="row">
+        <label>放大
+          <select id="exportScale">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+            <option value="4">4×</option>
+            <option value="6">6×</option>
+            <option value="8">8×</option>
+          </select>
+        </label>
+        <span id="exportSize" class="small"></span>
+      </div>
+      <select id="alphaMode" class="full">
+        <option value="threshold">透明：Alpha 小於 128 視為透明</option>
+        <option value="background">合成至背景色</option>
+      </select>
+      <div class="row">
+        <span>背景色</span>
+        <input id="backgroundColor" type="color" value="#ffffff">
+      </div>
+      <div class="small">
+        放大以最近鄰保持像素清晰。<br>
+        GIF 不支援半透明。透明模式會保留原 RGB，
+        但抗鋸齒邊緣可能不如 PNG。<br>
+        全片超過 255 色時，先改用每格各自的色盤；
+        單格仍超過才以 median cut 減色，不使用抖色。
+      </div>
+    </section>
+
+    <section>
+      <h3>動畫資訊</h3>
+      <div id="documentInfo" class="small"></div>
+      <div id="draftStatus" class="small" style="margin-top:8px"></div>
+      <p class="small">本機草稿不等於備份，請定期保存 JSON。</p>
+    </section>
+  </aside>
+</div>
+
+<div id="mTools">
+  <button data-proxy="importBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>匯入</button>
+  <button id="mFrameBtn" data-panel="frameSheet"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4"/></svg>影格</button>
+  <button id="mEarlier"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16"/></svg>往前</button>
+  <button id="mLater"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l6 6-6 6M20 12H4"/></svg>往後</button>
+  <button data-proxy="duplicateBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h12v12H8z"/><path d="M4 16V4h12"/></svg>複製</button>
+  <button data-proxy="deleteBtn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>刪除</button>
+</div>
+<div id="status" role="status">準備就緒。</div>
+</div>
+<div id="mScrim"></div>
+<div id="mMenu">
+  <button data-proxy="newBtn">清空／新動畫</button>
+  <button data-proxy="loadBtn">載入專案</button>
+  <button data-proxy="saveBtn">保存專案</button>
+  <button data-proxy="draftBtn">上一件作品</button>
+  <button data-proxy="sheetBtn">切割 sprite sheet…</button>
+  <button data-proxy="sheetExportBtn">匯出 sprite sheet…</button>
+  <button data-proxy="helpBtn">說明</button>
+</div>
+<div id="frameSheet"></div>
+<div id="toast" aria-hidden="true"></div>
+
+
+<input id="imageFiles" type="file" accept="image/*" multiple hidden>
+<input id="sheetFile" type="file" accept="image/*" hidden>
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+
+<div id="busy">
+  <div id="busyBox">
+    <div id="busyText">正在處理…</div>
+    <progress id="progress" max="1" value="0"></progress>
+  </div>
+</div>
+
+<dialog id="helpDialog">
+  <h2>Pixel Motion 使用方式</h2>
+  <ul>
+    <li>多選圖片匯入，依自然檔名順序排列，例如 1、2、10。</li>
+    <li>動畫 GIF 匯入時拆成影格，保留原本每格時間。</li>
+    <li>「切割 sprite sheet」把一張大圖依格線切成多格，
+        由左到右、由上到下排列，可略過完全透明的格子。</li>
+    <li>點一下選一格；Shift 選範圍；Ctrl／⌘ 增減個別選取。</li>
+    <li>拖曳已選影格整段搬移；複製貼上包含每格停留時間。</li>
+    <li>空白播放／暫停，左右方向鍵換格。</li>
+    <li>Ctrl／⌘ C、V 使用工具內部影格剪貼簿，不讀寫系統剪貼簿。</li>
+    <li>Ctrl／⌘ Z 復原，Shift Z 重做，Ctrl／⌘ S 保存專案。</li>
+    <li>手機：點一下選一格；開啟時間軸上方的「多選」後，點選可增減選取。
+        用下方「往前」「往後」移動選取的影格。</li>
+    <li>手機預覽區：單指拖曳平移，兩指捏合縮放，輕點播放／暫停；
+        點上方的格數會符合畫面。</li>
+    <li>手機或平板匯出 GIF 後，可用「分享」直接傳到 LINE 等 App。</li>
+    <li>「匯出 sprite sheet」把影格排成一張 PNG，可選排列、間距、外框、放大與背景，
+        並附 Aseprite 格式 JSON 記錄每格位置與時間（已套用整體速度）。</li>
+    <li>抽格保留每段第一格，移除第二格、第四格……，
+        被移除的時間加到前面的保留格。每個不連續選取段落分別處理。</li>
+  </ul>
+  <p>
+    整體速度影響預覽與匯出；「只預覽選取」不影響匯出，
+    匯出仍包含全部影格。單次 GIF 不寫入循環擴充，但外部播放器
+    或網站仍可能自行循環。
+  </p>
+  <p>
+    GIF 時間以 10ms 為單位，本工具匯出最短 20ms。
+    其他播放器可能對極短延遲作不同處理。
+    APNG、動畫 WebP 等其他動畫格式只取第一格。
+  </p>
+  <p>
+    限制：畫布長寬最多 1024 px、最多 300 格，放大匯出後最多 4096 px；
+    大動畫仍可能占用很多記憶體。內建編碼器只寫入每格有變化的範圍，
+    不變的部分沿用上一格。
+  </p>
+  <p>
+    草稿依賴 IndexedDB，開啟頁面時會自動恢復。
+    清空動畫或載入專案前，原本的作品會留在「上一件作品」，可以換回來。
+    私密模式、file URL 儲存政策、清除網站資料及更換 HTML 位置都可能影響草稿。
+  </p>
+  <div class="actions"><button id="closeHelp">關閉</button></div>
+</dialog>
+
+<dialog id="sheetDialog">
+  <h2>切割 sprite sheet <span id="sheetSize" class="small"></span></h2>
+  <div id="sheetPreviewWrap"><canvas id="sheetPreview"></canvas></div>
+  <div class="row">
+    <label>欄 <input id="sheetCols" type="number" min="1" max="4096"></label>
+    <label>列 <input id="sheetRows" type="number" min="1" max="4096"></label>
+  </div>
+  <div class="row">
+    <label>每格 <input id="sheetCellW" type="number" min="1" max="4096"></label>
+    <span>×</span>
+    <input id="sheetCellH" type="number" min="1" max="4096" aria-label="每格高度">
+    <span>px</span>
+  </div>
+  <div class="row">
+    <label>間距 <input id="sheetGap" type="number" min="0" max="512"></label>
+    <label>外框 <input id="sheetMargin" type="number" min="0" max="512"></label>
+  </div>
+  <label><input id="sheetSkipEmpty" type="checkbox" checked> 略過完全透明的格子</label>
+  <p id="sheetInfo" class="small"></p>
+  <div class="actions">
+    <button id="sheetCancel">取消</button>
+    <button id="sheetOk" class="primary">匯入</button>
+  </div>
+</dialog>
+
+<dialog id="outDialog">
+  <h2>匯出 sprite sheet <span id="outSize" class="small"></span></h2>
+  <div id="outPreviewWrap"><canvas id="outPreview"></canvas></div>
+  <div class="row">
+    <label>排列
+      <select id="outLayout">
+        <option value="auto">自動（接近正方形）</option>
+        <option value="strip">橫條</option>
+        <option value="cols">指定欄數</option>
+      </select>
+    </label>
+    <label id="outColsLabel">欄 <input id="outCols" type="number" min="1" max="300" value="4"></label>
+  </div>
+  <div class="row">
+    <label>間距 <input id="outGap" type="number" min="0" max="64" value="0"></label>
+    <label>外框 <input id="outMargin" type="number" min="0" max="64" value="0"></label>
+  </div>
+  <div class="row">
+    <label>放大
+      <select id="outScale">
+        <option value="1">1×</option>
+        <option value="2">2×</option>
+        <option value="3">3×</option>
+        <option value="4">4×</option>
+        <option value="6">6×</option>
+        <option value="8">8×</option>
+      </select>
+    </label>
+    <label>背景
+      <select id="outBackground">
+        <option value="transparent">透明</option>
+        <option value="color">背景色</option>
+      </select>
+    </label>
+    <input id="outColor" type="color" value="#ffffff" aria-label="背景色">
+  </div>
+  <div class="row">
+    <label>範圍
+      <select id="outRange">
+        <option value="all">全部影格</option>
+        <option value="selected">只匯出選取</option>
+      </select>
+    </label>
+  </div>
+  <label><input id="outJson" type="checkbox"> 同時輸出 JSON（Aseprite 格式，含每格時間）</label>
+  <p id="outInfo" class="small"></p>
+  <p class="small">
+    每格大小等於畫布尺寸，對齊方式照目前設定。間距與外框以輸出像素計；
+    在「切割 sprite sheet」填相同的欄數、間距與外框，就能切回原樣。
+  </p>
+  <div class="actions">
+    <button id="outCancel">取消</button>
+    <button id="outOk" class="primary">匯出</button>
+  </div>
+</dialog>
+
+<dialog id="shareDialog">
+  <h2 id="shareTitle">GIF 完成</h2>
+  <div id="shareWrap"><img id="shareImg" alt="匯出的 GIF"></div>
+  <p id="shareInfo" class="small"></p>
+  <p id="shareTip" class="small"></p>
+  <div class="actions">
+    <button id="shareClose">關閉</button>
+    <button id="shareSave">下載</button>
+    <button id="shareBtn" class="primary">分享…</button>
+  </div>
+</dialog>
+
+<dialog id="askDialog">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askMessage"></p>
+    <div class="actions">
+      <button id="askCancel" type="button">取消</button>
+      <button id="askOk" value="ok" class="primary">確定</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
