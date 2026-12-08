@@ -14,6 +14,7 @@ import { fortuneSource, fortuneThemeOf, temperamentOf, temperamentSource } from 
 import { elementReadings, elementSource, starReadings, summarizeElements } from './reading.js';
 import { explanation, pillarFacts, readingSource } from './result-details.js';
 import { readRelation, readStar, relationSource, starsSource } from './result-readings.js';
+import { baziHeadline, baziHighlights, fortuneTimeline, sectionNav, tenGodPanel, ziDifference } from './engage-view.js';
 
 /** @typedef {import('./engine.js').BaziResult} BaziResult */
 /** @typedef {import('./engine.js').ZiRule} ZiRule */
@@ -62,16 +63,19 @@ function chart(result, signal) {
     ];
     if (!pillar) return el('div', { class: 'bazi-pillar bazi-gap', style: `--seal: ${i}` }, ...info);
     const key = el('button', { class: 'bazi-pillar', type: 'button', style: `--seal: ${i}`, 'aria-pressed': String(i === selected) }, ...info);
-    key.addEventListener('click', () => {
-      selected = i;
-      for (const [j, item] of keys.entries()) {
-        if (item instanceof HTMLButtonElement) item.setAttribute('aria-pressed', String(j === selected));
-      }
-      renderDetail();
-      finish();
-    });
+    key.addEventListener('click', () => select(i));
     return key;
   });
+  /** @param {number} i */
+  function select(i) {
+    if (!data.pillars[i]) return;
+    selected = i;
+    for (const [j, item] of keys.entries()) {
+      if (item instanceof HTMLButtonElement) item.setAttribute('aria-pressed', String(j === selected));
+    }
+    renderDetail();
+    finish();
+  }
   cards.append(...keys);
 
   function renderDetail() {
@@ -112,7 +116,7 @@ function chart(result, signal) {
   }, { signal });
   reduce.addEventListener('change', finish, { signal });
   signal.addEventListener('abort', finish, { once: true });
-  return { section, play };
+  return { section, play, select };
 }
 
 /** @param {BaziResult['data']['counts']} counts */
@@ -279,10 +283,11 @@ export function mount({ store, signal }) {
     if (output.childElementCount) calculate(false);
   });
   const go = el('button', { class: 'button primary', type: 'button' }, '排盤');
+  const ziNote = el('p', { class: 'bazi-clock bazi-zi-diff', 'aria-live': 'polite' });
   go.addEventListener('click', () => calculate(true));
   const start = el('div', { class: 'paper bazi-setup' }, el('div', {}, rule,
     explanation('晚子時換日是什麼',
-      el('p', {}, '晚子時是 23:00 到午夜之前。兩種設定決定這段時間的日柱屬於當天還是次日。午夜後都按新的民用日期算。'))), go);
+      el('p', {}, '晚子時是 23:00 到午夜之前。兩種設定決定這段時間的日柱屬於當天還是次日。午夜後都按新的民用日期算。')), ziNote), go);
   const reverse = reversePanel(signal, () => zi);
   const node = el('section', { class: 'content-wrap bazi-page' },
     el('div', { class: 'page-heading' }, el('h1', {}, '八字探索'), tools),
@@ -334,14 +339,49 @@ export function mount({ store, signal }) {
         el('ul', { class: 'bazi-notes' }, ...result.warnings.map(({ message }) => el('li', {}, message))),
         ...(editable ? [edit] : [])) : null;
       const relate = (/** @type {Pillar} */ pillar, /** @type {string} */ period) => periodRelations(result, pillar, period);
-      output.replaceChildren(cards.section, ...(notes ? [notes] : []), overview(result), starsPanel(result), analysisPanel(result),
-        solarPanel(result, person.birth.place.longitude, zi), cycles(result), minorPanel(result, fortuneReading, relate),
-        panel('流年', yearForm, yearContent,
-          explanation('流年怎麼看',
-            el('p', {}, '流年是某個立春年對應的年度干支。選年份可以看該年的干支、它相對日主的十神，以及當年遇到的大運。'),
-            el('p', {}, glossary.流年))),
-        months.node,
-        panel('術語與口徑', el('p', { class: 'bazi-reading-summary' }, '口徑說明本站如何處理交節、換日與交運。術語可以逐項展開查閱。'), rules, ...disclosures));
+      const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const overviewNode = overview(result);
+      const elementsNode = overviewNode.firstElementChild;
+      const relationNode = overviewNode.children[1] ?? null;
+      const starsNode = starsPanel(result);
+      const analysisNode = analysisPanel(result);
+      const flowNode = panel('流年', yearForm, yearContent,
+        explanation('流年怎麼看',
+          el('p', {}, '流年是某個立春年對應的年度干支。選年份可以看該年的干支、它相對日主的十神，以及當年遇到的大運。'),
+          el('p', {}, glossary.流年)));
+      const termsNode = panel('術語與口徑', el('p', { class: 'bazi-reading-summary' }, '口徑說明本站如何處理交節、換日與交運。術語可以逐項展開查閱。'), rules, ...disclosures);
+      /** 骨架卡、亮點與十神條共用的跳轉。 @type {import('./engage-view.js').Jump} */
+      const jump = {
+        pillar(index) {
+          cards.select(index);
+          cards.section.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+        },
+        section(key) {
+          const node = { analysis: analysisNode, elements: elementsNode, stars: starsNode, relations: relationNode }[key];
+          if (node instanceof HTMLElement) node.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+        },
+      };
+      const headlineNode = baziHeadline(result, jump);
+      const timelineNode = fortuneTimeline(result, (year) => {
+        if (year < firstYear || year > lastYear) return;
+        selectedYear = flowYear(year, result);
+        yearField.setValue(String(year));
+        renderYear();
+        months.setYear(year);
+        flowNode.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+      }, run.signal);
+      const nav = sectionNav([
+        { label: '總覽', target: () => headlineNode },
+        { label: '結構', target: () => overviewNode },
+        { label: '行運', target: () => timelineNode },
+        { label: '進階', target: () => starsNode },
+        { label: '術語', target: () => termsNode },
+      ]);
+      output.replaceChildren(nav, cards.section, ...(notes ? [notes] : []), headlineNode, baziHighlights(result, jump), tenGodPanel(result, jump),
+        overviewNode, starsNode, analysisNode,
+        solarPanel(result, person.birth.place.longitude, zi), timelineNode, cycles(result), minorPanel(result, fortuneReading, relate),
+        flowNode, months.node, termsNode);
+      ziNote.textContent = ziDifference(person.birth, zi);
       if (animate) cards.play();
     } catch (error) {
       output.replaceChildren(panel('排盤資料待確認', speech(error instanceof Error ? error.message : '這張卡暫時排不出來。'),
@@ -364,9 +404,12 @@ export function mount({ store, signal }) {
       chartRun?.abort();
       output.replaceChildren();
       tools.replaceChildren();
+      ziNote.textContent = '';
     }
   };
   store.addEventListener('change', update, { signal });
   update();
+  // 首次進頁已選生辰卡時直接排盤，不播成盤動畫；之後換人仍按「排盤」。
+  if (store.active) calculate(false);
   return { node };
 }

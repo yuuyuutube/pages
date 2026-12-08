@@ -11,7 +11,9 @@ import { roleFrom } from '../../sukuyodo/engine.js';
 import { compatibilityKinds, mansionGroups, mansions, roles } from '../../sukuyodo/knowledge.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
-import { bases, distanceNote, kinds, mansionPair, natalMansions, sources, sukuyodoPairEngine } from './engine.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { basisContrast, bases, classCount, distanceNote, kinds, mansionPair, natalMansions, sources, sukuyodoPair, sukuyodoPairEngine } from './engine.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
 /** @typedef {import('../../../core/contracts.js').Profile} Profile */
@@ -88,6 +90,8 @@ export function mountBondApp({ store, bond, signal, app }) {
   let currentSvg = null;
   /** @type {Map<string, { version: string; indices: number[] }>} */
   const crowdCache = new Map();
+  /** 另一種宿位口徑的配對，只用於兩口徑對照。 @type {SukuyodoPairData | null} */
+  let otherBasis = null;
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const basisNote = el('p', { class: 'zodiac-basis-note' });
@@ -109,7 +113,8 @@ export function mountBondApp({ store, bond, signal, app }) {
   const panelHeading = el('h2', { id: idFor('sukuyodo-panel') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app sk-app' }, selector.node, toolbar, basisNote,
+  const summarySlot = el('div', { class: 'sk-summary' });
+  const root = el('div', { class: 'zodiac-app sk-app' }, selector.node, toolbar, basisNote, summarySlot,
     el('div', { class: 'zodiac-stage paper' }, stage, panel), encyclopedia());
 
   /** @param {Profile} profile */
@@ -144,6 +149,12 @@ export function mountBondApp({ store, bond, signal, app }) {
       }), { signal: controller.signal }));
       if (controller.signal.aborted) return;
       result = next;
+      try {
+        otherBasis = sukuyodoPair(pair.a, pair.b, makePairContext(pair.a, pair.b, {
+          settings: { basis: settings.basis === 'sky' ? 'lunar' : 'sky', boundary: settings.boundary, leap: 'base' } }));
+      } catch {
+        otherBasis = null;
+      }
       if (nextKey !== pairKey) {
         comboIndex = 0;
         if (newPeople) {
@@ -318,6 +329,7 @@ export function mountBondApp({ store, bond, signal, app }) {
     stage.replaceChildren(ring);
     currentSvg = ring;
     renderPanel(pair, combo, observer);
+    renderSummary(pair, combo);
     if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key="${focusedKey}"]`))?.focus();
 
     // 旋轉：觀察中心改變時，環從舊角度轉到新角度。
@@ -390,8 +402,54 @@ export function mountBondApp({ store, bond, signal, app }) {
       const index = centerIndex() ?? 0;
       setCenter({ type: 'mansion', index: (index + delta + count) % count });
     };
-    centerSlot.replaceChildren(people, el('div', { class: 'sk-rotate' },
+    // 換位看：在兩人的本命宿之間切換觀察中心，環轉到該人的宿位在正上方。
+    const swap = pair ? button('換位看', 'outline', () => setCenter({ type: 'person', side: center.type === 'person' && center.side === 'a' ? 'b' : 'a' })) : null;
+    if (swap) {
+      swap.prepend(icon('swap'));
+      swap.classList.add('sk-swap');
+      swap.setAttribute('aria-label', `換位看：改以${center.type === 'person' && center.side === 'a' ? pair?.b.nickname : pair?.a.nickname}的本命宿為中心`);
+    }
+    centerSlot.replaceChildren(people, swap ?? '', el('div', { class: 'sk-rotate' },
       iconButton('left', '以前一宿為中心', () => rotate(-1)), iconButton('right', '以下一宿為中心', () => rotate(1))));
+  }
+
+  /** 一句話抬頭、兩口徑對照與亮點條。 @param {{ a: Profile; b: Profile } | null} pair @param {MansionPair | null} combo */
+  function renderSummary(pair, combo) {
+    if (!pair || !result || !combo) {
+      summarySlot.replaceChildren();
+      return;
+    }
+    const data = result.data;
+    const kindText = `${combo.kind}${combo.distance ? `・${combo.distance}` : ''}`;
+    const total = classCount(combo.kind, combo.distance);
+    const candidates = data.combos.length > 1;
+    const lead = el('span', {}, el('strong', {}, kindText), ` — 27 宿中 ${total} 宿屬此類`);
+    const label = (/** @type {Basis} */ basis) => bases.find(({ value }) => value === basis)?.label ?? '';
+    /** @param {SukuyodoPairData} item */
+    const kindsOf = (item) => item.combos.length ? [...new Set(item.combos.map((value) => `${value.kind}${value.distance ? `・${value.distance}` : ''}`))].join(' 或 ') : '無法計算';
+    const [lunar, sky] = data.basis === 'lunar' ? [data, otherBasis] : [otherBasis, data];
+    const contrast = lunar && sky ? basisContrast(lunar.combos, sky.combos) : 'unavailable';
+    const contrastText = { same: '兩種口徑的相性類別相同', overlap: '兩種口徑的候選類別有重疊', different: '兩種口徑的相性類別不同', unavailable: '另一種口徑無法計算' }[contrast];
+    /** @type {import('../../../ui/highlights.js').Fact[]} */
+    const facts = [
+      { label: `${pair.a.nickname}看${pair.b.nickname}`, value: combo.aSeesB, note: `${name(combo.a)}順數 ${combo.steps.aToB} 步`, basis: 'tradition' },
+      { label: `${pair.b.nickname}看${pair.a.nickname}`, value: combo.bSeesA, note: `${name(combo.b)}順數 ${combo.steps.bToA} 步`, basis: 'tradition' },
+      { label: `同類宿數`, value: `${total} / 27`, note: `從任一本命宿數起，屬${kindText}的宿位數。`, basis: 'count' },
+      ...(lunar && sky ? [{ label: '兩種口徑', value: contrastText,
+        note: `${label('lunar')}：${kindsOf(lunar)}｜${label('sky')}：${kindsOf(sky)}`, basis: /** @type {const} */ ('calc') }] : []),
+    ];
+    const headline = pairHeadline({ lead, facts, className: 'sk-headline' });
+    if (candidates) headline.append(el('p', { class: 'zodiac-partial' }, icon('info'), `本命宿有候選，共 ${data.combos.length} 組，目前顯示第 ${Math.min(comboIndex, data.combos.length - 1) + 1} 組。`));
+    const isDefault = data.basis === 'lunar' && data.boundary === 'midnight' && data.leap === 'base';
+    summarySlot.replaceChildren(headline, pairHighlightStrip({ systemId: 'sukuyodo', result, isDefault, onShow: (signalId) => {
+      const index = data.combos.findIndex((item) => signalId.includes(`:${mansions[item.a].name}${mansions[item.b].name}:`));
+      if (index >= 0) comboIndex = index;
+      selected = null;
+      explore = null;
+      center = { type: 'person', side: 'a' };
+      render(false);
+      panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    } }));
   }
 
   /** @param {number} x @param {number} y @param {string[]} [names] */

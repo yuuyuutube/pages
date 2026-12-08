@@ -1,4 +1,4 @@
-import { el } from '../../ui/dom.js';
+import { el, idFor } from '../../ui/dom.js';
 import { icon } from '../../ui/icons.js';
 import { branchOrder, extraGroups, threeSidesAndOpposite } from './engine.js';
 import { extraGroupReadings, glossary, knowledgeSource, palaceLabel, palaces, stars, transformationReadings } from './knowledge.js';
@@ -7,7 +7,7 @@ import { extraGroupReadings, glossary, knowledgeSource, palaceLabel, palaces, st
 /** @typedef {ZiweiResult['data']['palaces'][number]} Palace */
 /** @typedef {{type: string; star: string; branch: string | null}[]} Transformations */
 /** @typedef {{label: string; anchorBranch: string; byBranch: {branch: string; name: string}[]; transformations: Transformations; stars?: {branch: string; names: string[]}[]}} Layer */
-/** @typedef {{ extras?: boolean; selfMarks?: boolean }} ViewOptions */
+/** @typedef {{ extras?: boolean; selfMarks?: boolean; flights?: boolean }} ViewOptions */
 /** @typedef {ZiweiResult['data']['flights'][number]} Flight */
 
 const grid = [[4,3], [4,2], [4,1], [3,1], [2,1], [1,1], [1,2], [1,3], [1,4], [2,4], [3,4], [4,4]];
@@ -117,6 +117,114 @@ function palaceDetails(palace, layer, result, select) {
     flight ? flightDetails(result, flight, select) : null);
 }
 
+const svgNs = 'http://www.w3.org/2000/svg';
+/** @param {string} tag @param {Record<string, string | number>} attrs */
+function svgNode(tag, attrs) {
+  const node = document.createElementNS(svgNs, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  return node;
+}
+/** 四化類別：顏色之外再用虛線樣式區分，色弱也分得出。 */
+export const flightStyles = /** @type {const} */ ({
+  化祿: { tone: 'lu', dash: '' }, 化權: { tone: 'quan', dash: '7 4' }, 化科: { tone: 'ke', dash: '1.5 4' }, 化忌: { tone: 'ji', dash: '8 3 1.5 3' },
+});
+
+/** 盤面疊圖：選宮的三方四正連線、本宮宮干飛化箭頭、本層四化由中宮拉出的線。只作視覺輔助，文字資料在右側面板。
+ * @param {HTMLElement} chart @param {Map<string, HTMLElement>} buttons @param {HTMLElement} center */
+function flightLayer(chart, buttons, center) {
+  const layer = svgNode('svg', { class: 'zi-flight-layer', 'aria-hidden': 'true', focusable: 'false' });
+  const defs = svgNode('defs', {});
+  /** @type {Record<string, string>} */
+  const markers = {};
+  for (const [type, { tone }] of Object.entries(flightStyles)) {
+    const id = idFor(`zi-arrow-${tone}`);
+    markers[type] = id;
+    const marker = svgNode('marker', { id, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    marker.append(svgNode('path', { d: 'M0 0L8 4L0 8z', class: `zi-flight-head zi-tone-${tone}` }));
+    defs.append(marker);
+  }
+  /** @type {null | (() => void)} */
+  let last = null;
+  /** @param {{ branch: string; flows: { type: string; target: string | null }[]; natal: { type: string; branch: string | null }[]; flights: boolean }} state */
+  function draw({ branch, flows, natal, flights }) {
+    last = () => draw({ branch, flows, natal, flights });
+    const box = chart.getBoundingClientRect();
+    layer.replaceChildren(defs);
+    if (!box.width || !box.height) return;
+    layer.setAttribute('viewBox', `0 0 ${box.width.toFixed(1)} ${box.height.toFixed(1)}`);
+    /** 宮位中心往盤心收一點，線條少壓到星名。 @param {string} key */
+    const at = (key) => {
+      const rect = buttons.get(key)?.getBoundingClientRect();
+      if (!rect) return [box.width / 2, box.height / 2];
+      const x = rect.left - box.left + rect.width / 2;
+      const y = rect.top - box.top + rect.height / 2;
+      return [x + (box.width / 2 - x) * .22, y + (box.height / 2 - y) * .22];
+    };
+    const hub = center.getBoundingClientRect();
+    const middle = [hub.left - box.left + hub.width / 2, hub.top - box.top + hub.height / 2];
+    const { trines, opposite } = threeSidesAndOpposite(branch);
+    const [sx, sy] = at(branch);
+    const square = svgNode('g', { class: 'zi-square-lines' });
+    square.append(svgNode('path', { d: `M${[branch, ...trines].map((key) => at(key).map((v) => v.toFixed(1)).join(' ')).join('L')}Z`, class: 'zi-square-trine' }),
+      svgNode('path', { d: `M${sx.toFixed(1)} ${sy.toFixed(1)}L${at(opposite).map((v) => v.toFixed(1)).join(' ')}`, class: 'zi-square-opposite' }));
+    layer.append(square);
+    if (!flights) return;
+    // 本層四化：由中宮拉到星曜所在宮，線尾一個圓點。
+    const marks = svgNode('g', { class: 'zi-natal-lines' });
+    natal.forEach(({ type, branch: target }) => {
+      if (!target) return;
+      const style = flightStyles[/** @type {keyof typeof flightStyles} */ (type)];
+      if (!style) return;
+      const [tx, ty] = at(target);
+      // 從中宮邊緣出發，不壓到中宮的文字與小圖。
+      const scale = Math.min(Math.abs(hub.width / 2 / ((tx - middle[0]) || 1e-6)), Math.abs(hub.height / 2 / ((ty - middle[1]) || 1e-6)), 1);
+      const [ox, oy] = [middle[0] + (tx - middle[0]) * scale, middle[1] + (ty - middle[1]) * scale];
+      marks.append(svgNode('path', { d: `M${ox.toFixed(1)} ${oy.toFixed(1)}L${tx.toFixed(1)} ${ty.toFixed(1)}`, class: `zi-natal-line zi-tone-${style.tone}`, 'stroke-dasharray': style.dash }),
+        svgNode('circle', { cx: tx.toFixed(1), cy: ty.toFixed(1), r: 3.5, class: `zi-natal-dot zi-tone-${style.tone}` }));
+    });
+    layer.append(marks);
+    // 宮干飛化：由選定宮彎向落點宮；同宮自化畫成小圈。
+    const arrows = svgNode('g', { class: 'zi-flight-arrows' });
+    flows.forEach(({ type, target }, slot) => {
+      const style = flightStyles[/** @type {keyof typeof flightStyles} */ (type)];
+      if (!target || !style) return;
+      if (target === branch) {
+        const r = 9 + slot * 3;
+        arrows.append(svgNode('circle', { cx: sx.toFixed(1), cy: (sy - r).toFixed(1), r, class: `zi-flight-loop zi-tone-${style.tone}`, 'stroke-dasharray': style.dash }));
+        return;
+      }
+      const [tx, ty] = at(target);
+      const bend = .18 + slot * .07;
+      const cx = (sx + tx) / 2 + (middle[0] - (sx + tx) / 2) * bend * 2 + (ty - sy) * bend * .35;
+      const cy = (sy + ty) / 2 + (middle[1] - (sy + ty) / 2) * bend * 2 - (tx - sx) * bend * .35;
+      arrows.append(svgNode('path', { d: `M${sx.toFixed(1)} ${sy.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}`,
+        class: `zi-flight-arrow zi-tone-${style.tone}`, 'stroke-dasharray': style.dash, 'marker-end': `url(#${markers[type]})` }));
+    });
+    layer.append(arrows);
+  }
+  // 盤面尺寸改變時重畫；盤面被換掉後停止觀察。
+  const observer = new ResizeObserver(() => {
+    if (!chart.isConnected) { observer.disconnect(); return; }
+    last?.();
+  });
+  observer.observe(chart);
+  return { node: layer, draw };
+}
+
+/** 疊圖圖例：說明線型，與盤面對照。 */
+export function flightLegend() {
+  const swatch = (/** @type {string} */ tone, /** @type {string} */ dash, /** @type {string} */ cls = 'zi-flight-arrow') => {
+    const svg = svgNode('svg', { viewBox: '0 0 26 8', class: 'zi-legend-swatch', 'aria-hidden': 'true' });
+    svg.append(svgNode('path', { d: 'M1 4H25', class: `${cls} zi-tone-${tone}`, 'stroke-dasharray': dash }));
+    return svg;
+  };
+  return el('ul', { class: 'zi-flight-legend' },
+    el('li', {}, swatch('trine', '', 'zi-square-trine'), '三方'),
+    el('li', {}, swatch('opposite', '3 2', 'zi-square-opposite'), '對宮'),
+    ...Object.entries(flightStyles).map(([type, { tone, dash }]) => el('li', {}, swatch(tone, dash), type)),
+    el('li', { class: 'zi-small' }, '箭頭：選定宮的宮干飛化；由中宮拉出的線：本層四化所在宮。'));
+}
+
 /** @param {ZiweiResult} result @param {Layer} layer @param {ViewOptions} [options] @param {string} [initial] */
 export function palaceView(result, layer, options = {}, initial = layer.anchorBranch) {
   const chart = el('div', { class: 'zi-chart', 'aria-label': `${layer.label}十二宮` });
@@ -158,6 +266,8 @@ export function palaceView(result, layer, options = {}, initial = layer.anchorBr
     chart.append(button);
   }
   chart.append(center);
+  const overlay = flightLayer(chart, buttons, center);
+  chart.append(overlay.node);
   /** @param {string} branch */
   function select(branch) {
     const target = result.data.palaces.find((palace) => palace.branch === branch);
@@ -168,6 +278,8 @@ export function palaceView(result, layer, options = {}, initial = layer.anchorBr
       button.toggleAttribute('data-related', trines.includes(item));
       button.toggleAttribute('data-opposite', opposite === item);
     }
+    overlay.draw({ branch, flows: result.data.flights.find((item) => item.branch === branch)?.flows ?? [],
+      natal: layer.transformations, flights: options.flights !== false });
     const targetName = layer.byBranch.find((item) => item.branch === branch)?.name ?? target.name;
     center.replaceChildren(el('p', { class: 'zi-center-title' }, `${palaceLabel(targetName)}`), relationMap(branch),
       el('p', { class: 'zi-center-label' }, '三方四正'));
@@ -195,7 +307,7 @@ export function palaceView(result, layer, options = {}, initial = layer.anchorBr
     });
     return key;
   });
-  const node = el('div', { class: 'zi-explorer' }, chart, el('div', { class: 'zi-inspector' },
+  const node = el('div', { class: 'zi-explorer' }, el('div', { class: 'zi-chart-wrap' }, chart, flightLegend()), el('div', { class: 'zi-inspector' },
     el('div', { class: 'paper zi-box zi-four' }, el('h2', {}, `${layer.label === '本命' ? '生年' : layer.label}四化`),
       el('div', { class: 'zi-sihua-list' }, ...marks), explanation('四化如何疊入', el('p', {}, glossary.四化))),
     el('div', { class: 'paper zi-box' }, details, circles,

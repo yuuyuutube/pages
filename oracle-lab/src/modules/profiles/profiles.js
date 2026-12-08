@@ -12,19 +12,59 @@ import { icon } from '../../ui/icons.js';
 import { speech } from '../../ui/npc.js';
 import { resetSound } from '../../ui/sound.js';
 import { editProfile } from './profile-form.js';
+import { field } from '../../ui/fields.js';
+import { chapters } from '../../app/config.js';
+import { threeNumbers } from '../home/numbers.js';
+import { clearExplored, completeness } from '../home/progress.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 
 const pageSize = 4;
+
+/** @type {Map<string, ReturnType<typeof threeNumbers>>} */
+const numberCache = new Map();
+/** 三個數依卡片 id 與更新時間快取，翻頁時不重算。 @param {Profile} profile */
+function numbersOf(profile) {
+  const key = `${profile.id}|${profile.updatedAt}`;
+  let value = numberCache.get(key);
+  if (!value) numberCache.set(key, value = threeNumbers(profile));
+  return value;
+}
+
+/** 新使用者的逐步說明：每一步補上的欄位會讓哪些篇目可以完整計算。 */
+function setupSteps() {
+  const live = chapters.filter(({ load }) => load);
+  /** @param {string[]} fields */
+  const ready = (fields) => live.filter(({ requires = ['date'] }) => requires.every((item) => fields.includes(item)));
+  const steps = [
+    { text: '填暱稱與出生日期', fields: ['date'] },
+    { text: '補上確切出生時間與傳統排盤參數', fields: ['date', 'time', 'parameter'] },
+    { text: '確認出生地的經緯度', fields: ['date', 'time', 'parameter', 'place'] },
+  ];
+  /** @type {Set<string>} */
+  let before = new Set();
+  return el('ol', { class: 'profile-steps', 'aria-label': '建立生辰卡的步驟' }, ...steps.map(({ text, fields }) => {
+    const unlocked = ready(fields);
+    const added = unlocked.filter(({ id }) => !before.has(id)).map(({ name }) => name);
+    before = new Set(unlocked.map(({ id }) => id));
+    return el('li', {}, el('strong', {}, text),
+      el('span', {}, `可完整計算 ${unlocked.length}／${live.length} 篇${added.length ? `，新增 ${added.join('、')}` : ''}`));
+  }));
+}
 
 /** @param {import('../../app/config.js').PageContext} context */
 export function mount({ store, signal }) {
   let page = 0;
   /** @type {{ id: number; x: number } | undefined} */
   let pointerStart;
-  const title = el('h1', {}, '人物資料');
+  const title = el('h1', {}, '我的生辰卡');
   const list = el('ul', { class: 'person-list', 'aria-label': '生辰卡清單' });
-  const empty = el('div', { class: 'profile-empty' }, birthCardArt(), speech(copy.empty));
+  const empty = el('div', { class: 'profile-empty' }, birthCardArt(), speech(copy.empty), setupSteps());
+  const search = field('搜尋生辰卡', { type: 'search', placeholder: '輸入暱稱', autocomplete: 'off', enterkeyhint: 'search' });
+  search.node.classList.add('profile-search');
+  search.input.addEventListener('input', () => { page = 0; render(); });
+  const noMatch = el('p', { class: 'profile-no-match', role: 'status', hidden: true }, '沒有符合的暱稱。');
+  const insights = el('div', { class: 'profile-insights' });
   const create = button('新增生辰卡', 'primary', () => { editProfile(store, signal, undefined, create); });
   create.prepend(icon('plus'));
   const importInput = el('input', { type: 'file', accept: 'application/json,.json', tabindex: '-1', hidden: true });
@@ -35,6 +75,7 @@ export function mount({ store, signal }) {
     run: async () => {
       await store.clear();
       resetSound();
+      clearExplored();
       window.dispatchEvent(new Event('oracle:soundchange'));
       announce('抽屜已經清空囉。');
     },
@@ -43,11 +84,11 @@ export function mount({ store, signal }) {
   const previous = iconButton('left', '上一頁', () => flip(-1));
   const next = iconButton('right', '下一頁', () => flip(1));
   const pager = el('div', { class: 'book-pager' }, previous, pagerText, next);
-  const book = el('div', { class: 'profile-book paper', 'aria-label': '生辰卡冊' }, list, empty, pager);
+  const book = el('div', { class: 'profile-book paper', 'aria-label': '生辰卡冊' }, list, noMatch, empty, pager);
   const node = el('section', { class: 'content-wrap profile-page' },
     el('div', { class: 'page-heading' }, title,
       el('div', { class: 'page-actions' }, importInput, importButton, exportButton, clearButton)),
-    book,
+    search.node, book, insights,
     el('div', { class: 'page-footer' }, create));
   node.addEventListener('create-profile', () => { editProfile(store, signal, undefined, create); });
 
@@ -111,7 +152,7 @@ export function mount({ store, signal }) {
       el('span', { class: 'person-icon' }, icon('profile')),
       el('span', { class: 'person-identity' },
         el('strong', {}, nickname), el('span', { class: 'data-text' }, displayDate(birth.date)),
-        profileTagBadges(profile.tags)),
+        profileTagBadges(profile.tags), personBadges(profile)),
       isActive ? el('span', { class: 'person-current' }, icon('check'), el('span', { class: 'sr-only' }, '使用中')) : null);
     control.addEventListener('click', () => { void perform(() => store.select(id), `現在使用 ${nickname}。`, control); });
     const edit = iconButton('pencil', `編輯 ${nickname}`, () => editProfile(store, signal, profile, () => {
@@ -137,17 +178,65 @@ export function mount({ store, signal }) {
       control, el('div', { class: 'person-tools' }, edit, duplicate, pin, save, remove));
   }
 
+  /** 卡片小章：生命數、本命星、出生 Kin。 @param {Profile} profile */
+  function personBadges(profile) {
+    const { labels } = numbersOf(profile);
+    return el('span', { class: 'person-badges' }, ...[labels.lifePath, labels.natalStar, labels.kin].map((text) => el('span', {}, text)));
+  }
+
+  function filtered() {
+    const query = search.input.value.trim().toLowerCase();
+    return query ? store.current.profiles.filter(({ nickname }) => nickname.toLowerCase().includes(query)) : store.current.profiles;
+  }
+
+  /** 使用中卡片的資料完整度，以及所有卡片之間的三個數巧合（只計數）。 */
+  function renderInsights() {
+    const state = store.current;
+    const person = store.active;
+    const parts = [];
+    if (person) {
+      const { ready, total, gaps } = completeness(person);
+      parts.push(el('section', { class: 'paper profile-complete', 'aria-label': `${person.nickname} 的資料完整度` },
+        el('h2', {}, '資料完整度'),
+        el('p', {}, el('strong', {}, `${ready}／${total}`), ` 篇可用「${person.nickname}」完整計算。`),
+        el('span', { class: 'profile-meter', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${(ready / total * 100).toFixed(1)}%` })),
+        gaps.length ? el('ul', {}, ...gaps.map(({ item, chapters: names }) =>
+          el('li', {}, el('strong', {}, `缺${item}`), `：影響 ${names.join('、')}`))) : el('p', {}, '所有已開放篇目都能完整計算。')));
+    }
+    if (state.profiles.length > 1) {
+      /** @type {Map<string, number>} */
+      const groups = new Map();
+      for (const profile of state.profiles) {
+        const { lifePath, natalStars, kins } = numbersOf(profile);
+        const keys = [lifePath ? `生命數 ${lifePath.value}` : '', natalStars.length === 1 ? numbersOf(profile).labels.natalStar : '',
+          kins.length === 1 ? `Kin ${kins[0]}` : ''].filter(Boolean);
+        for (const key of keys) groups.set(key, (groups.get(key) ?? 0) + 1);
+      }
+      const shared = [...groups.entries()].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]);
+      parts.push(el('section', { class: 'paper profile-coincidence' }, el('h2', {}, '卡片之間的巧合'),
+        shared.length ? el('ul', {}, ...shared.map(([key, count]) => el('li', {}, el('strong', {}, key), ` · ${count} 張卡相同`)))
+          : el('p', {}, `${state.profiles.length} 張卡的生命數、本命星與出生 Kin 沒有重複。`),
+        el('p', { class: 'profile-note' }, '只比對這台裝置上的卡片，交節或閏日候選未定的項目不列入。',
+          el('a', { href: '#/bond/matrix' }, '到多人關係矩陣看兩兩關係'))));
+    }
+    insights.replaceChildren(...parts);
+  }
+
   function render() {
     const state = store.current;
-    const lastPage = Math.ceil(state.profiles.length / pageSize) - 1;
+    const shown = filtered();
+    search.node.hidden = state.profiles.length <= pageSize && !search.input.value;
+    renderInsights();
+    const lastPage = Math.max(0, Math.ceil(shown.length / pageSize) - 1);
     page = Math.max(0, Math.min(page, lastPage));
     const focus = document.activeElement;
     const focusedRow = focus?.closest('[data-person]');
     const focusedAction = focus?.getAttribute('data-action');
-    const visible = state.profiles.slice(page * pageSize, (page + 1) * pageSize);
+    const visible = shown.slice(page * pageSize, (page + 1) * pageSize);
     list.replaceChildren(...visible.map(personCard));
-    list.hidden = !state.profiles.length;
-    empty.hidden = !list.hidden;
+    list.hidden = !shown.length;
+    empty.hidden = state.profiles.length > 0;
+    noMatch.hidden = !state.profiles.length || shown.length > 0;
     exportButton.disabled = !state.profiles.length;
     pager.hidden = lastPage < 1;
     previous.disabled = page === 0;
@@ -167,7 +256,7 @@ export function mount({ store, signal }) {
   /** @param {number} delta */
   function flip(delta) {
     const target = page + delta;
-    if (target < 0 || target >= Math.ceil(store.current.profiles.length / pageSize)) return;
+    if (target < 0 || target >= Math.ceil(filtered().length / pageSize)) return;
     page = target;
     render();
   }
@@ -193,7 +282,7 @@ export function mount({ store, signal }) {
   let displayedActive = store.current.activeId;
   const update = () => {
     if (store.current.activeId && store.current.activeId !== displayedActive) {
-      const index = store.current.profiles.findIndex(({ id }) => id === store.current.activeId);
+      const index = filtered().findIndex(({ id }) => id === store.current.activeId);
       if (index >= 0) page = Math.floor(index / pageSize);
     }
     displayedActive = store.current.activeId;

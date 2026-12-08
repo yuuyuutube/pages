@@ -246,3 +246,23 @@ export const galacticPairEngine = registerPairEngine({
     };
   },
 });
+
+/** 從參考日起連續幾年的個人年對照：每過一個生日加 105 Kin，所以第 n 年就是參考日個人年加 105n。
+ * 只回傳 Kin 與關係，不含年齡或換年日期。 @param {Combo['annual']} annual @param {number} [count] */
+export function annualSeries(annual, count = 13) {
+  if (annual.a === null || annual.b === null) return [];
+  const [a, b] = [annual.a, annual.b];
+  return Array.from({ length: count }, (_, offset) => {
+    const [x, y] = [decodeKin(a + 105 * offset), decodeKin(b + 105 * offset)];
+    return { offset, a: x.kin, b: y.kin, merged: combine(x, y).kin, relations: kinRelations(x, y) };
+  });
+}
+
+/** 對任一個 Kin，260 個 Kin 中只有一個符合的關係（同 Kin、隱藏推動），畫面上另外標示。 */
+export const rareRelations = /** @type {RelationId[]} */ (['same-kin', 'occult']);
+
+/** 合盤算式：兩個 Kin 相加，超過 260 時折回。 @param {number} x @param {number} y */
+export function mergeFormula(x, y) {
+  const merged = decodeKin(x + y).kin;
+  return { text: `${x} ＋ ${y} → ${merged}`, sum: x + y, merged, wrapped: x + y > 260, portal: isPortal(merged) };
+}

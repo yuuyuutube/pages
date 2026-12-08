@@ -169,3 +169,18 @@ export const numerologyPairEngine = registerPairEngine({
     };
   },
 });
+
+/** 一項核心數字的歸約步驟，逐步呈現用。只在畫面上使用，不放進匯出。
+ * @param {{ initial: number; steps: { digits: number[]; sum: number }[] }} reduction @param {string} [lead] 第一步之前的算式 */
+export function reductionSteps(reduction, lead = '') {
+  return [lead ? `${lead} = ${reduction.initial}` : String(reduction.initial),
+    ...reduction.steps.map(({ digits, sum }) => `${digits.join(' + ')} = ${sum}`)];
+}
+
+/** 一句話抬頭：生命數的關係與固定的個人年差。 @param {ReadyNumbers} a @param {ReadyNumbers} b @param {Relation} relation @param {number} yearOffset */
+export function headlineText(a, b, relation, yearOffset) {
+  const life = relation === 'same' ? `生命數同為 ${a.lifePath.value}`
+    : relation === 'same-root' ? `生命數 ${a.lifePath.value} 與 ${b.lifePath.value} 同根數 ${a.lifePath.root}`
+      : `生命數 ${a.lifePath.value} 與 ${b.lifePath.value}`;
+  return `${life}；${yearOffset ? `個人年永遠相差 ${yearOffset} 步` : '個人年每年同步'}`;
+}

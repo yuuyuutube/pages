@@ -12,7 +12,9 @@ import { elementOf } from '../../bazi/knowledge.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
 import { kindLines, kindNames } from '../zodiac/knowledge.js';
-import { baziPairEngine, positionMeanings, positions, sources } from './engine.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { baziPairEngine, hourScan, positionMeanings, positions, sources } from './engine.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
 /** @typedef {import('../../../core/contracts.js').Profile} Profile */
@@ -69,6 +71,32 @@ const kindLabel = (relation) => relation.kind === 'stem-combo' ? '天干五合' 
 /** @param {CrossLink} link @param {number} index */
 const linkKey = (link, index) => `${link.layer}:${link.a}${link.b}:${link.relations[index].kind}:${'group' in link.relations[index] ? link.relations[index].group ?? '' : ''}`;
 
+/** 圖上空間有限，暱稱過長時截短。 @param {string} name */
+const short = (name) => name.length > 4 ? `${name.slice(0, 4)}…` : name;
+
+/** 調候用神出現在對方哪些格子：鍵為「格子所屬方:柱位:干支層」，值為說明。 @param {BaziPairData} data @param {{ a: Profile; b: Profile }} pair */
+export function climateMarks(data, pair) {
+  /** @type {Map<string, string[]>} */
+  const marks = new Map();
+  for (const owner of /** @type {const} */ (['a', 'b'])) {
+    const found = data.climate[owner];
+    if (!found) continue;
+    const other = owner === 'a' ? 'b' : 'a';
+    data.people[other].pillars.forEach((pillar, position) => {
+      if (!pillar) return;
+      for (const stem of found.stems) {
+        const add = (/** @type {'stem' | 'branch'} */ part, /** @type {string} */ text) => {
+          const key = `${other}:${position}:${part}`;
+          marks.set(key, [...(marks.get(key) ?? []), text]);
+        };
+        if (pillar.stem === stem) add('stem', `${pair[owner].nickname}的調候用神${stem}`);
+        if (pillar.hidden.includes(stem)) add('branch', `${pair[owner].nickname}的調候用神${stem}（藏干）`);
+      }
+    });
+  }
+  return marks;
+}
+
 /** @param {BondAppContext} context */
 export function mountBondApp({ store, bond, signal, app }) {
   const settings = { zi: /** @type {'same' | 'next'} */ ('same'), selfPunishment: true, internal: false };
@@ -87,6 +115,10 @@ export function mountBondApp({ store, bond, signal, app }) {
   let motionScope = null;
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
+  /** 日主對望卡目前朝向：false 為 A 看 B。 */
+  let flipped = false;
+  /** 未知時辰掃描的快取，只在記憶體。 @type {{ key: string; scans: ReturnType<typeof hourScan>[] } | null} */
+  let scanCache = null;
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const layerPicker = segments('圖層', layers.map(({ value, label }) => ({ value, label })), layer, (value) => {
@@ -108,7 +140,9 @@ export function mountBondApp({ store, bond, signal, app }) {
   const panelHeading = el('h2', { id: idFor('bazi-pair-panel') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app bazi-pair-app' }, selector.node, toolbar,
+  // 抬頭與亮點條放在結果最上方，隨結果重畫。
+  const summarySlot = el('div', { class: 'bazi-summary-slot' });
+  const root = el('div', { class: 'zodiac-app bazi-pair-app' }, selector.node, toolbar, summarySlot,
     el('div', { class: 'zodiac-stage paper' }, stage, panel), reference());
 
   async function compute() {
@@ -164,6 +198,9 @@ export function mountBondApp({ store, bond, signal, app }) {
     const data = result?.data ?? null;
     const board = /** @type {SVGSVGElement} */ (svg('svg', { viewBox: `0 0 ${width} ${height}`, class: `bazi-pair-board layer-${layer}`, role: 'group' }));
     const linked = cell ? linkedCells(cell) : new Set();
+    const climate = data && pair ? climateMarks(data, pair) : new Map();
+    /** @param {Side} side */
+    const nameOf = (side) => pair ? pair[side].nickname : side.toUpperCase();
 
     /** @type {Element[]} */
     const aCells = [];
@@ -181,13 +218,14 @@ export function mountBondApp({ store, bond, signal, app }) {
           const key = `${side}:${position}:${part}`;
           const isSelected = cell?.side === side && cell.position === position && cell.part === part;
           const candidates = person?.candidates[position] ?? [];
+          const climateHits = climate.get(key) ?? [];
           const node = svg('g', {
             class: ['bazi-cell', `person-${side}`, pillar ? `tone-${toneOf(char)}` : 'is-unknown', isSelected && 'is-selected',
-              linked.has(key) && 'is-linked', part === 'stem' && position === 2 && 'is-master'].filter(Boolean).join(' '),
+              linked.has(key) && 'is-linked', part === 'stem' && position === 2 && 'is-master', climateHits.length && 'is-climate'].filter(Boolean).join(' '),
             'data-key': `cell:${key}`, tabindex: pillar ? 0 : -1, role: pillar ? 'button' : 'img',
-            'aria-label': pillar ? `${side.toUpperCase()} ${positions[position]}${part === 'stem' ? '干' : '支'} ${char}，${elementOf(char)}` +
-              (part === 'stem' && viewer ? `，對方日主看為${tenGod(viewer, char)}` : '')
-              : `${side.toUpperCase()} ${positions[position]}柱未定${candidates.length ? `，候選 ${candidates.join('、')}` : ''}`,
+            'aria-label': pillar ? `${nameOf(side)} ${positions[position]}${part === 'stem' ? '干' : '支'} ${char}，${elementOf(char)}` +
+              (part === 'stem' && viewer ? `，對方日主看為${tenGod(viewer, char)}` : '') + (climateHits.length ? `，${climateHits.join('、')}` : '')
+              : `${nameOf(side)} ${positions[position]}柱未定${candidates.length ? `，候選 ${candidates.join('、')}` : ''}`,
             ...(pillar ? { 'aria-pressed': String(isSelected) } : {}),
           }, svg('rect', { x, y, width: cellW, height: cellH, rx: 3, class: 'bazi-cell-box' }),
           svg('text', { x: x + 7, y: y + 14, class: 'bazi-cell-caption' }, `${positions[position]}${part === 'stem' ? '干' : '支'}${part === 'stem' && position === 2 && layer !== 'ten-god' ? '・日主' : ''}`));
@@ -197,7 +235,14 @@ export function mountBondApp({ store, bond, signal, app }) {
             if (layer === 'ten-god' && viewer) {
               const god = part === 'stem' ? tenGod(viewer, char) : tenGod(viewer, /** @type {string} */ (pillar.hidden[0]));
               node.append(svg('text', { x: x + cellW - 7, y: y + 14, class: `bazi-cell-god god-${side === 'a' ? 'b' : 'a'}`, 'text-anchor': 'end' },
-                `${side === 'a' ? 'B' : 'A'}看${god}`));
+                `${short(nameOf(side === 'a' ? 'b' : 'a'))}看${god}`));
+            }
+            // 調候命中直接標在格子上：對方的調候用神出現在這一格。
+            if (climateHits.length) {
+              node.append(svg('g', { class: 'bazi-cell-climate', 'aria-hidden': 'true' },
+                svg('title', {}, climateHits.join('、')),
+                svg('rect', { x: x + cellW - 24, y: y + cellH - 20, width: 18, height: 16, rx: 2 }),
+                svg('text', { x: x + cellW - 15, y: y + cellH - 12, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, '調')));
             }
           } else {
             node.append(svg('text', { x: x + cellW / 2, y: y + cellH / 2 + 6, class: 'bazi-cell-unknown', 'text-anchor': 'middle', 'dominant-baseline': 'central' },
@@ -253,7 +298,7 @@ export function mountBondApp({ store, bond, signal, app }) {
           line.setAttribute('tabindex', '0');
           line.setAttribute('role', 'button');
           line.setAttribute('data-key', `link:${key}`);
-          line.setAttribute('aria-label', `A ${positions[link.a]}${link.charA} 與 B ${positions[link.b]}${link.charB}：${relation.name}，查看依據`);
+          line.setAttribute('aria-label', `${nameOf('a')} ${positions[link.a]}${link.charA} 與 ${nameOf('b')} ${positions[link.b]}${link.charB}：${relation.name}，查看依據`);
           const choose = () => { selected = selected === key ? null : key; render(false); };
           line.addEventListener('click', choose);
           line.addEventListener('keydown', (event) => {
@@ -278,12 +323,12 @@ export function mountBondApp({ store, bond, signal, app }) {
         const [ha, hb] = [a / max * 52, b / max * 52];
         const tone = tones[/** @type {keyof typeof tones} */ (element)];
         lineLayers.push(svg('g', { class: `bazi-bars tone-${tone}` },
-          svg('title', {}, `${element}：A ${a}、B ${b}`),
+          svg('title', {}, `${element}：${nameOf('a')} ${a}、${nameOf('b')} ${b}`),
           svg('rect', { x: cx - 16, y: midY - 14 - ha, width: 32, height: ha, class: 'bazi-bar person-a' }),
           svg('rect', { x: cx - 16, y: midY + 14, width: 32, height: hb, class: 'bazi-bar person-b' }),
           svg('text', { x: cx, y: midY, class: 'bazi-bar-label', 'text-anchor': 'middle', 'dominant-baseline': 'central' }, element),
-          svg('text', { x: cx, y: midY - 20 - ha, class: 'bazi-bar-count', 'text-anchor': 'middle' }, `A ${a}`),
-          svg('text', { x: cx, y: midY + 26 + hb, class: 'bazi-bar-count', 'text-anchor': 'middle', 'dominant-baseline': 'hanging' }, `B ${b}`)));
+          svg('text', { x: cx, y: midY - 20 - ha, class: 'bazi-bar-count', 'text-anchor': 'middle' }, `${short(nameOf('a'))} ${a}`),
+          svg('text', { x: cx, y: midY + 26 + hb, class: 'bazi-bar-count', 'text-anchor': 'middle', 'dominant-baseline': 'hanging' }, `${short(nameOf('b'))} ${b}`)));
       });
     }
     if (data && layer === 'ten-god' && data.dayMasters) {
@@ -293,10 +338,10 @@ export function mountBondApp({ store, bond, signal, app }) {
       const from = [x - 18, cellY('a', 'stem', layer) + cellH + 2];
       /** @type {[number, number]} */
       const to = [x - 18, cellY('b', 'stem', layer) - 2];
-      lineLayers.push(relationLine('one-way', from, to, { source: 'a', title: `A 日主${ma}看 B 日主${mb}：${aSeesB}` }),
-        relationLine('one-way', [x + 18, from[1]], [x + 18, to[1]], { source: 'b', title: `B 日主${mb}看 A 日主${ma}：${bSeesA}` }),
-        svg('text', { x: x - 26, y: midY + 4, class: 'bazi-god-label god-a', 'text-anchor': 'end' }, `A看${aSeesB}`),
-        svg('text', { x: x + 26, y: midY + 4, class: 'bazi-god-label god-b' }, `B看${bSeesA}`));
+      lineLayers.push(relationLine('one-way', from, to, { source: 'a', title: `${nameOf('a')} 日主${ma}看 ${nameOf('b')} 日主${mb}：${aSeesB}` }),
+        relationLine('one-way', [x + 18, from[1]], [x + 18, to[1]], { source: 'b', title: `${nameOf('b')} 日主${mb}看 ${nameOf('a')} 日主${ma}：${bSeesA}` }),
+        svg('text', { x: x - 26, y: midY + 4, class: 'bazi-god-label god-a', 'text-anchor': 'end' }, `${short(nameOf('a'))}看${aSeesB}`),
+        svg('text', { x: x + 26, y: midY + 4, class: 'bazi-god-label god-b' }, `${short(nameOf('b'))}看${bSeesA}`));
     }
     board.append(...lineLayers);
 
@@ -310,7 +355,7 @@ export function mountBondApp({ store, bond, signal, app }) {
           const [start, end] = [Math.min(...xs), Math.max(...xs)];
           board.append(svg('path', { class: `bazi-internal person-${side}`,
             d: `M${start} ${edge}Q${(start + end) / 2} ${edge + lift * (16 + (end - start) / 12)} ${end} ${edge}` },
-          svg('title', {}, `${side.toUpperCase()} 盤內 ${relation.kind}：${relation.chars}`)));
+          svg('title', {}, `${nameOf(side)} 盤內 ${relation.kind}：${relation.chars}`)));
         }
       }
     }
@@ -320,6 +365,7 @@ export function mountBondApp({ store, bond, signal, app }) {
       : '八字雙柱工作台。選好人物 A 與 B 後顯示兩人的四柱。');
     stage.replaceChildren(board);
     currentSvg = board;
+    renderSummary(pair, data);
     renderPanel(pair, data);
     if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key="${focusedKey}"]`))?.focus();
 
@@ -360,11 +406,11 @@ export function mountBondApp({ store, bond, signal, app }) {
         const { link, relation } = found;
         panelHeading.textContent = relation.name;
         panelBody.replaceChildren(el('div', { class: 'zodiac-detail' },
-          el('p', {}, `A ${positions[link.a]}${link.layer === 'stem' ? '干' : '支'}${link.charA} ・ B ${positions[link.b]}${link.layer === 'stem' ? '干' : '支'}${link.charB}`),
+          el('p', {}, `${pair.a.nickname} ${positions[link.a]}${link.layer === 'stem' ? '干' : '支'}${link.charA} ・ ${pair.b.nickname} ${positions[link.b]}${link.layer === 'stem' ? '干' : '支'}${link.charB}`),
           el('p', {}, relation.basis),
           'missing' in relation && relation.missing ? el('p', { class: 'zodiac-partial' }, icon('info'), `完整組合還需要${relation.missing}；兩盤各占一支不成局。`) : '',
           link.a === 2 || link.b === 2 ? el('p', { class: 'zodiac-symmetric' }, `涉及日柱。傳統以日支為配偶宮、日干為自身；此處只標位置，不據此推斷事件。`) : '',
-          el('p', { class: 'zodiac-symmetric' }, '對稱關係：交換 A 與 B，關係本身不變。')),
+          el('p', { class: 'zodiac-symmetric' }, '對稱關係：交換兩人，關係本身不變。')),
         button('回到總覽', 'outline', () => { selected = null; render(false); }));
         return;
       }
@@ -415,16 +461,97 @@ export function mountBondApp({ store, bond, signal, app }) {
         el('small', {}, data.people[side].dayMaster ? `日主${data.people[side].dayMaster}（${elementOf(data.people[side].dayMaster ?? '')}）` : '日主未定')))),
       el('h3', {}, '日主'),
       data.dayMasters ? el('div', { class: 'zodiac-detail' },
-        el('p', {}, `A 日主${data.dayMasters.a}看 B 日主${data.dayMasters.b}為${data.dayMasters.aSeesB}；B 看 A 為${data.dayMasters.bSeesA}。`),
+        el('p', {}, `${pair.a.nickname}日主${data.dayMasters.a}看${pair.b.nickname}日主${data.dayMasters.b}為${data.dayMasters.aSeesB}；${pair.b.nickname}看${pair.a.nickname}為${data.dayMasters.bSeesA}。`),
         el('p', {}, `五行：${data.dayMasters.elements}${data.dayMasters.stems.length ? `；${data.dayMasters.stems.map(({ name }) => name).join('、')}` : ''}。`),
         el('p', { class: 'zodiac-symmetric' }, '十神有方向：交換觀察者，名稱通常不同。'))
         : el('p', { class: 'form-error' }, '至少一方的日柱未定（出生時間跨換日邊界），十神無法比對。'),
       el('h3', {}, '天干關係'), crossList('stem'),
       el('h3', {}, '地支關係'), crossList('branch'),
       el('h3', {}, '雙向十神'), tenGodTable(pair, data),
-      el('h3', {}, '五行對照'), elementTable(data),
+      el('h3', {}, '五行對照'), elementTable(pair, data),
       el('h3', {}, '調候對照'), climateBlock(pair, data),
+      scanBlock(pair),
       relationType ? el('p', { class: 'zodiac-symmetric' }, `已儲存的關係類型：${relationKinds.find(({ value }) => value === relationType)?.label ?? ''}。關係類型不影響計算。`) : '');
+  }
+
+  /** 一句話抬頭（日主對望卡）與亮點條。 @param {{ a: Profile; b: Profile } | null} pair @param {BaziPairData | null} data */
+  function renderSummary(pair, data) {
+    if (!pair || !data || !result) {
+      summarySlot.replaceChildren();
+      return;
+    }
+    const stems = data.cross.filter(({ layer: kind }) => kind === 'stem').reduce((sum, link) => sum + link.relations.length, 0);
+    const branchCount = data.cross.filter(({ layer: kind }) => kind === 'branch').reduce((sum, link) => sum + link.relations.length, 0);
+    const day = (/** @type {Side} */ side) => data.people[side].pillars[2]?.ganzhi ?? '未定';
+    const headline = pairHeadline({
+      lead: data.dayMasters ? masterCard(pair, data.dayMasters) : '至少一方的日柱未定（出生時間跨換日邊界），日主無法對望。',
+      facts: [
+        { label: `${pair.a.nickname}日柱`, value: day('a'), basis: 'tradition' },
+        { label: `${pair.b.nickname}日柱`, value: day('b'), basis: 'tradition' },
+        ...(data.dayMasters ? [{ label: '日主五行', value: data.dayMasters.elements, basis: /** @type {const} */ ('tradition') }] : []),
+        { label: '跨盤天干關係', value: `${stems} 項`, basis: 'count' },
+        { label: '跨盤地支關係', value: `${branchCount} 項`, basis: 'count' },
+      ],
+    });
+    const strip = pairHighlightStrip({ systemId: 'bazi', result, isDefault: settings.zi === 'same' && settings.selfPunishment,
+      onShow: (signalId) => {
+        const key = signalId.replace(/^bazi:/, '');
+        const part = key.startsWith('branch:') ? 'branch' : 'stem';
+        layer = part;
+        selected = key;
+        cell = null;
+        syncLayer();
+        render(false);
+        panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      } });
+    summarySlot.replaceChildren(headline, strip);
+  }
+
+  /** 日主對望卡：「甲→庚：七殺｜庚→甲：偏財」，按一下翻到另一個方向。
+   * @param {{ a: Profile; b: Profile }} pair @param {NonNullable<BaziPairData['dayMasters']>} masters */
+  function masterCard(pair, masters) {
+    /** @param {Side} from */
+    const face = (from) => {
+      const to = from === 'a' ? 'b' : 'a';
+      const [x, y] = [masters[from], masters[to]];
+      const god = from === 'a' ? masters.aSeesB : masters.bSeesA;
+      return el('span', { class: `bazi-flip-face face-${from}`, 'aria-hidden': String((from === 'b') !== flipped) },
+        el('small', {}, `${pair[from].nickname} 看 ${pair[to].nickname}`), el('strong', {}, `${x}→${y}：${god}`));
+    };
+    const line = `${masters.a}→${masters.b}：${masters.aSeesB}｜${masters.b}→${masters.a}：${masters.bSeesA}`;
+    const card = el('button', { type: 'button', class: `bazi-flip${flipped ? ' is-flipped' : ''}`, 'aria-pressed': String(flipped),
+      'aria-label': `日主對望，目前${flipped ? `${pair.b.nickname}看${pair.a.nickname}` : `${pair.a.nickname}看${pair.b.nickname}`}，按一下換位看` },
+    el('span', { class: 'bazi-flip-inner' }, face('a'), face('b')), icon('swap'));
+    card.addEventListener('click', () => {
+      flipped = !flipped;
+      card.classList.toggle('is-flipped', flipped);
+      card.setAttribute('aria-pressed', String(flipped));
+      card.setAttribute('aria-label', `日主對望，目前${flipped ? `${pair.b.nickname}看${pair.a.nickname}` : `${pair.a.nickname}看${pair.b.nickname}`}，按一下換位看`);
+      card.querySelector('.face-a')?.setAttribute('aria-hidden', String(flipped));
+      card.querySelector('.face-b')?.setAttribute('aria-hidden', String(!flipped));
+    });
+    return el('span', { class: 'bazi-master-lead' }, el('span', { class: 'bazi-master-line' }, line), card);
+  }
+
+  /** 出生時間未知的一方：十二時辰掃描。只在記憶體計算，不進匯出。 @param {{ a: Profile; b: Profile }} pair */
+  function scanBlock(pair) {
+    const sides = /** @type {Side[]} */ ((/** @type {const} */ (['a', 'b'])).filter((side) => pair[side].birth.time.precision === 'unknown'));
+    if (!sides.length) return '';
+    const key = `${pair.a.id}:${pair.b.id}:${pair.a.updatedAt}:${pair.b.updatedAt}:${settings.zi}:${settings.selfPunishment}`;
+    if (scanCache?.key !== key) {
+      const context = makePairContext(pair.a, pair.b, { topic: bond.current.topic, rulesetId: baziPairEngine.ruleset.id,
+        settings: { zi: settings.zi, selfPunishment: settings.selfPunishment } });
+      scanCache = { key, scans: sides.map((side) => hourScan(pair.a, pair.b, context, side)) };
+    }
+    return el('div', { class: 'bazi-scan' }, ...scanCache.scans.flatMap((scan) => [
+      el('h3', {}, `${pair[scan.side].nickname}的十二時辰掃描`),
+      scan.items.length ? el('ul', { class: 'bazi-scan-list' }, ...scan.items.map((item) => el('li', {},
+        el('span', { class: 'bazi-scan-count', 'aria-label': `${scan.runs} 個時辰中有 ${item.hours.length} 個` },
+          el('b', {}, String(item.hours.length)), `／${scan.runs}`),
+        el('span', { class: 'bazi-scan-bar', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${(item.hours.length / Math.max(1, scan.runs) * 100).toFixed(1)}%` })),
+        el('strong', {}, item.label), el('small', {}, item.hours.join('、')))))
+        : el('p', { class: 'zodiac-symmetric' }, '十二個時辰的時柱與對方命盤都沒有傳統關係。'),
+    ]), el('p', { class: 'zodiac-symmetric' }, '出生時間未知，時柱不參與上方比對。這裡逐一代入十二時辰，計數涉及時柱的跨盤關係出現在幾個時辰；只是計數，不推定出生時辰，也不存檔或匯出。'));
   }
 
   function syncLayer() {
@@ -452,10 +579,10 @@ export function mountBondApp({ store, bond, signal, app }) {
           el('td', {}, cellText(aSeesB, position)), el('td', {}, cellText(bSeesA, position)))))));
   }
 
-  /** @param {BaziPairData} data */
-  function elementTable(data) {
+  /** @param {{ a: Profile; b: Profile }} pair @param {BaziPairData} data */
+  function elementTable(pair, data) {
     return el('div', { class: 'bazi-element-row' }, ...data.elements.map(({ element, a, b }) =>
-      el('span', { class: 'label-chip', 'data-tone': tones[/** @type {keyof typeof tones} */ (element)] }, el('b', {}, element), el('span', {}, `A ${a}・B ${b}`))),
+      el('span', { class: 'label-chip', 'data-tone': tones[/** @type {keyof typeof tones} */ (element)] }, el('b', {}, element), el('span', {}, `${short(pair.a.nickname)} ${a}・${short(pair.b.nickname)} ${b}`))),
     el('p', { class: 'zodiac-symmetric' }, '只數已確定柱位的天干與地支本字，不含藏干，也不判定誰補誰；旺衰與喜用屬單盤判斷，本頁不跨盤推論。'));
   }
 

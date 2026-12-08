@@ -14,11 +14,11 @@ const markerNotes = {
   相生或同氣: '該方入星與本命、月命兩星皆有相生或同五行關係，且沒有列出的凶方標記。',
 };
 
-/** @param {() => Query} current @param {() => { annual: number; monthly: number }} birth */
-export function travelPanel(current, birth) {
+/** @param {() => Query} current @param {() => { annual: number; monthly: number }} birth @param {AbortSignal} signal */
+export function travelPanel(current, birth, signal) {
   let chosen = '';
   const direction = picker('比較方位', [{ value: '', label: '八方一覽' }, ...directions.map(({ id, label }) => ({ value: id, label }))],
-    chosen, (value) => { chosen = value; render(); });
+    chosen, (value) => { chosen = value; render(); }, signal);
   const coordinates = ['起點緯度', '起點經度', '終點緯度', '終點經度'].map((name, i) =>
     field(name, { type: 'number', min: i % 2 ? '-180' : '-90', max: i % 2 ? '180' : '90', step: 'any', required: true }));
   const form = el('form', { class: 'ki-query-fields' }, ...coordinates.map(({ node }) => node),

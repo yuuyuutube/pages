@@ -9,10 +9,11 @@ import { picker, segments } from '../../ui/fields.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { bodygraph, layerGates } from './bodygraph.js';
-import { authorities, bodyNames, centerData, centerIds, channels, definitions, gateHexagrams, profileLines, streams, types } from './data.js';
+import { bodyNames, centerData, centerIds, channels, gateHexagrams, streams, types } from './data.js';
 import { approximateWindow, calculateHumanDesign } from './engine.js';
 import { openHumanDesignExport } from './exports.js';
 import { channelMeanings, gateMeanings, knowledgeSources } from './knowledge.js';
+import { centerSummary, cycleTimeline, highlightBlock, nearChannels, overviewCard, profileGrid, sensitivityCard } from './overview-view.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('./data.js').CenterId} CenterId */
@@ -22,25 +23,6 @@ import { channelMeanings, gateMeanings, knowledgeSources } from './knowledge.js'
 /** @typedef {import('./engine.js').HumanDesignResult} HumanDesignResult */
 
 const centerName = (/** @type {CenterId} */ id) => centerData[id].name;
-
-/** @param {Chart} chart */
-function overview(chart) {
-  const type = types[chart.type];
-  const authority = authorities[chart.authority];
-  const entries = [
-    ['類型', type.name, type.text],
-    ['策略', type.strategy, '在人類圖中，策略是按類型歸納的互動方式。'],
-    ['內在權威', authority.name, authority.text],
-    ['人生角色', chart.profile.join('/'), `人格爻：${profileLines[chart.profile[0] - 1]}。設計爻：${profileLines[chart.profile[1] - 1]}。`],
-    ['定義', definitions[chart.groups.length], chart.groups.length
-      ? chart.groups.map((ids) => ids.map(centerName).join('、')).join('／') : '目前沒有完整通道連接中心。'],
-    ['非自己主題', chart.notSelfTheme, '在人類圖中，用來留意日常遇到阻力時的感受。'],
-    ['標誌', chart.signature, '在人類圖中，表示順著自身策略與權威時可能感受到的狀態。'],
-    ['輪迴交叉', chart.incarnationCross.name, `${chart.incarnationCross.gateCode} · 人格與設計的太陽／地球閘門`],
-  ];
-  return el('dl', { class: 'paper hd-overview' }, ...entries.map(([title, label, description]) =>
-    el('div', {}, el('dt', {}, title), el('dd', {}, el('strong', {}, label), el('p', {}, description)))));
-}
 
 /** @param {Chart} chart @param {Stream} stream */
 function activationList(chart, stream) {
@@ -77,8 +59,8 @@ function channelList(chart) {
     })));
 }
 
-/** @param {Chart} chart @param {AbortSignal} signal */
-function chartView(chart, signal) {
+/** @param {Chart} chart @param {AbortSignal} signal @param {{ birth: number; certain: boolean }} context */
+function chartView(chart, signal, context) {
   /** @type {Layer} */
   let layer = 'both';
   /** @type {CenterId} */
@@ -159,8 +141,7 @@ function chartView(chart, signal) {
   }
 
   selectCenter(selected);
-  const node = el('div', { class: 'hd-chart' }, overview(chart),
-    el('div', { class: 'hd-graph-grid' },
+  const graphGrid = el('div', { class: 'hd-graph-grid' },
       el('div', { class: 'paper hd-graph-panel' },
         el('div', { class: 'hd-toolbar' }, layerPicker, motion.controls), graphic.node,
         el('div', { class: 'hd-key' },
@@ -170,15 +151,24 @@ function chartView(chart, signal) {
       el('section', { class: 'paper hd-inspect', 'aria-label': '中心與閘門' },
         el('h2', {}, '中心與閘門'),
         el('div', { class: 'hd-center-controls', role: 'group', 'aria-label': '選擇中心' }, ...centerControls.map(({ control }) => control)),
-        centerDetail, gateDetail)),
+        centerDetail, gateDetail));
+  const node = el('div', { class: 'hd-chart' }, overviewCard(chart), graphGrid,
+    centerSummary(chart, (id) => {
+      selectCenter(id);
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      graphGrid.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+    }),
+    el('div', { class: 'west-pair-grid' }, nearChannels(chart), sensitivityCard(chart, context.birth)),
+    profileGrid(chart),
     el('details', { class: 'paper hd-more' }, el('summary', {}, '人格與設計的星體定位'),
       el('div', { class: 'hd-activations' }, activationList(chart, 'personality'), activationList(chart, 'design'))),
     channelList(chart));
+  node.querySelector('.hd-overview')?.after(highlightBlock(chart, node, context.certain));
   return { node, play: motion.start };
 }
 
-/** @param {HumanDesignResult} result @param {Profile} profile @param {Profile[]} profiles @param {AbortSignal} signal */
-function resultView(result, profile, profiles, signal) {
+/** @param {HumanDesignResult} result @param {Profile} profile @param {Profile[]} profiles @param {AbortSignal} signal @param {boolean} animate */
+function resultView(result, profile, profiles, signal, animate) {
   let index = 0;
   let animation = new AbortController();
   const section = el('div', { class: 'hd-result' });
@@ -192,7 +182,7 @@ function resultView(result, profile, profiles, signal) {
     value: String(i),
     label: `候選 ${i + 1} · ${localTime.format(example)} · ${types[chart.type].name} ${chart.profile.join('/')}`,
   }));
-  const selection = options.length > 1 ? picker('選擇候選圖', options, '0', (value) => render(Number(value)), signal).node : null;
+  const selection = options.length > 1 ? picker('選擇候選圖', options, '0', (value) => render(Number(value), false), signal).node : null;
   const note = el('div', { class: 'hd-result-meta' });
   const body = el('div');
   section.append(el('div', { class: 'hd-result-head' }, title, exportButton), note);
@@ -201,8 +191,8 @@ function resultView(result, profile, profiles, signal) {
     ...result.warnings.map((warning) => el('li', {}, warning))));
   section.append(body);
 
-  /** @param {number} value */
-  function render(value) {
+  /** @param {number} value @param {boolean} [play] */
+  function render(value, play = true) {
     index = value;
     animation.abort();
     animation = new AbortController();
@@ -214,13 +204,14 @@ function resultView(result, profile, profiles, signal) {
       `人格 ${utcLabel(time)} UTC · 設計 ${utcLabel(design)} UTC · ${result.ruleset.lunarNodes}`),
     result.range ? el('p', { class: 'hd-meta' },
       `出生地時段 ${result.range.start}–${result.range.end} · ${result.sampleCount} 個取樣點 · ${result.candidates.length} 張候選圖`) : '');
-    const view = chartView(chart, animation.signal);
-    body.replaceChildren(view.node,
+    const view = chartView(chart, animation.signal, { birth: example, certain: result.completeness === 'complete' });
+    body.replaceChildren(view.node, cycleTimeline(example, animation.signal),
       transitPanel(chart, animation.signal), cyclesPanel(chart, example, animation.signal), partnerPanel(chart, profile, profiles, animation.signal));
-    view.play();
+    // 切換候選圖時不重播整段動畫，只換內容。
+    if (play) view.play();
   }
 
-  render(0);
+  render(0, animate);
   return { section, title };
 }
 
@@ -266,7 +257,8 @@ export function mount({ store, signal }) {
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
     edit.addEventListener('click', () => editProfile(store, signal, profile, () => setup.querySelector('.hd-edit button')));
-    button.addEventListener('click', () => {
+    /** @param {boolean} interactive */
+    const draw = (interactive) => {
       running?.abort();
       running = new AbortController();
       output.replaceChildren();
@@ -274,15 +266,16 @@ export function mount({ store, signal }) {
       try {
         const window = !exact && (start.value || end.value) ? { start: start.value, end: end.value } : null;
         const result = calculateHumanDesign(profile.birth, window);
-        const view = resultView(result, profile, store.current.profiles, running.signal);
+        const view = resultView(result, profile, store.current.profiles, running.signal, interactive);
         output.replaceChildren(view.section);
-        view.title.focus({ preventScroll: true });
+        if (interactive) view.title.focus({ preventScroll: true });
       } catch (issue) {
         running.abort();
         error.textContent = issue instanceof Error ? issue.message : '這張生辰卡暫時無法排圖。';
         error.hidden = false;
       }
-    });
+    };
+    button.addEventListener('click', () => draw(true));
     const clock = profile.birth.time;
     const description = el('div', {}, el('strong', {}, profile.nickname), el('p', { class: 'hd-meta' },
       `${displayDate(profile.birth.date)} · ${clock.precision === 'unknown' ? '時間不詳' : clock.value}`));
@@ -291,6 +284,8 @@ export function mount({ store, signal }) {
       el('p', { class: 'hd-meta' }, profile.birth.time.precision === 'approximate' ? `可填同一天的起訖。留空時取樣約略時間前後 30 分鐘（${approximateWindow(profile.birth.time)?.start}–${approximateWindow(profile.birth.time)?.end}），與緣分篇相同。` : '可填同一天的起訖。留空時取樣出生地的整天。'),
       el('div', { class: 'inline-tools' }, start.node, end.node));
     setup.replaceChildren(el('div', { class: 'hd-setup-top' }, description, tools), ...(exact ? [] : [timeWindow]), error);
+    // 有出生時間與時區時進頁直接排圖；時間不詳仍需先選時段。
+    if (clock.precision !== 'unknown' && profile.birth.place.timeZone) draw(false);
   }
   store.addEventListener('change', update, { signal });
   update();

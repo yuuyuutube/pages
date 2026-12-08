@@ -33,7 +33,7 @@ const roles = /** @type {const} */ ([
   ['天耗', '消耗與資源支出'], ['天蔭', '照應和承接'], ['天貴', '協助和提攜'],
   ['天刑', '約束與規範'], ['天印', '職分和信任'], ['天囚', '牽制和限制'], ['天權', '主事和權責'],
 ]);
-const transformOrder = /** @type {const} */ (['Mars', 'Apogee', 'Jupiter', 'Venus', 'Saturn', 'Moon', 'Mercury', 'Ziqi', 'Ketu', 'Rahu']);
+export const transformOrder = /** @type {const} */ (['Mars', 'Apogee', 'Jupiter', 'Venus', 'Saturn', 'Moon', 'Mercury', 'Ziqi', 'Ketu', 'Rahu']);
 const elements = { Sun: '火', Moon: '水', Mercury: '水', Venus: '金', Mars: '火', Jupiter: '木',
   Saturn: '土', Rahu: '火', Ketu: '土', Apogee: '水', Ziqi: '木' };
 const phases = '木火土金水';

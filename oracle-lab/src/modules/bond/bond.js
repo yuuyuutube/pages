@@ -8,6 +8,7 @@ import { button, iconLink } from '../../ui/buttons.js';
 import { el, idFor } from '../../ui/dom.js';
 import { announce } from '../../ui/feedback.js';
 import { picker } from '../../ui/fields.js';
+import { highlightSection, rarityFootnote } from '../../ui/highlights.js';
 import { icon } from '../../ui/icons.js';
 import { openBondExport } from './export.js';
 import { fictionalBackup, fictionalPeople } from './fixtures.js';
@@ -27,9 +28,9 @@ function availabilityOf(app, pair) {
   return pair && app.scope === 'pair' ? pairAvailability(app.requires, pair.a, pair.b) : null;
 }
 
-/** 應用清單：未完成的應用只顯示資料可用性與鎖，不顯示任何結果。
- * @param {BondStore} bond @param {string | undefined} active */
-function appList(bond, active) {
+/** 應用清單：未完成的應用只顯示資料可用性與鎖，不顯示任何結果。已開放的應用可附上結果小標（只列結構名稱，不列分數）。
+ * @param {BondStore} bond @param {string | undefined} active @param {Map<string, string[]>} [tags] */
+function appList(bond, active, tags) {
   const pair = bond.pairProfiles;
   return el('ul', { class: 'bond-app-list' }, ...bondApps.map((app) => {
     const availability = availabilityOf(app, pair);
@@ -39,7 +40,8 @@ function appList(bond, active) {
       'aria-current': app.id === active ? 'page' : undefined },
       el('span', { class: 'chapter-glyph' }, icon(app.icon)),
       el('span', { class: 'bond-app-name' }, el('strong', {}, app.name),
-        el('small', {}, app.scope === 'group' ? '以群組為單位' : app.system)),
+        el('small', {}, app.scope === 'group' ? '以群組為單位' : app.system),
+        tags?.get(app.id)?.length ? el('span', { class: 'bond-app-tags' }, ...(tags.get(app.id) ?? []).map((text) => el('span', {}, text))) : null),
       state, app.load ? el('span', { class: 'bond-app-lock', 'aria-hidden': 'true' }, icon('arrow'))
         : el('span', { class: 'bond-app-lock', title: '尚未開放', 'aria-label': '尚未開放', role: 'img' }, icon('lock'))));
   }));
@@ -124,6 +126,22 @@ function groupPanel({ store, bond, signal }, app) {
   bond.addEventListener('change', render, { signal });
   store.addEventListener('change', render, { signal });
   return el('section', { class: 'bond-availability paper', 'aria-labelledby': heading.id }, heading, body);
+}
+
+/** 應用小標：各體系確定訊號命中的亮點結構名稱，每個體系最多兩則。總分類（例如 Ashtakoota 總分）不列，避免把分數當標籤。
+ * @param {import('./red-thread/engine.js').Study} study @param {import('./red-thread/highlights.js').Detector[]} detectors */
+export function resultTags(study, detectors) {
+  /** @type {Map<string, string[]>} */
+  const tags = new Map();
+  for (const detector of detectors) {
+    if (detector.id === 'vedic:total') continue;
+    const hit = detector.find(study);
+    if (!hit) continue;
+    const list = tags.get(detector.systemId) ?? [];
+    if (list.length < 2) list.push(detector.mode === 'flag' ? detector.name : hit.title);
+    tags.set(detector.systemId, list);
+  }
+  return tags;
 }
 
 /** @param {{ bond: BondStore; signal: AbortSignal }} options @param {HTMLElement} opener @param {string} system @param {BondApp[]} apps */
@@ -236,8 +254,63 @@ function mountHub(node, shared) {
 
   const appsHeading = el('h2', { id: idFor('bond-apps') }, '緣分篇應用');
   const apps = el('section', { class: 'bond-apps', 'aria-labelledby': appsHeading.id }, appsHeading, appList(bond, undefined));
-  bond.addEventListener('change', () => apps.replaceChildren(appsHeading, appList(bond, undefined)), { signal });
-  store.addEventListener('change', () => apps.replaceChildren(appsHeading, appList(bond, undefined)), { signal });
+  const glance = el('div', { class: 'bond-glance' });
+  /** 紅線速覽：選好兩人後延遲計算九個體系，取罕見度最低的 1 到 3 則亮點，並把各體系命中的結構當成應用小標。 */
+  const preview = { key: '', tags: /** @type {Map<string, string[]>} */ (new Map()), running: /** @type {AbortController | null} */ (null), timer: 0 };
+  const renderApps = () => apps.replaceChildren(appsHeading, appList(bond, undefined, preview.tags));
+  const refreshGlance = () => {
+    const pair = bond.pairProfiles;
+    const key = pair ? `${pair.a.id}:${pair.b.id}:${pair.a.updatedAt}:${pair.b.updatedAt}` : '';
+    if (key === preview.key) {
+      renderApps();
+      return;
+    }
+    preview.key = key;
+    preview.running?.abort();
+    clearTimeout(preview.timer);
+    preview.tags = new Map();
+    renderApps();
+    if (!pair) {
+      glance.replaceChildren();
+      return;
+    }
+    const controller = new AbortController();
+    preview.running = controller;
+    signal.addEventListener('abort', () => controller.abort(), { once: true });
+    glance.replaceChildren(el('section', { class: 'paper highlight-section bond-glance-loading', 'aria-busy': 'true' },
+      el('h2', {}, '紅線速覽'), el('p', {}, '正在比對九個合盤體系…')));
+    // 延遲到畫面穩定後才載入九個引擎，避免拖慢選人。
+    preview.timer = window.setTimeout(() => { void studyGlance(pair, controller.signal); }, 600);
+  };
+  /** @param {{ a: Profile; b: Profile }} pair @param {AbortSignal} scope */
+  async function studyGlance(pair, scope) {
+    try {
+      const [{ studyPair }, { detectors, pickHighlights, highlightVersion }, { rarityTable }] = await Promise.all([
+        import('./red-thread/engine.js'), import('./red-thread/highlights.js'), import('./red-thread/rarity.js')]);
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const study = await studyPair(pair.a, pair.b, today, scope);
+      if (scope.aborted) return;
+      preview.tags = resultTags(study, detectors);
+      renderApps();
+      const picked = pickHighlights(study, rarityTable, 3);
+      const names = new Map(study.systems.map(({ id, name }) => [id, name]));
+      const more = el('a', { class: 'button outline bond-glance-link', href: `${href('bond')}/red-thread` }, '看完整的紅線比對', icon('arrow'));
+      glance.replaceChildren(highlightSection({
+        title: '紅線速覽', unit: '對', className: 'bond-glance-section',
+        items: picked.map(({ detector, hit, rarity }) => ({ system: names.get(detector.systemId), name: detector.name,
+          title: hit.title, rarity, onShow: () => { location.hash = `#/bond/${detector.systemId}`; } })),
+        empty: rarityTable.version !== highlightVersion ? '抽樣表與偵測器版本不同，暫不顯示罕見度。' : '這對組合沒有抽樣比例低於 35% 的結構。',
+        footnote: rarityFootnote(highlightVersion, rarityTable.pairs, rarityTable.note, '對'),
+      }), more);
+    } catch {
+      if (!scope.aborted) glance.replaceChildren(el('p', { class: 'form-error' }, '紅線速覽沒有算成功，可直接開啟各應用。'));
+    }
+  }
+  refreshGlance();
+  bond.addEventListener('change', refreshGlance, { signal });
+  store.addEventListener('change', refreshGlance, { signal });
+  signal.addEventListener('abort', () => clearTimeout(preview.timer), { once: true });
 
   const legend = el('details', { class: 'bond-legend' }, el('summary', {}, '人物標記與關係線圖例', icon('chevron')),
     el('p', {}, personMark('a', '人物 A'), personMark('b', '人物 B'), '以形狀、線型與字母區分雙方，不只靠顏色。'),
@@ -245,7 +318,10 @@ function mountHub(node, shared) {
   node.append(
     el('div', { class: 'bond-layout' },
       el('div', { class: 'bond-app-main' }, selector.node,
-        el('div', { class: 'bond-tools' }, topic.node, el('div', { class: 'bond-tool-buttons' }, exportButton, addFiction)),
+        glance,
+        el('div', { class: 'bond-tools' }, el('div', { class: 'bond-topic' }, topic.node,
+          el('p', { class: 'bond-topic-note' }, icon('info'), '主題只寫進匯出資料與 AI 解盤提示，不改變各應用的計算與排序。')),
+        el('div', { class: 'bond-tool-buttons' }, exportButton, addFiction)),
         apps),
       el('div', { class: 'bond-side' }, groupManager(shared).node, legend)));
 }

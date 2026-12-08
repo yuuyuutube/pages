@@ -5,7 +5,19 @@ import { el, idFor } from '../../ui/dom.js';
 import { announce } from '../../ui/feedback.js';
 import { checkbox, field, picker } from '../../ui/fields.js';
 import { icon } from '../../ui/icons.js';
+import { birthPrecision } from '../../core/bond-engines.js';
 import { isFictional } from './pair-selector.js';
+
+/** 群組小統計：只計數，不做兩兩矩陣。 @param {import('../../core/contracts.js').Profile[]} members */
+export function groupStats(members) {
+  const precision = members.map(birthPrecision);
+  return {
+    pairs: members.length * (members.length - 1) / 2,
+    exactTime: precision.filter(({ time }) => time === 'exact').length,
+    coordinates: precision.filter(({ place }) => place === 'coordinates').length,
+    fictional: members.filter(isFictional).length,
+  };
+}
 
 /** @typedef {import('../../core/contracts.js').GroupProfile} GroupProfile */
 /** @typedef {import('../../core/profiles-store.js').ProfileStore} ProfileStore */
@@ -99,6 +111,14 @@ export function groupManager({ store, bond, signal }) {
           el('div', {}, el('strong', {}, group.name), el('small', {}, `${kind}・${members.length} 位`))),
         members.length ? el('ul', { class: 'group-members' }, ...members.map((profile) =>
           el('li', {}, profile.nickname, isFictional(profile) ? icon('fiction') : null))) : el('p', { class: 'group-members-empty' }, '尚無成員'),
+        members.length >= 2 ? (() => {
+          const stats = groupStats(members);
+          return el('ul', { class: 'group-stats', 'aria-label': `${group.name}的資料統計` },
+            el('li', {}, el('strong', {}, String(stats.pairs)), ' 組兩兩'),
+            el('li', {}, '時間確定 ', el('strong', {}, `${stats.exactTime}／${members.length}`)),
+            el('li', {}, '有出生地座標 ', el('strong', {}, `${stats.coordinates}／${members.length}`)),
+            stats.fictional ? el('li', {}, '虛構 ', el('strong', {}, String(stats.fictional))) : null);
+        })() : null,
         group.note ? el('p', { class: 'group-note' }, group.note) : null,
         el('div', { class: 'group-tools' }, up, down, edit, remove));
     }));

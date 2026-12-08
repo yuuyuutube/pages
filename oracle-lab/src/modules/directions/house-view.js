@@ -7,6 +7,8 @@ import { checkbox, field, picker, segments } from '../../ui/fields.js';
 import { firstPeriodYear, flyingStarChart, flyingStarRuleset, lastPeriodYear, periodOfYear, starNames } from './flying-stars.js';
 import { dragonLabels, houseChart, houseRuleset, houseTitle, mountainAt, mountainNamed, overlayHouse, palaceMountains } from './house.js';
 import { toneLabels } from './knowledge.js';
+import { familyRings, mountainPatternTable } from './house-extras.js';
+import { toneFootnote } from './engagement-view.js';
 
 /** @typedef {import('../../core/directions.js').DirectionId} DirectionId */
 /** @typedef {import('../../core/profiles-store.js').ProfileStore} Store */
@@ -90,6 +92,8 @@ export function housePanel(store, signal) {
     return { value, label: `${value} 年` };
   }), year, (value) => { year = value; renderFlying(); }, signal, { searchAround: String(new Date().getFullYear()) });
   const flyingSlot = el('div', { class: 'directions-flying-output', 'aria-live': 'polite' });
+  const ringSlot = el('div', {});
+  const patternSlot = el('div', {});
 
   const node = el('section', { class: 'paper directions-house', 'aria-labelledby': 'directions-house-title' },
     el('h2', { id: 'directions-house-title' }, '住宅坐向與宅卦'),
@@ -103,10 +107,41 @@ export function housePanel(store, signal) {
       peopleSlot,
       el('div', { class: 'directions-legend' },
         el('span', { 'data-tone': 'support' }, toneLabels.support), el('span', { 'data-tone': 'caution' }, toneLabels.caution)),
-      tableSlot),
+      el('p', { class: 'directions-meta directions-tone-note' }, toneFootnote),
+      tableSlot, ringSlot),
     el('section', { class: 'directions-flying' }, el('h3', {}, '玄空飛星盤'),
       el('p', { class: 'directions-meta' }, `${flyingStarRuleset.period}${flyingStarRuleset.replacement}`),
-      yearPicker.node, flyingSlot));
+      yearPicker.node, flyingSlot, patternSlot));
+
+  /** 從格局表帶入一座山：同步坐方羅盤與二十四山選項。 @param {string} name */
+  function loadMountain(name) {
+    const entry = mountainNamed(name);
+    sitting = entry.palace;
+    mountain = entry.name;
+    measured = null;
+    degreeStatus.textContent = '';
+    compass.points.forEach((point) => {
+      const active = point.dataset.direction === sitting;
+      point.setAttribute('aria-pressed', String(active));
+      point.tabIndex = active ? 0 : -1;
+    });
+    const bearing = directions.find(({ id }) => id === sitting)?.degrees ?? 0;
+    compass.needle.style.transform = `rotate(${bearing}deg)`;
+    render();
+  }
+
+  function renderPatterns() {
+    // 未選年份時以今年所屬元運列表，並在標題寫明。
+    const chosenYear = year ? Number(year) : Math.min(lastPeriodYear, Math.max(firstPeriodYear, new Date().getFullYear()));
+    const { period, start, end, era } = periodOfYear(chosenYear);
+    const previous = patternSlot.querySelector('details');
+    const focused = previous?.contains(document.activeElement) ? document.activeElement?.closest('tr')?.getAttribute('data-mountain') : null;
+    const table = mountainPatternTable(period, `${era}${chineseNumbers[period]}運 ${start}–${end}${year ? '' : '（今年所屬）'}`, mountain, loadMountain);
+    // 重繪時保留展開狀態與鍵盤焦點。
+    table.open = previous?.open ?? false;
+    patternSlot.replaceChildren(table);
+    if (focused) /** @type {HTMLButtonElement | null} */ (table.querySelector(`tr[data-mountain="${focused}"] button`))?.focus({ preventScroll: true });
+  }
 
   function renderMountains() {
     const options = [{ value: '', label: '只取八方' },
@@ -185,6 +220,7 @@ export function housePanel(store, signal) {
           return el('td', {}, ...(names.size <= 1 ? cells.slice(0, 1).map(({ relation }) => relationTag(relation))
             : cells.map(({ label, relation }) => relationTag(relation, label))));
         })))));
+    ringSlot.replaceChildren(...[persons.length ? familyRings(chart, { persons, rows }) : null].filter((child) => child !== null));
     tableSlot.replaceChildren(...[
       persons.length ? el('ul', { class: 'directions-house-notes' }, ...notes)
         : el('p', { class: 'directions-meta' }, '尚未勾選生辰卡，下表只列宅卦的八方游年。'),
@@ -197,6 +233,7 @@ export function housePanel(store, signal) {
   }
 
   function renderFlying() {
+    renderPatterns();
     if (!mountain) {
       flyingSlot.replaceChildren(el('p', { class: 'directions-meta' }, '玄空飛星以二十四山排盤，請先在上方選定坐山。'));
       return;

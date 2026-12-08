@@ -35,7 +35,8 @@ export const sources = [
   { label: '四化表與流派差異（維基百科「安四化星」）', url: sihuaSchools[1].source },
 ];
 
-const ruleset = { id: 'ziwei-pair-structure', version: '1.0.0', sources: sources.map(({ url }) => url) };
+// 1.1.0：新增身宮互落訊號（ziwei:anchor:*:body），命宮互落訊號 raw 加上 anchor 欄位。
+const ruleset = { id: 'ziwei-pair-structure', version: '1.1.0', sources: sources.map(({ url }) => url) };
 
 /** 兩個地支在十二宮上的位置關係。 @param {string} x @param {string} y */
 export function branchPosition(x, y) {
@@ -121,6 +122,20 @@ function compare(a, b) {
   };
 }
 
+/** 共有結構徽章：只列兩張盤相同的傳統結構，不評分。 @param {NonNullable<ReturnType<typeof compare>>} comparison */
+export function sharedBadges(comparison) {
+  const { shared } = comparison;
+  const sameNamed = comparison.byName.filter(({ sharedMajors }) => sharedMajors.length).length;
+  return [
+    comparison.soul.kind === 'same' ? '命宮同一地支' : null,
+    shared.bureau ? `同為${shared.bureau}` : null,
+    shared.soulStar ? `命主同為${shared.soulStar}` : null,
+    shared.bodyStar ? `身主同為${shared.bodyStar}` : null,
+    shared.soulMajors.length ? `命宮主星同有${shared.soulMajors.join('、')}` : null,
+    sameNamed ? `${sameNamed} 個同名宮位有相同主星` : null,
+  ].filter((text) => text !== null);
+}
+
 /** @param {PairContext} context */
 function settingsOf(context) {
   /** @param {unknown} value */
@@ -139,8 +154,23 @@ export function ziweiPair(a, b, context) {
 
 /** @typedef {ReturnType<typeof ziweiPair>} ZiweiPairData */
 
+/** 逐一代入 13 個時辰計算一方命盤（另一方固定），回傳命宮與兩向落點。
+ * @param {{ a: Profile; b: Profile }} pair @param {Side} side @param {number | null} otherHour @param {string} sihua */
+export function hourScan(pair, side, otherHour, sihua) {
+  return hourWindows.map(({ index, label }) => {
+    const hours = side === 'a' ? { hourA: index, hourB: otherHour } : { hourA: otherHour, hourB: index };
+    const data = ziweiPair(pair.a, pair.b, /** @type {PairContext} */ (/** @type {unknown} */ ({ settings: { sihua, ...hours } })));
+    const person = data.people[side];
+    const comparison = data.comparison;
+    const otherSide = side === 'a' ? 'b' : 'a';
+    return { index, label, soul: person.status === 'ready' ? person.soulBranch : null,
+      lands: comparison?.anchors[side].soul.lands ?? null, back: comparison?.anchors[otherSide].soul.lands ?? null };
+  });
+}
+
+
 export const ziweiPairEngine = registerPairEngine({
-  id: 'oracle-lab.bond.ziwei', system: '紫微斗數', version: '1.0.0', ruleset,
+  id: 'oracle-lab.bond.ziwei', system: '紫微斗數', version: '1.1.0', ruleset,
   // 宮位疊圖與四化落點有方向（A 的星落在 B 的哪一宮），兩個方向分開計算。
   orderInvariant: false,
   requires: { time: 'required', place: 'none' },
@@ -180,7 +210,12 @@ export const ziweiPairEngine = registerPairEngine({
           participants: [side, other], elements: [{ owner: side, key: 'palace.命宮', label: `${from} 命宮 ${anchor.soul.branch}` }, { owner: other, key: `palace.${anchor.soul.lands}`, label: `${to} ${palaceLabel(anchor.soul.lands)}` }],
           direction: side === 'a' ? 'a-to-b' : 'b-to-a', symmetric: false, line: 'one-way', topics: ['general'],
           basis: `${from} 的命宮在${anchor.soul.branch}；${to} 盤的${anchor.soul.branch}位是${palaceLabel(anchor.soul.lands)}。`, rulesetVersion: ruleset.version,
-          raw: { category: 'overlay', ...anchor.soul }, knowledge: ['ziwei.命宮'], limitations: limitations('overlay'), completeness });
+          raw: { category: 'overlay', anchor: 'soul', ...anchor.soul }, knowledge: ['ziwei.命宮'], limitations: limitations('overlay'), completeness });
+        signals.push({ id: `ziwei:anchor:${side}:body`, system: '紫微斗數', type: `${from} 身宮地支落在 ${to} 的${palaceLabel(anchor.body.lands)}`,
+          participants: [side, other], elements: [{ owner: side, key: 'palace.身宮', label: `${from} 身宮 ${anchor.body.branch}` }, { owner: other, key: `palace.${anchor.body.lands}`, label: `${to} ${palaceLabel(anchor.body.lands)}` }],
+          direction: side === 'a' ? 'a-to-b' : 'b-to-a', symmetric: false, line: 'one-way', topics: ['general'],
+          basis: `${from} 的身宮在${anchor.body.branch}；${to} 盤的${anchor.body.branch}位是${palaceLabel(anchor.body.lands)}。`, rulesetVersion: ruleset.version,
+          raw: { category: 'overlay', anchor: 'body', ...anchor.body }, knowledge: ['ziwei.身宮'], limitations: limitations('overlay'), completeness });
         for (const item of comparison.transforms[side]) {
           signals.push({ id: `ziwei:transform:${side}:${item.type}`, system: '紫微斗數',
             type: `${from} 生年${item.type}${item.star}${item.other ? `，在 ${to} 盤的${palaceLabel(item.other)}` : `，${to} 盤未安此星`}`,
@@ -211,7 +246,7 @@ export const ziweiPairEngine = registerPairEngine({
       return [];
     });
     return {
-      schemaVersion: /** @type {const} */ (1), system: '紫微斗數', engine: { id: 'oracle-lab.bond.ziwei', version: '1.0.0' }, ruleset, context,
+      schemaVersion: /** @type {const} */ (1), system: '紫微斗數', engine: { id: 'oracle-lab.bond.ziwei', version: '1.1.0' }, ruleset, context,
       natal: { a: people.a, b: people.b }, data, signals, missing, warnings,
       sources: sources.map(({ label, url }) => `${label} ${url}`),
     };

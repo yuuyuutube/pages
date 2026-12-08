@@ -24,3 +24,17 @@ export function el(tag, attrs = {}, ...children) {
 
 /** @param {string} name */
 export const idFor = (name) => `${name}-${crypto.randomUUID()}`;
+
+/** 記下 root 內目前聚焦的 data-key 元素，重繪後還原。同一個 data-key 可能出現在多處，以 aria-label 區分。
+ * @param {Element} root */
+export function rememberFocus(root) {
+  const active = document.activeElement;
+  const key = active instanceof Element && root.contains(active) ? active.getAttribute('data-key') : null;
+  const label = active instanceof Element ? active.getAttribute('aria-label') : null;
+  return () => {
+    if (!key) return;
+    const matches = /** @type {(HTMLElement | SVGElement)[]} */ ([...root.querySelectorAll('[data-key]')])
+      .filter((node) => node.getAttribute('data-key') === key);
+    (matches.find((node) => node.getAttribute('aria-label') === label) ?? matches[0])?.focus();
+  };
+}

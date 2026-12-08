@@ -4,7 +4,7 @@ import { standaloneSvg } from '../../../ui/bond-visuals.js';
 import { button } from '../../../ui/buttons.js';
 import { datePicker } from '../../../ui/date-time-picker.js';
 import { diagramMotion } from '../../../ui/diagram-motion.js';
-import { el, idFor } from '../../../ui/dom.js';
+import { el, idFor, rememberFocus } from '../../../ui/dom.js';
 import { picker, segments } from '../../../ui/fields.js';
 import { icon } from '../../../ui/icons.js';
 import { shouldPlay } from '../../../ui/pair-motion.js';
@@ -12,9 +12,12 @@ import { combine, decodeKin, natalFor, wavespell } from '../../maya/dreamspell/e
 import { oracleRoles, seals, tones } from '../../maya/dreamspell/knowledge.js';
 import { sealGlyph } from '../../maya/dreamspell/seal-glyphs.js';
 import { openBondExport } from '../export.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { pairHeadline } from '../pair-headline.js';
 import { pairSelector } from '../pair-selector.js';
 import {
-  dreamspellNote, galacticPairEngine, isPortal, kinRelations, kinSummary, matrixCell, portals, references, relationInfo, ruleset, symbolNote,
+  annualSeries, dreamspellNote, galacticPairEngine, isPortal, kinRelations, kinSummary, matrixCell, mergeFormula, portals, rareRelations, references,
+  relationInfo, ruleset, symbolNote,
 } from './engine.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
@@ -88,6 +91,8 @@ export function mountBondApp({ store, bond, signal, app }) {
   let motionScope = null;
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
+  /** 十三年個人年條目前選的第幾年。 */
+  let yearOffset = 0;
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const modeSlot = el('div', { class: 'bdgl-modes' });
@@ -100,11 +105,13 @@ export function mountBondApp({ store, bond, signal, app }) {
     el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
   const notice = el('p', { class: 'bdgl-notice' }, icon('info'), dreamspellNote);
   const stage = el('div', { class: 'bdgl-figure' });
+  const headSlot = el('div', { class: 'bdgl-head' });
+  const yearsSlot = el('div', { class: 'bdgl-years-slot' });
   const panelHeading = el('h2', { id: idFor('galactic-bond') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app bdgl-app' }, selector.node, toolbar, notice,
-    el('div', { class: 'zodiac-stage paper bdgl-stage' }, stage, panel), encyclopedia());
+  const root = el('div', { class: 'zodiac-app bdgl-app' }, selector.node, toolbar, notice, headSlot,
+    el('div', { class: 'zodiac-stage paper bdgl-stage' }, stage, panel), yearsSlot, encyclopedia());
 
   /** @param {boolean} [replay] */
   async function compute(replay = false) {
@@ -172,8 +179,7 @@ export function mountBondApp({ store, bond, signal, app }) {
 
   /** @param {boolean} animate */
   function render(animate) {
-    const active = document.activeElement;
-    const focusedKey = active instanceof Element && root.contains(active) ? active.getAttribute('data-key') : null;
+    const restoreFocus = rememberFocus(root);
     const pair = bond.pairProfiles;
     exportButton.disabled = !result || !pair;
     const data = result?.data;
@@ -186,6 +192,8 @@ export function mountBondApp({ store, bond, signal, app }) {
         : data ? sides.map((side) => data.natal[side].status === 'unavailable' ? `${pair[side].nickname}：${data.natal[side].note}` : '').filter(Boolean).join(' ') : '計算中。'));
       panelHeading.textContent = '銀河印記合盤';
       panelBody.replaceChildren(el('p', {}, '兩人都有有效的公曆生日後，這裡會列出兩人的印記關係。'));
+      headSlot.replaceChildren();
+      yearsSlot.replaceChildren();
       return;
     }
     narrow = stage.clientWidth > 0 && stage.clientWidth < 620;
@@ -207,8 +215,10 @@ export function mountBondApp({ store, bond, signal, app }) {
       motionSlot.replaceChildren(motion.controls);
       if (animate) motion.start();
     }
+    renderHead(pair, combo, kins);
+    yearsSlot.replaceChildren(annualStrip(pair, combo));
     renderPanel(pair, data, combo, kins);
-    if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key='${focusedKey}']`))?.focus();
+    restoreFocus();
   }
 
   /** 一張印記卡：圖騰、Kin、調性，GAP 另外標示。 @param {KinSummary} kin @param {number} cx @param {number} y @param {string} caption @param {Slot} slot */
@@ -343,6 +353,18 @@ export function mountBondApp({ store, bond, signal, app }) {
       if (marks.length) sequence.push(cell);
       graph.append(cell);
     }
+    // 兩人 Kin 與合盤 Kin 之間的連線：畫在格子上方，不接收指標事件。
+    const centerOf = (/** @type {number} */ kin) => {
+      const { column, row } = matrixCell(kin);
+      return [left + column * cw + cw / 2, top + row * ch + ch / 2];
+    };
+    const [pa, pb, pm] = [centerOf(kins.a.kin), centerOf(kins.b.kin), centerOf(kins.merged.kin)];
+    const joins = svg('g', { class: 'bdgl-matrix-links', 'aria-hidden': 'true' },
+      svg('line', { x1: pa[0], y1: pa[1], x2: pm[0], y2: pm[1], class: 'bdgl-matrix-link side-a' }),
+      svg('line', { x1: pb[0], y1: pb[1], x2: pm[0], y2: pm[1], class: 'bdgl-matrix-link side-b' }),
+      svg('line', { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], class: 'bdgl-matrix-link is-pair' }));
+    graph.append(joins);
+    sequence.push(joins);
     graph.append(svg('g', { class: 'bdgl-legend' },
       svg('circle', { cx: 10, cy: height - 14, r: 6, class: 'bdgl-mark-a' }), svg('text', { x: 22, y: height - 9 }, pair.a.nickname),
       svg('path', { d: `M${width * .24} ${height - 21} l7 7 -7 7 -7 -7Z`, class: 'bdgl-mark-b' }), svg('text', { x: width * .24 + 12, y: height - 9 }, pair.b.nickname),
@@ -358,15 +380,12 @@ export function mountBondApp({ store, bond, signal, app }) {
 
   /** 任意 Kin 關係研究：輸入兩個 Kin，看合盤與兩者的關係。 */
   function drawResearch() {
-    const input = (/** @type {'x' | 'y'} */ key, /** @type {string} */ label) => {
-      const field = el('input', { type: 'number', min: '1', max: '260', inputmode: 'numeric', value: String(research[key]), class: 'bdgl-kin-input', 'aria-label': label });
-      field.addEventListener('change', () => {
-        const value = Math.round(Number(/** @type {HTMLInputElement} */ (field).value));
-        research = { ...research, [key]: Number.isFinite(value) ? ((value - 1) % 260 + 260) % 260 + 1 : 1 };
-        render(false);
-      });
-      return el('label', { class: 'field bdgl-kin-field' }, el('span', { class: 'field-label' }, label), field);
-    };
+    // 260 個 Kin 以可搜尋的站內選單挑選，附圖騰名稱，不使用原生數字欄位，也不會把超出範圍的值默默換算。
+    const kinOptions = Array.from({ length: 260 }, (_, i) => ({ value: String(i + 1), label: `Kin ${i + 1} ${decodeKin(i + 1).label}` }));
+    const input = (/** @type {'x' | 'y'} */ key, /** @type {string} */ label) => picker(label, kinOptions, String(research[key]), (value) => {
+      research = { ...research, [key]: Number(value) || 1 };
+      render(false);
+    }, signal, { searchAround: String(research[key]), searchLabel: '搜尋 Kin 編號', placeholder: '輸入 1–260' }).node;
     const [x, y] = [decodeKin(research.x), decodeKin(research.y)];
     const merged = combine(x, y);
     const relations = kinRelations(x, y);
@@ -390,6 +409,85 @@ export function mountBondApp({ store, bond, signal, app }) {
       relations.length ? el('ul', { class: 'bdgl-relation-list' }, ...relations.map((id) => el('li', {}, el('strong', {},
         id === 'guide-of-first' ? `第二個是第一個的${relationInfo[id].name}` : id === 'guide-of-second' ? `第一個是第二個的${relationInfo[id].name}` : relationInfo[id].name), relationInfo[id].text)))
         : el('p', {}, '兩者沒有相同的 Kin、圖騰、調性、波符或顏色，也不在彼此的五方神諭裡。'));
+  }
+
+  /** 一句話抬頭（合盤算式與 GAP）與亮點條。 @param {{ a: Profile; b: Profile }} pair @param {Combo} combo @param {Record<Slot, KinSummary>} kins */
+  function renderHead(pair, combo, kins) {
+    const formula = mergeFormula(kins.a.kin, kins.b.kin);
+    const names = [...new Set(combo.relations.map((id) => relationInfo[id].name))];
+    const rare = combo.relations.filter((id) => rareRelations.includes(id));
+    const show = (/** @type {Selection} */ target) => () => {
+      if (mode === 'research') mode = 'seals';
+      selected = target;
+      render(false);
+    };
+    headSlot.replaceChildren(
+      pairHeadline({
+        lead: el('span', {}, el('strong', {}, formula.text), formula.portal ? '，合盤 Kin 是銀河啟動之門' : '，合盤 Kin 不是銀河啟動之門'),
+        facts: [
+          { label: '合盤 Kin', value: `Kin ${kins.merged.kin} ${kins.merged.label}`, note: formula.wrapped ? `${formula.sum} 超過 260，減 260。` : `${kins.a.kin} 加 ${kins.b.kin}。`,
+            basis: 'tradition', primary: true, action: show({ type: 'kin', kin: kins.merged.kin }) },
+          { label: '銀河啟動之門', value: `${[kins.a, kins.b, kins.merged].filter(({ portal }) => portal).length}／3`,
+            note: `${pair.a.nickname}${kins.a.portal ? '是' : '不是'}、${pair.b.nickname}${kins.b.portal ? '是' : '不是'}、合盤${kins.merged.portal ? '是' : '不是'}。Tzolkin 上共 52 個。`, basis: 'count' },
+          { label: '兩人的關係', value: names.join('・') || '沒有五方神諭或相同的關係', basis: 'tradition',
+            ...(combo.relations.length ? { action: show({ type: 'relation', id: rare[0] ?? combo.relations[0] }) } : {}) },
+        ],
+      }),
+      pairHighlightStrip({ systemId: 'galactic', result, isDefault: true, onShow: (signalId) => {
+        const id = /** @type {RelationId} */ (signalId.replace(/^galactic:/, ''));
+        if (id in relationInfo) show({ type: 'relation', id })();
+        stage.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      } }));
+  }
+
+  /** 十三年個人年關係條：從查詢日起，每格是之後第 n 年同一天兩人的個人年 Kin 與關係。
+   * @param {{ a: Profile; b: Profile }} pair @param {Combo} combo */
+  function annualStrip(pair, combo) {
+    const heading = el('h2', { id: idFor('galactic-years') }, '十三年個人年對照');
+    const series = annualSeries(combo.annual);
+    if (!series.length) return el('section', { class: 'paper bdgl-years', 'aria-labelledby': heading.id }, heading,
+      el('p', {}, '查詢日早於其中一人的出生日，個人年尚未開始。'));
+    yearOffset = Math.min(yearOffset, series.length - 1);
+    const [baseYear, rest] = [Number(date.value.slice(0, 4)), date.value.slice(4)];
+    const caption = el('p', { class: 'bdgl-years-detail', 'aria-live': 'polite' });
+    const describe = (/** @type {typeof series[number]} */ item) => {
+      const names = [...new Set(item.relations.map((id) => relationInfo[id].name))];
+      caption.replaceChildren(el('strong', {}, `${baseYear + item.offset}${rest}`),
+        ` ${pair.a.nickname} Kin ${item.a} ${decodeKin(item.a).label}・${pair.b.nickname} Kin ${item.b} ${decodeKin(item.b).label}・合盤 Kin ${item.merged}${isPortal(item.merged) ? '（GAP）' : ''}。`,
+        names.length ? `兩個個人年之間：${names.join('、')}。` : '兩個個人年之間沒有上述關係。');
+    };
+    /** @type {HTMLButtonElement[]} */
+    const buttons = [];
+    const list = el('div', { class: 'bdgl-years-list', role: 'group', 'aria-label': `${baseYear} 起十三年的個人年關係，方向鍵切換` }, ...series.map((item, index) => {
+      const names = [...new Set(item.relations.map((id) => relationInfo[id].name))];
+      const rare = item.relations.some((id) => rareRelations.includes(id));
+      const node = /** @type {HTMLButtonElement} */ (el('button', { type: 'button', class: `bdgl-year${rare ? ' is-rare' : ''}${names.length ? '' : ' is-none'}`,
+        'aria-pressed': String(index === yearOffset), tabindex: index === yearOffset ? 0 : -1,
+        'aria-label': `${baseYear + item.offset} 年：${names.join('、') || '沒有關係'}${rare ? '，同 Kin 或隱藏推動' : ''}` },
+      el('strong', {}, String(baseYear + item.offset)),
+      el('span', { class: 'bdgl-year-kins' }, `${item.a}・${item.b}`),
+      el('span', { class: 'bdgl-year-tags' }, ...(names.length ? names.map((name) => el('small', {}, name)) : [el('small', {}, '—')])),
+      rare ? svg('svg', { viewBox: '0 0 12 12', width: 12, height: 12, class: 'bdgl-year-rare', 'aria-hidden': 'true' }, svg('path', { d: 'M6 0 L12 6 L6 12 L0 6 Z' })) : ''));
+      const choose = () => {
+        yearOffset = index;
+        buttons.forEach((other, i) => { other.setAttribute('aria-pressed', String(i === index)); other.tabIndex = i === index ? 0 : -1; });
+        describe(item);
+      };
+      node.addEventListener('click', choose);
+      node.addEventListener('keydown', (event) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = buttons[Math.min(buttons.length - 1, Math.max(0, index + step))];
+        next.focus();
+        next.click();
+      });
+      buttons.push(node);
+      return node;
+    }));
+    describe(series[yearOffset]);
+    return el('section', { class: 'paper bdgl-years', 'aria-labelledby': heading.id }, heading, list, caption,
+      el('p', { class: 'zodiac-symmetric' }, `${ruleset.annual}兩人同加 105 Kin：同 Kin、同圖騰、同調性、同色家族與挑戰每年不變；支持、隱藏推動、指引與同波符會隨年份改變。菱形標記同 Kin 或隱藏推動：對任一個 Kin，260 個 Kin 中各只有一個符合。${symbolNote}`));
   }
 
   /** @param {{ a: Profile; b: Profile } | null} pair @param {GalacticPairData | undefined} data */

@@ -13,6 +13,8 @@ import { openSukuyodoExport } from './exports.js';
 import { compatibilityKinds, mansionGroups, mansionProfiles, mansions, references, roles, weekdays } from './knowledge.js';
 import { calendarPanel, pairPanel, skyPanel } from './extra-view.js';
 import { renderRing } from './ring.js';
+import { sukuyodoChart } from './highlights.js';
+import { birthdayCard, dayBand, nineRings, peopleMap, sukuyodoHighlights } from './overview-view.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('./engine.js').Boundary} Boundary */
@@ -50,7 +52,7 @@ function profilePanel(natal, civilBirthday) {
 function compatibilityPanel(natal) {
   const entries = mansions.map(({ name }, index) => ({ name, ...compatibilityFor(natal.index, index) }));
   return el('details', { class: 'paper suyao-forecast suyao-compatibility' },
-    el('summary', {}, '相合度一覽'),
+    el('summary', {}, '相性分類一覽'),
     el('p', { class: 'suyao-meta' }, `以你的${natal.name}宿對照二十七宿，包含同宿。關係取三九位置，近、中、遠是現代宿曜對宿位間隔的分法。`),
     ...Object.entries(compatibilityKinds).map(([kind, text]) =>
       el('section', { class: 'suyao-relation' }, el('h4', {}, kind), el('p', {}, text),
@@ -61,7 +63,7 @@ function compatibilityPanel(natal) {
 }
 
 /** @param {SukuyodoResult} result @param {Profile} person @param {Profile[]} profiles @param {AbortSignal} signal
- * @param {{ initial: number, chooseCandidate: (index: number) => void, chooseDate: (date: string) => void }} controls */
+ * @param {{ initial: number, animate: boolean, chooseCandidate: (index: number) => void, chooseDate: (date: string) => void }} controls */
 function resultView(result, person, profiles, signal, controls) {
   let selected = controls.initial;
   let animation = new AbortController();
@@ -71,13 +73,13 @@ function resultView(result, person, profiles, signal, controls) {
   const share = iconButton('export', '匯出宿曜占星', () => openSukuyodoExport(result, selected, person, signal));
   const choice = result.candidates.length > 1 ? segments('選擇本命宿候選', result.candidates.map(({ name, solar }, i) => ({
     value: String(i), label: `${name}宿 · ${solar}`,
-  })), String(selected), (value) => render(Number(value))) : null;
+  })), String(selected), (value) => render(Number(value), true)) : null;
   const output = el('div', { class: 'suyao-result-content' });
   const section = el('section', { class: 'suyao-result' }, el('div', { class: 'suyao-header' }, title, share),
     result.warning ? el('p', { class: 'suyao-warning' }, result.warning) : null, choice, output);
 
-  /** @param {number} value */
-  function render(value) {
+  /** @param {number} value @param {boolean} [play] */
+  function render(value, play = controls.animate) {
     selected = value;
     controls.chooseCandidate(value);
     animation.abort();
@@ -128,10 +130,19 @@ function resultView(result, person, profiles, signal, controls) {
         return el('li', {}, change);
       })));
     inspect(natal.index);
-    output.replaceChildren(summary, el('div', { class: 'suyao-diagram' }, wheel, glossary),
-      profilePanel(natal, result.original.solar), compatibilityPanel(natal), pairPanel(result, natal, person, profiles, animation.signal),
+    const chart = sukuyodoChart(natal, person.birth, result.leap);
+    const certain = result.candidates.length === 1 && result.boundary === 'midnight' && result.leap === 'base' ? chart : null;
+    output.replaceChildren(summary, birthdayCard(chart, result.original.solar), sukuyodoHighlights(certain, output),
+      el('div', { class: 'suyao-diagram' }, wheel, glossary),
+      el('div', { class: 'west-pair-grid' }, dayBand(result.days, natal, result.leap), nineRings(natal, (index) => {
+        inspect(index);
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        detail.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+      })),
+      profilePanel(natal, result.original.solar), compatibilityPanel(natal), peopleMap(natal, person, profiles, result) ?? '',
+      pairPanel(result, natal, person, profiles, animation.signal),
       forecast, calendarPanel(result, natal), skyPanel(result, natal, person, animation.signal));
-    motion.start();
+    if (play) motion.start();
   }
   render(selected);
   return { section, title };
@@ -190,7 +201,7 @@ export function mount({ store, signal }) {
       before.disabled = !valid || date.value <= beginning || date.value > end;
       after.disabled = !valid || date.value < beginning || date.value >= end;
     }
-    const calculate = (focus = false) => {
+    const calculate = (focus = false, animate = true) => {
       run?.abort();
       run = new AbortController();
       error.hidden = true;
@@ -200,10 +211,11 @@ export function mount({ store, signal }) {
         query = date.value;
         const view = resultView(result, person, store.current.profiles, run.signal, {
           initial: Math.min(selected, result.candidates.length - 1),
+          animate,
           chooseCandidate: (value) => { selected = value; },
           chooseDate: (value) => {
             date.value = value;
-            calculate(true);
+            keepPlace(() => calculate(false, false), value);
           },
         });
         output.append(view.section);
@@ -240,6 +252,24 @@ export function mount({ store, signal }) {
     }
     syncDateButtons();
     setup.replaceChildren(form);
+    // 宿曜只需要出生日期，進頁直接排盤，不播動畫也不搶焦點。
+    calculate(false, false);
+  }
+
+  /** 點日運日期時整頁重算：保留展開中的面板與捲動位置，焦點回到同一天的按鈕。
+   * @param {() => void} rerender @param {string} value */
+  function keepPlace(rerender, value) {
+    const summaryText = (/** @type {Element} */ node) => node.querySelector(':scope > summary')?.textContent ?? '';
+    const opened = new Set([...output.querySelectorAll('details[open]')].map(summaryText));
+    const anchor = document.activeElement instanceof Element ? document.activeElement.closest('details') : null;
+    const anchorText = anchor ? summaryText(anchor) : '';
+    const before = anchor?.getBoundingClientRect().top ?? 0;
+    rerender();
+    output.querySelectorAll('details').forEach((node) => { if (opened.has(summaryText(node))) node.open = true; });
+    const after = anchorText ? [...output.querySelectorAll('details')].find((node) => summaryText(node) === anchorText) : null;
+    if (after) window.scrollBy(0, after.getBoundingClientRect().top - before);
+    const button = [...output.querySelectorAll('.suyao-dates button')].find((node) => node.getAttribute('aria-label')?.startsWith(`查看 ${value}`));
+    if (button instanceof HTMLElement) button.focus({ preventScroll: true });
   }
   store.addEventListener('change', update, { signal });
   update();

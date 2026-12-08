@@ -1,0 +1,59 @@
+/* 全站共用：命盤骨架卡、亮點卡、生命時間軸。 */
+:root { --accent-thread: #a43a45; --accent-soft: #f6e7e5; }
+
+.headline-card { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.headline-card h2 { margin: 0; font-size: 1.0625rem; }
+.headline-lead { margin: 0; font-size: 1.0625rem; line-height: 1.6; }
+.headline-lead strong { color: var(--accent-thread); }
+.headline-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 8px; margin: 0; }
+.headline-fact { display: grid; align-content: start; gap: 2px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+.headline-fact.is-primary { grid-column: span 2; border-top: 3px solid var(--accent-thread); background: var(--paper); }
+.headline-fact dt { color: var(--mute); font-size: .8125rem; }
+.headline-fact dd { margin: 0; display: grid; gap: 3px; font-weight: 650; overflow-wrap: anywhere; }
+.headline-fact.is-primary dd { font-size: 1.25rem; }
+.headline-fact dd small { font-weight: 400; color: var(--mute); font-size: .8125rem; line-height: 1.45; }
+.headline-basis { justify-self: start; font-size: .6875rem; font-weight: 600; letter-spacing: .02em; padding: 1px 6px; border: 1px solid var(--line); color: var(--mute); background: var(--paper); }
+.headline-basis.basis-count { border-style: dashed; }
+.headline-link.button { justify-self: start; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; text-align: start; }
+.headline-link.button:hover { background: none; color: var(--accent-thread); }
+@media (max-width: 420px) { .headline-fact.is-primary { grid-column: auto; } }
+
+.highlight-section { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.highlight-section h2 { margin: 0; font-size: 1.0625rem; }
+.highlight-lead { margin: 0; }
+.highlight-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: highlight; }
+.highlight-card { counter-increment: highlight; position: relative; display: grid; align-content: start; gap: 4px; padding: 14px 14px 12px; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent-thread); min-width: 0; }
+.highlight-card::before { content: counter(highlight, decimal-leading-zero); position: absolute; inset-block-start: 10px; inset-inline-end: 12px; font-size: .75rem; font-weight: 700; color: var(--accent-thread); }
+.highlight-card small { color: var(--mute); font-size: .8125rem; }
+.highlight-card h3 { margin: 0; font-size: 1.0625rem; padding-inline-end: 22px; }
+.highlight-card p { margin: 0; overflow-wrap: anywhere; }
+.highlight-title { color: var(--mute); font-size: .875rem; }
+.highlight-rarity { font-weight: 700; margin-block-start: 6px !important; }
+.highlight-meter { display: block; block-size: 6px; background: var(--paper); border: 1px solid var(--line); margin-block-end: 8px; }
+.highlight-meter span { display: block; block-size: 100%; background: var(--accent-thread); }
+.highlight-card button { justify-self: start; }
+.highlight-footnote { margin: 0; color: var(--mute); font-size: .8125rem; }
+
+.life-timeline { display: grid; gap: 6px; min-width: 0; }
+.life-timeline h3 { margin: 0; font-size: 1rem; }
+.life-timeline-scroll { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); background: var(--card); }
+.life-timeline-graph { display: block; min-width: 560px; width: 100%; height: auto; }
+.life-segment { cursor: pointer; outline: none; }
+.life-segment rect { stroke: var(--paper); stroke-width: 1; transition: opacity .15s ease; }
+.life-segment.tone-0 rect { fill: #e3e2f3; }
+.life-segment.tone-1 rect { fill: #f4e1ea; }
+.life-segment.tone-2 rect { fill: #e2efe6; }
+.life-segment.tone-3 rect { fill: #f6ead3; }
+.life-segment:hover rect { stroke: var(--ink); stroke-width: 1.5; }
+.life-segment:focus-visible rect { stroke: var(--ink); stroke-width: 2.5; }
+.life-segment[aria-pressed="true"] rect { stroke: var(--accent-thread); stroke-width: 3; }
+.life-segment-label { font-size: 13px; font-weight: 650; text-anchor: middle; fill: var(--ink); pointer-events: none; }
+.life-tick { stroke: var(--mute); }
+.life-tick-label, .life-marker-label, .life-now-label { font-size: 11px; text-anchor: middle; fill: var(--mute); }
+.life-marker { stroke: #55446e; stroke-dasharray: 2 2; }
+.life-marker-label { fill: #55446e; font-weight: 600; }
+.life-now { stroke: var(--accent-thread); stroke-width: 2.5; }
+.life-now-mark { fill: var(--accent-thread); }
+.life-now-label { fill: var(--accent-thread); font-weight: 700; }
+.life-timeline-detail { margin: 0; font-size: .9375rem; }
+.life-timeline-detail span { display: block; color: var(--mute); font-size: .875rem; }

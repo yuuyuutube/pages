@@ -1,61 +1,80 @@
-import { iconButton } from '../../ui/buttons.js';
-import { confirmAction } from '../../ui/dialog.js';
-import { el } from '../../ui/dom.js';
-import { checkbox, picker, segments } from '../../ui/fields.js';
-import { announce } from '../../ui/feedback.js';
-import { speech } from '../../ui/npc.js';
-import { compass, labelChip, palaceGrid } from './chart-parts.js';
-import { stampPreview } from './stamp-preview.js';
-import { bondSpecimen } from './bond-specimen.js';
+import { href } from '../../app/config.js';
+import { directions } from '../../core/directions.js';
+import { el, idFor } from '../../ui/dom.js';
+import { segments } from '../../ui/fields.js';
+import { icon } from '../../ui/icons.js';
+import { trigramNotes, trigramVirtues } from '../directions/knowledge.js';
+import { haabMonths } from '../maya/engine.js';
+import { seals, tones } from '../maya/dreamspell/knowledge.js';
+import { sealGlyph } from '../maya/dreamspell/seal-glyphs.js';
+import { stars } from '../nine-star-ki/knowledge.js';
+import { numberNotes } from '../numerology/knowledge.js';
+import { collectSymbols } from './collection.js';
+
+/** @typedef {import('./collection.js').Shelf} Shelf */
+/** @typedef {{ key: string; name: string; meta: string; text: string; glyph?: Node }} Entry */
+
+const colors = ['red', 'white', 'blue', 'yellow'];
+
+/** 圖鑑各卷，內容全部取自各單元既有的知識庫。 @type {{ id: Shelf; name: string; source: string; link: import('../../app/config.js').RouteId; entries: () => Entry[] }[]} */
+const shelves = [
+  { id: 'star', name: '九星', source: '九星氣學的九星取象', link: 'nine-star-ki', entries: () => stars.map(({ name, element, image, text }, i) =>
+    ({ key: String(i + 1), name, meta: `${i + 1} · 五行 ${element} · ${image}`, text })) },
+  { id: 'seal', name: '20 圖騰', source: 'Dreamspell 太陽圖騰', link: 'maya', entries: () => seals.map(({ name, theme, note }, i) =>
+    ({ key: String(i + 1), name: `${i + 1}. ${name}`, meta: theme, text: note, glyph: sealGlyph(i + 1) })) },
+  { id: 'tone', name: '13 調性', source: 'Dreamspell 銀河音調', link: 'maya', entries: () => tones.map(({ name, theme, note }, i) =>
+    ({ key: String(i + 1), name: `${i + 1}. ${name}`, meta: theme, text: note })) },
+  { id: 'number', name: '生命數', source: '生命靈數的數字主題（含主數 11、22、33）', link: 'numerology',
+    entries: () => [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 22, 33].map((value) =>
+      ({ key: String(value), name: String(value), meta: `${value > 9 ? '主數 · ' : ''}${numberNotes[value].title}`, text: numberNotes[value].text })) },
+  { id: 'trigram', name: '八卦', source: '八宅命卦的卦德與取象', link: 'directions', entries: () => directions.map(({ trigram, lines, image, element, label }) => ({
+    key: trigram, name: `${trigram} · ${trigramVirtues[trigram].name}`, meta: `${image} · 五行 ${element} · 後天方位 ${label}`,
+    text: `${trigramVirtues[trigram].text}${trigramNotes[trigram]}`,
+    glyph: el('span', { class: 'trigram', 'aria-hidden': 'true' }, ...[2, 1, 0].map((bit) => el('i', { class: (lines >> bit) & 1 ? 'yang' : 'yin' }))) })) },
+  { id: 'haab', name: 'Haab’ 月', source: '史實瑪雅曆 Haab’ 的 19 個月', link: 'maya', entries: () => haabMonths.map((name, i) => ({
+    key: String(i), name, meta: `第 ${i + 1} 月 · ${i === 18 ? '5 日' : '20 日'}`,
+    text: i === 18 ? '年末的 5 日，不屬於前面 18 個 20 日月。' : '月內日序從 0 起編到 19，換月時接下一月。' })) },
+];
 
 /** @param {import('../../app/config.js').PageContext} context */
-export function mount(context) {
-  const { signal } = context;
-  const buttons = el('div', { class: 'inline-tools' },
-    iconButton('info', '開啟確認視窗樣本', () => confirmAction({
-      title: '確認視窗', message: '這是一張練習卡，要蓋個章嗎？', submit: '好', signal,
-      run: () => announce('章蓋正囉！'),
-    })),
-    el('button', { class: 'button outline', type: 'button', disabled: true }, '停用'));
-  const legend = el('ul', { class: 'element-legend', 'aria-label': '五行資料圖例' },
-    ...['木', '火', '土', '金', '水'].map((element, index) =>
-      el('li', {}, labelChip(element, ['甲', '丙', '戊', '庚', '壬'][index], ['wood', 'fire', 'earth', 'metal', 'water'][index]))));
-  const controlCard = group('操作元件', buttons,
-    picker('顯示位置', [{ value: '', label: '未選擇' }, { value: 'top', label: '上方' }, { value: 'bottom', label: '下方' }], '',
-      (value) => {
-        if (value === 'top') stars.before(legend);
-        else stars.after(legend);
-      }, signal).node,
-    segments('圖例排列', [{ value: 'row', label: '橫排' }, { value: 'column', label: '直排' }], 'row',
-      (value) => { legend.classList.toggle('is-column', value === 'column'); }),
-    checkbox('顯示圖例', true, (shown) => { legend.hidden = !shown; }));
-  const definition = el('details', { class: 'term' }, el('summary', {}, '什麼是地支？'),
-    el('p', {}, '子至亥共十二支。傳統曆法會搭配天干記年、月、日、時。'));
-  const stars = el('div', { class: 'chip-line' }, labelChip('天干', '甲'), labelChip('地支', '子'), labelChip('星曜', '紫微'));
-  const bagua = el('ul', { class: 'bagua', 'aria-label': '八卦符號' },
-    ...['乾', '兌', '離', '震', '巽', '坎', '艮', '坤'].map((name, index) => el('li', {},
-      el('span', { class: 'trigram', 'aria-hidden': 'true' },
-        ...[0, 1, 2].map((bit) => el('i', { class: ((7 - index) >> bit) & 1 ? 'yang' : 'yin' }))),
-      el('span', {}, name))));
-  const palaces = palaceGrid(4, ['巳', '午', '未', '申', '辰', '酉', '卯', '戌', '寅', '丑', '子', '亥']);
-  const square = palaceGrid(3, ['巽', '離', '坤', '震', '中', '兌', '艮', '坎', '乾']);
-  const timeline = el('ol', { class: 'example-timeline', 'aria-label': '時間軸欄位樣本' },
-    ...['起點', '選取時間', '終點'].map((label, index) => el('li', { 'data-selected': index === 1 ? true : undefined },
-      el('span', {}, label))));
-  const node = el('section', { class: 'content-wrap gallery-page' },
-    el('div', { class: 'page-heading' }, el('h1', {}, '元件展示')),
-    speech('這是元件樣本，借你玩一下～'),
-    el('div', { class: 'gallery-grid' }, stampPreview(context), controlCard,
-      group('標籤與圖例', stars, legend, definition),
-      group('八卦與方位', bagua, compass()),
-      group('十二宮格線', palaces),
-      group('九宮格', square),
-      group('時間軸', timeline),
-      group('人物識別與關係線', ...bondSpecimen(signal))));
-  return { node };
-}
+export function mount({ store, signal }) {
+  let shelf = /** @type {Shelf} */ ('star');
+  const summary = el('p', { class: 'symbol-summary', 'aria-live': 'polite' });
+  const list = el('ul', { class: 'symbol-list' });
+  const note = el('p', { class: 'symbol-source' });
+  const tabs = segments('圖鑑分類', shelves.map(({ id, name }) => ({ value: id, label: name })), shelf, (value) => {
+    shelf = /** @type {Shelf} */ (value);
+    render();
+  });
+  const heading = el('h2', { id: idFor('symbols') }, '符號');
 
-/** @param {string} title @param {...HTMLElement} body */
-function group(title, ...body) {
-  return el('section', { class: 'gallery-card paper' }, el('h2', {}, title), ...body);
+  let counts = collectSymbols(store.current.profiles);
+  function render() {
+    const total = shelves.reduce((sum, item) => sum + item.entries().length, 0);
+    const stamped = shelves.reduce((sum, item) => sum + item.entries().filter(({ key }) => counts.has(`${item.id}:${key}`)).length, 0);
+    const people = store.current.profiles.length;
+    summary.replaceChildren(el('strong', {}, `${stamped}／${total}`), people
+      ? ` 個符號已蓋章。依這台裝置上的 ${people} 張生辰卡即時計算，不另外儲存。`
+      : ' 個符號已蓋章。新增生辰卡後，卡片裡出現的九星、圖騰、調性、生命數、命卦與 Haab’ 月會自動蓋章。');
+    const current = shelves.find(({ id }) => id === shelf) ?? shelves[0];
+    heading.textContent = current.name;
+    note.replaceChildren(`出處：${current.source}。`, el('a', { href: href(current.link) }, '到相關篇目'));
+    list.replaceChildren(...current.entries().map(({ key, name, meta, text, glyph }) => {
+      const count = counts.get(`${current.id}:${key}`) ?? 0;
+      const seal = current.id === 'seal' ? colors[(Number(key) - 1) % 4] : undefined;
+      return el('li', { class: 'symbol-card paper', 'data-stamped': count ? 'true' : undefined, 'data-color': seal },
+        el('div', { class: 'symbol-head' }, glyph ?? null, el('h3', {}, name)),
+        el('p', { class: 'symbol-meta' }, meta), el('p', {}, text),
+        count ? el('span', { class: 'symbol-stamp' }, icon('check'), `已蓋章 · ${count} 張卡`) : el('span', { class: 'symbol-empty' }, '尚未出現'));
+    }));
+  }
+
+  render();
+  store.addEventListener('change', () => { counts = collectSymbols(store.current.profiles); render(); }, { signal });
+  const node = el('section', { class: 'content-wrap symbol-page' },
+    el('div', { class: 'page-heading' }, el('h1', {}, '符號圖鑑')),
+    summary, tabs,
+    el('section', { class: 'symbol-shelf', 'aria-labelledby': heading.id }, heading, note, list),
+    el('p', { class: 'symbol-dev' }, el('a', { href: href('gallery-dev') }, '元件展示（開發用）')));
+  return { node };
 }

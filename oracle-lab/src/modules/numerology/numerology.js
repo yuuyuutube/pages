@@ -10,6 +10,8 @@ import { birthGrid } from './birth-grid.js';
 import { calculateNumerology, describeReduction, ruleset } from './engine.js';
 import { openNumerologyExport } from './exports.js';
 import { lifePathFlow } from './flow.js';
+import { personalDayRule } from './cycles.js';
+import { nineYearRing, numerologyHeadline, numerologyHighlights, personalDayStrip } from './cycle-view.js';
 import { numberNotes, cycleNotes, birthdayNotes, methodDifferences, profiles, references } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NumerologyResult} NumerologyResult */
@@ -26,8 +28,9 @@ function calculationSteps(result) {
     el('li', {}, el('strong', {}, '個人月'), `${result.personalYear.value} + ${result.month} = ${describeReduction(result.personalMonth)}`)));
 }
 
-/** @param {NumerologyResult} result @param {Profile} person @param {(month: number) => void} selectMonth @param {AbortSignal} signal */
-function resultView(result, person, selectMonth, signal) {
+/** @param {NumerologyResult} result @param {Profile} person @param {(month: number) => void} selectMonth
+ * @param {(year: number) => void} selectYear @param {AbortSignal} signal */
+function resultView(result, person, selectMonth, selectYear, signal) {
   const life = numberNotes[result.lifePath.value];
   const personality = profiles[result.lifePath.value];
   const title = el('h2', { tabindex: -1 }, '生命靈數結果');
@@ -48,9 +51,12 @@ function resultView(result, person, selectMonth, signal) {
       el('p', { class: 'num-theme' }, `根數 ${result.birthday.root.value}`), el('p', {}, birthdayNotes[result.birthday.value - 1])));
   const graph = el('section', { class: 'paper num-diagram' },
     el('div', { class: 'num-header' }, el('h3', {}, '生命數怎麼算'), motion.controls), flow.node);
+  const now = new Date();
   const monthButtons = result.months.map(({ month, number }) => {
+    // 本月以 data-now 標記，樣式另加虛線外框，不只靠顏色。
     const button = el('button', { type: 'button', class: 'num-month', 'aria-pressed': String(month === result.month),
-      'aria-label': `${month} 月 · 個人月 ${number.value}`, 'data-month': month },
+      'aria-label': `${month} 月 · 個人月 ${number.value}`, 'data-month': month,
+      'data-now': result.year === now.getFullYear() && month === now.getMonth() + 1 ? 'true' : undefined },
     el('span', {}, `${month} 月`), el('strong', {}, number.value));
     button.addEventListener('click', () => selectMonth(month));
     return button;
@@ -65,13 +71,16 @@ function resultView(result, person, selectMonth, signal) {
   const section = el('section', { class: 'num-result' }, el('div', { class: 'num-header' }, title, share),
     person.birth.date.calendar === 'lunar'
       ? el('p', { class: 'num-meta' }, `農曆生辰換算為公曆 ${result.solar}`) : null,
-    core, grid.section, graph, cycle, calculationSteps(result));
+    numerologyHeadline(result), numerologyHighlights(result),
+    core, grid.section, graph, cycle,
+    el('div', { class: 'num-cycle-pair' }, nineYearRing(result, selectYear), personalDayStrip(result)),
+    calculationSteps(result));
   return { section, title, play() { grid.play(); motion.start(); } };
 }
 
 function method() {
   return el('details', { class: 'paper num-rules' }, el('summary', {}, '計算口徑、流派差異與參考'),
-    el('ul', {}, ...[ruleset.calendar, ruleset.lifePath, ruleset.grid, ruleset.birthday, ruleset.personalYear, ruleset.personalMonth]
+    el('ul', {}, ...[ruleset.calendar, ruleset.lifePath, ruleset.grid, ruleset.birthday, ruleset.personalYear, ruleset.personalMonth, personalDayRule]
       .map((value) => el('li', {}, value))),
     el('h2', {}, '流派與解讀差異'),
     el('dl', { class: 'num-method-differences' }, ...methodDifferences.map(({ title, text }) =>
@@ -131,6 +140,10 @@ export function mount({ store, signal }) {
           date.value = `${query.slice(0, 4)}-${String(value).padStart(2, '0')}`;
           const current = output.querySelector(`button[data-month="${value}"]`);
           if (current instanceof HTMLButtonElement) current.focus();
+        }, (value) => {
+          date.value = `${String(value).padStart(4, '0')}-${query.slice(5, 7)}`;
+          const current = [...output.querySelectorAll('.num-ring-node')].find((node) => node.textContent?.endsWith(String(value)));
+          if (current instanceof HTMLButtonElement) current.focus();
         }, run.signal);
         output.append(view.section);
         if (animate) {
@@ -156,6 +169,8 @@ export function mount({ store, signal }) {
       calculate(true);
     });
     setup.replaceChildren(form);
+    // 已選生辰卡時直接算出結果，不播放動畫；按鈕仍可重新計算並重播。
+    calculate();
   }
 
   store.addEventListener('change', update, { signal });

@@ -50,6 +50,26 @@ export function mansionPair(a, b) {
 
 /** @typedef {ReturnType<typeof mansionPair>} MansionPair */
 
+/** 從任一本命宿出發，27 宿中有幾宿與它屬同一相性與距離。只取決於步數，與起點宿無關。
+ * @param {Kind} kind @param {string | null} distance */
+export function classCount(kind, distance) {
+  let total = 0;
+  for (let index = 0; index < 27; index++) {
+    const value = mansionPair(0, index);
+    if (value.kind === kind && value.distance === distance) total += 1;
+  }
+  return total;
+}
+
+/** 兩種宿位口徑的相性類別對照，語意同紅線研究所的 mansionContrast：候選集合重疊時保留不確定性。
+ * @param {MansionPair[]} lunar @param {MansionPair[]} sky @returns {'same' | 'overlap' | 'different' | 'unavailable'} */
+export function basisContrast(lunar, sky) {
+  const [x, y] = [new Set(lunar.map(({ kind }) => kind)), new Set(sky.map(({ kind }) => kind))];
+  if (!x.size || !y.size) return 'unavailable';
+  if (x.size === 1 && y.size === 1 && [...x].every((kind) => y.has(kind))) return 'same';
+  return [...x].some((kind) => y.has(kind)) ? 'overlap' : 'different';
+}
+
 /** @param {Profile} profile @param {Basis} basis @param {Boundary} boundary @param {LeapPolicy} leap */
 export function natalMansions(profile, basis, boundary, leap) {
   try {

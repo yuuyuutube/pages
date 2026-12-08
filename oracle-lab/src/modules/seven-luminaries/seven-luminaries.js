@@ -1,18 +1,19 @@
 import { href } from '../../app/config.js';
 import { angularDifference } from '../../core/astronomy.js';
-import { firstYear, lastYear } from '../../core/chinese-calendar.js';
 import { displayDate } from '../../core/profiles-model.js';
 import { iconButton } from '../../ui/buttons.js';
-import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { diagramMotion } from '../../ui/diagram-motion.js';
 import { el } from '../../ui/dom.js';
 import { picker, segments } from '../../ui/fields.js';
+import { localMomentFields } from '../astrology/view-tools.js';
 import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { sevenChart } from './chart.js';
 import { branches, calculateSevenLuminaries, houseForSector, houses, nodeNames, ruleset, sevenTransits } from './engine.js';
 import { limitPanel, periodPanel, relationPanel, traditionPanel } from './panels.js';
 import { openSevenExport } from './exports.js';
+import { certainChart } from './highlights.js';
+import { limitTimeline, sevenHeadline, sevenHighlights, transformCards, widthStrip } from './overview-view.js';
 import { bodies, dignityFor, dignityNotes, dignityStatesFor, houseTopics, mansionRulers, palaceRulers, references } from './knowledge.js';
 
 /** @typedef {import('./engine.js').NatalResult} NatalResult */
@@ -96,8 +97,9 @@ function positionsList(chart, natal) {
   }));
 }
 
-/** @param {SevenChart} chart @param {AbortSignal} signal @param {string} zone */
-function natalPanel(chart, signal, zone) {
+/** @param {SevenChart} chart @param {AbortSignal} signal @param {string} zone
+ * @param {{ certain: SevenChart | null; root: HTMLElement }} context */
+function natalPanel(chart, signal, zone, { certain, root }) {
   const sky = sevenChart(chart);
   const motion = diagramMotion(sky.layers, signal, { replay: '重播七政四餘命盤', skip: '跳過七政四餘命盤動畫' });
   const asc = chart.ascendant;
@@ -113,18 +115,21 @@ function natalPanel(chart, signal, zone) {
     el('dl', {}, ...chart.boundaries.flatMap(({ mansion, star, longitude, width }) => [
       el('dt', {}, `${mansion}宿`), el('dd', {}, el('span', {}, `距星 ${star}`), el('span', {}, `宿界 ${degrees(longitude)} · 寬 ${degrees(width)}`)),
     ])));
-  return { play: motion.start, panels: [panel, rulersPanel(chart), housesPanel(chart),
-    el('section', { class: 'paper seven-card' }, el('h3', {}, '十一曜落點'),
+  const tradition = traditionPanel(chart);
+  tradition.classList.add('west-tradition');
+  const timeline = limitTimeline(chart, zone, signal);
+  return { play: motion.start, panels: [sevenHeadline(chart, zone), sevenHighlights(certain, root), panel, transformCards(chart, sky.node),
+    ...(timeline ? [timeline] : []), widthStrip(chart), rulersPanel(chart), housesPanel(chart),
+    el('section', { class: 'paper seven-card west-seven-positions' }, el('h3', {}, '十一曜落點'),
       el('p', { class: 'seven-muted' }, '七政落在自己所主的地支宮稱為入垣，落在自己所主的宿稱為升殿。展開各曜可看落點解說。'),
-      positionsList(chart)), traditionPanel(chart), relationPanel(chart), limitPanel(chart, zone, signal), mansions] };
+      positionsList(chart)), tradition, relationPanel(chart), limitPanel(chart, zone, signal), mansions] };
 }
 
 /** @param {NodeNaming} naming @param {AbortSignal} signal @param {() => SevenChart | undefined} natalChart
- * @param {(result: SevenChart) => void} update */
-function transitPanel(naming, signal, natalChart, update) {
-  const initial = new Date().toISOString();
-  const date = datePicker('行運日期（UTC）', { value: initial.slice(0, 10), signal, minYear: firstYear, maxYear: lastYear, utc: true });
-  const time = timePicker('行運時間（UTC）', { value: initial.slice(11, 16), signal });
+ * @param {(result: SevenChart) => void} update @param {string | null | undefined} zone */
+function transitPanel(naming, signal, natalChart, update, zone) {
+  // 以出生地時區輸入，可切換本機或 UTC；內部一律換成 UTC 瞬間。
+  const moment = localMomentFields('行運', { zone, signal });
   const submit = el('button', { class: 'button primary', type: 'submit' }, '查看行運');
   const error = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const outlet = el('div', { class: 'seven-transit-output' });
@@ -141,7 +146,7 @@ function transitPanel(naming, signal, natalChart, update) {
     const motion = diagramMotion(sky.layers, run.signal, { replay: '重播行運天度環', skip: '跳過行運天度環動畫' });
     const natal = natalChart();
     outlet.replaceChildren(el('div', { class: 'seven-header' },
-      el('h4', { tabindex: -1 }, `${flow.utc.slice(0, 16).replace('T', ' ')} UTC`), motion.controls),
+      el('h4', { tabindex: -1 }, moment.describe(Date.parse(flow.utc))), motion.controls),
     sky.node, el('p', { class: 'seven-muted' }, natal?.ascendant
       ? '行運入本命宮表示查詢時刻的星曜落入本命盤的哪個生活領域。展開各曜可查看宮位主題。'
       : '可查看行運星曜的地支宮與宿度。取得本命上升點後可對照行運落入的本命宮。'),
@@ -149,12 +154,15 @@ function transitPanel(naming, signal, natalChart, update) {
     if (animate) motion.start();
   }
 
-  const form = el('form', { class: 'seven-transit-form' }, date.node, time.node, submit);
+  const form = el('form', { class: 'seven-transit-form' }, ...moment.nodes, submit);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     error.hidden = true;
     try {
-      flow = sevenTransits(date.value, time.value, naming);
+      const picked = moment.read();
+      if (!picked) throw new Error('這個時分在所選時區不存在，請改選其他時刻。');
+      const iso = new Date(picked.instant).toISOString();
+      flow = sevenTransits(iso.slice(0, 10), iso.slice(11, 16), naming);
       update(flow);
       render(true);
     } catch (cause) {
@@ -162,7 +170,7 @@ function transitPanel(naming, signal, natalChart, update) {
       error.hidden = false;
     }
   });
-  return { render, section: el('details', { class: 'paper seven-card seven-transits' }, el('summary', {}, '行運對照（UTC）'), form, error, outlet) };
+  return { render, section: el('details', { class: 'paper seven-card seven-transits' }, el('summary', {}, '行運對照'), form, error, outlet) };
 }
 
 /** @param {NatalResult} result @param {Profile} profile @param {AbortSignal} signal */
@@ -174,13 +182,15 @@ function resultView(result, profile, signal) {
   let flow = null;
   const selectedChart = () => result.kind === 'chart' ? result.charts[selected] : undefined;
   const period = periodPanel(result.naming, selectedChart, signal);
-  const compare = transitPanel(result.naming, signal, selectedChart, (chart) => { flow = chart; });
+  const compare = transitPanel(result.naming, signal, selectedChart, (chart) => { flow = chart; }, profile.birth.place.timeZone);
   const share = iconButton('export', '匯出七政四餘', () => openSevenExport(result, selected, flow, profile, signal));
   const section = el('section', { class: 'seven-results' }, el('div', { class: 'seven-header' }, title, share), output, compare.section, period.node);
   let run = new AbortController();
   signal.addEventListener('abort', () => run.abort(), { once: true });
 
-  function play() {
+  const certain = result.kind === 'chart' ? certainChart(result) : null;
+  /** @param {boolean} [animate] */
+  function play(animate = true) {
     run.abort();
     run = new AbortController();
     if (result.kind === 'moon-candidates') {
@@ -189,15 +199,15 @@ function resultView(result, profile, signal) {
         el('p', { class: 'seven-candidates' }, result.moonCandidates.map((name) => `${name}宿`).join('、'))));
       return;
     }
-    const natal = natalPanel(result.charts[selected], run.signal, profile.birth.place.timeZone ?? 'UTC');
+    const natal = natalPanel(result.charts[selected], run.signal, profile.birth.place.timeZone ?? 'UTC', { certain, root: section });
     output.replaceChildren(...natal.panels);
-    natal.play();
+    if (animate) natal.play();
     compare.render();
     period.refresh();
   }
   if (result.kind === 'chart' && result.charts.length > 1) {
     const choices = result.charts.map(({ utc }, index) => ({ value: String(index), label: `候選 ${index + 1} · ${utc.slice(11, 19)} UTC` }));
-    const candidates = picker('出生時間候選', choices, '0', (value) => { selected = Number(value); play(); }, signal);
+    const candidates = picker('出生時間候選', choices, '0', (value) => { selected = Number(value); play(false); }, signal);
     output.before(el('div', { class: 'paper seven-card' }, el('p', { class: 'seven-muted' },
       [result.repeatedTime ? '這個生時對應兩個 UTC 時點。' : '', result.minuteBoundary ? '出生分鐘內跨宮或跨宿，列出分鐘兩端的命盤。' : ''].join(' ').trim()), candidates.node));
   }
@@ -240,7 +250,8 @@ export function mount({ store, signal }) {
       naming = value === 'ketu' ? 'ketu' : 'rahu';
       if (output.childElementCount) submit.click();
     });
-    submit.addEventListener('click', () => {
+    // 按鈕觸發時移焦點並播動畫；進頁自動排盤則否。
+    const draw = (/** @type {boolean} */ interactive) => {
       run.abort();
       run = new AbortController();
       error.hidden = true;
@@ -248,17 +259,20 @@ export function mount({ store, signal }) {
       try {
         const view = resultView(calculateSevenLuminaries(profile.birth, naming), profile, run.signal);
         output.append(view.section);
-        view.title.focus({ preventScroll: true });
-        view.play();
+        if (interactive) view.title.focus({ preventScroll: true });
+        view.play(interactive);
       } catch (issue) {
         run.abort();
         error.textContent = issue instanceof Error ? issue.message : '這張生辰卡暫時無法排出七政四餘。';
         error.hidden = false;
       }
-    });
+    };
+    submit.addEventListener('click', () => draw(true));
     setup.replaceChildren(el('div', { class: 'seven-header' }, el('div', {}, el('strong', {}, profile.nickname),
       el('p', { class: 'seven-muted' }, displayDate(profile.birth.date))),
     el('div', { class: 'inline-tools seven-actions' }, edit, submit)), nodes, error);
+    // 生時不是未知且有時區時，進頁直接排出結果。
+    if (profile.birth.time.precision !== 'unknown' && profile.birth.place.timeZone) draw(false);
   }
   store.addEventListener('change', update, { signal });
   update();

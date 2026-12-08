@@ -12,6 +12,7 @@ import { openDirectionsExports } from './exports.js';
 import { housePanel } from './house-view.js';
 import { concepts, housingNotes, references, relationGuide, relations, starElementNote, toneLabels } from './knowledge.js';
 import { chartMethod, directionOverview, sectorReading, trigramExplanation } from './reading-view.js';
+import { directionsHeadline, directionsHighlights, flipSteps, shareTable, toneFootnote } from './engagement-view.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('../../core/directions.js').DirectionId} DirectionId */
@@ -73,6 +74,15 @@ function chartView(chart, signal) {
   showSector(home.id);
 
   const motion = compassMotion(compass, signal);
+  /** 亮點與骨架卡的「查看」：在羅盤上選取該方位，並把說明捲入視野。 @param {DirectionId} id */
+  function reveal(id) {
+    const point = compass.points.find((control) => control.dataset.direction === id);
+    if (!point) return;
+    point.click();
+    point.focus({ preventScroll: true });
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    compass.node.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }
   const note = chart.raw === 5 ? el('p', { class: 'directions-meta' }, `洛書原數五，${parameterLabels[chart.parameter]}五寄${home.trigram}。`) : null;
   const plot = el('div', { class: 'directions-chart' },
     el('div', { class: 'paper directions-wheel-panel' },
@@ -81,7 +91,8 @@ function chartView(chart, signal) {
       compass.node,
       el('div', { class: 'directions-legend' },
         el('span', { 'data-tone': 'support' }, toneLabels.support),
-        el('span', { 'data-tone': 'caution' }, toneLabels.caution))),
+        el('span', { 'data-tone': 'caution' }, toneLabels.caution)),
+      el('p', { class: 'directions-meta directions-tone-note' }, toneFootnote)),
     el('div', { class: 'paper directions-readout' },
       el('div', { class: 'directions-reading' },
         el('div', { class: 'directions-birth-gua' },
@@ -90,7 +101,8 @@ function chartView(chart, signal) {
             el('p', { class: 'directions-meta' }, `立春年 ${chart.year} · ${parameterLabels[chart.parameter]} · 洛書 ${home.number} · 五行${home.element}`))),
         trigramExplanation(home.trigram), note),
       detail, selectionStatus));
-  const node = el('div', { class: 'directions-reading-stack' }, plot, directionOverview(chart), chartMethod(chart));
+  const node = el('div', { class: 'directions-reading-stack' }, plot, directionsHeadline(chart, reveal), directionsHighlights(chart, reveal),
+    directionOverview(chart), flipSteps(chart, signal, reveal), shareTable(chart), chartMethod(chart));
   return { node, play: motion.start };
 }
 
@@ -100,6 +112,8 @@ export function mount({ store, signal }) {
   let previous;
   /** @type {AbortController | undefined} */
   let chartRun;
+  // 進頁時若生辰卡資料足夠就直接排盤；切換人物後仍維持按「排八宅盤」才排。
+  let firstVisit = true;
   const tools = el('div', { class: 'inline-tools' });
   const setup = el('div', { class: 'paper directions-setup' });
   const resultArea = el('div', { class: 'directions-results' });
@@ -135,7 +149,9 @@ export function mount({ store, signal }) {
         el('span', { class: 'directions-meta' }, `${displayDate(person.birth.date)} · ${person.birth.traditionalParameter
           ? parameterLabels[person.birth.traditionalParameter] : '傳統排盤參數未指定'}`)),
       el('div', { class: 'inline-tools' }, edit, calculate), error);
-    calculate.addEventListener('click', () => {
+    const owner = person;
+    /** @param {boolean} animate */
+    function draw(animate) {
       chartRun?.abort();
       const run = new AbortController();
       chartRun = run;
@@ -143,17 +159,21 @@ export function mount({ store, signal }) {
       resultArea.replaceChildren();
       tools.replaceChildren();
       try {
-        makeResult(person, calculateDirections(person.birth), run.signal);
+        makeResult(owner, calculateDirections(owner.birth), run.signal, animate);
       } catch (issue) {
         run.abort();
+        if (!animate) return;
         error.textContent = issue instanceof Error ? issue.message : '這張生辰卡暫時排不出來。';
         error.hidden = false;
       }
-    });
+    }
+    calculate.addEventListener('click', () => draw(true));
+    if (firstVisit) draw(false);
+    firstVisit = false;
   }
 
-  /** @param {Profile} person @param {DirectionsResult} result @param {AbortSignal} run */
-  function makeResult(person, result, run) {
+  /** @param {Profile} person @param {DirectionsResult} result @param {AbortSignal} run @param {boolean} animate */
+  function makeResult(person, result, run, animate) {
     const { charts } = result.data;
     const surface = el('div', { class: 'directions-surface' });
     const title = el('h2', { class: 'directions-result-title', tabindex: -1 },
@@ -176,18 +196,18 @@ export function mount({ store, signal }) {
         warnings.length ? el('ul', { class: 'directions-warnings', 'aria-label': '排盤說明' }, ...warnings) : null),
       surface);
     tools.append(iconButton('export', '匯出八宅', () => openDirectionsExports(result, active, person, run, house.snapshot)));
-    show(0);
-    title.focus({ preventScroll: true });
+    show(0, animate);
+    if (animate) title.focus({ preventScroll: true });
 
-    /** @param {number} index */
-    function show(index) {
+    /** @param {number} index @param {boolean} [play] */
+    function show(index, play = true) {
       active = index;
       viewRun.abort();
       viewRun = new AbortController();
       choices.forEach((key, i) => key.setAttribute('aria-pressed', String(i === active)));
       const view = chartView(charts[active], viewRun.signal);
       surface.replaceChildren(view.node);
-      view.play();
+      if (play) view.play();
     }
   }
 

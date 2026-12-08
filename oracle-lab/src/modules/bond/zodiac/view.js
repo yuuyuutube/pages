@@ -9,7 +9,9 @@ import { icon } from '../../../ui/icons.js';
 import { shouldPlay } from '../../../ui/pair-motion.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
-import { yearBases, yearBranch, yearLabel, zodiacEngine } from './engine.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { basisContrast, completers, headlineText, yearBases, yearBranch, yearLabel, zodiacEngine } from './engine.js';
 import {
   animals, branchInfo, branchRelations, branches, breaks, clashes, groupsOfBranch, harms, kindLines, kindNames,
   punishments, relationsOfBranch, seasons, selfPunishing, sixHarmonies, sources, triads,
@@ -102,11 +104,14 @@ export function mountBondApp({ store, bond, signal, app }) {
   const toolbar = el('div', { class: 'zodiac-toolbar' }, basis, el('div', { class: 'zodiac-toggles' }, selfPunishment, everyone),
     el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
   const stage = el('div', { class: 'zodiac-ring-wrap' });
+  // 抬頭與亮點條放在結果最上方，隨結果重畫。
+  const summarySlot = el('div', { class: 'zodiac-summary-slot' });
+  const crowdList = el('div', { class: 'zodiac-crowd-names' });
   const panelHeading = el('h2', { id: idFor('zodiac-panel') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app' }, selector.node, toolbar, basisNote,
-    el('div', { class: 'zodiac-stage paper' }, stage, panel), encyclopedia());
+  const root = el('div', { class: 'zodiac-app' }, selector.node, toolbar, basisNote, summarySlot,
+    el('div', { class: 'zodiac-stage paper' }, el('div', { class: 'zodiac-ring-column' }, stage, crowdList), panel), encyclopedia());
 
   /** @param {Profile} profile */
   function yearOf(profile) {
@@ -285,8 +290,12 @@ export function mountBondApp({ store, bond, signal, app }) {
           const glyph = personGlyph(side, 26);
           glyph.setAttribute('x', String(mx - 13));
           glyph.setAttribute('y', String(my - 13));
+          // 人名直接寫在記號旁，不只放在 title。
+          const name = pair[side].nickname;
           const marker = svg('g', { class: `zodiac-person person-${side}${chosen ? '' : ' is-candidate'}` },
-            svg('title', {}, `${pair[side].nickname}・${label(branch)}${year.status === 'candidates' ? '（候選）' : ''}`), glyph);
+            svg('title', {}, `${name}・${label(branch)}${year.status === 'candidates' ? '（候選）' : ''}`), glyph,
+            svg('text', { x: mx, y: my + (side === 'b' ? 25 : -17), class: 'zodiac-person-name', 'text-anchor': 'middle', 'aria-hidden': 'true' },
+              name.length > 5 ? `${name.slice(0, 5)}…` : name));
           markers.push(marker);
         });
       }
@@ -297,6 +306,10 @@ export function mountBondApp({ store, bond, signal, app }) {
       : '十二地支環，子在上方順時針排列。點選地支可查看它的所有關係。');
     stage.replaceChildren(ring);
     currentSvg = ring;
+    crowdList.replaceChildren(...(crowd.size ? [el('ul', { class: 'zodiac-crowd-list', 'aria-label': '環上其他人物' },
+      ...[...branches].filter((branch) => crowd.has(branch)).map((branch) =>
+        el('li', {}, el('strong', {}, label(branch)), el('span', {}, crowd.get(branch)?.names.join('、') ?? ''))))] : []));
+    renderSummary(pair, combo);
     renderPanel(pair, combo);
     if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key="${focusedKey}"]`))?.focus();
 
@@ -345,6 +358,79 @@ export function mountBondApp({ store, bond, signal, app }) {
     explore = null;
     focus = focus === branch ? null : branch;
     render(false);
+  }
+
+  /** 一句話抬頭與亮點條。 @param {{ a: Profile; b: Profile } | null} pair @param {ReturnType<typeof currentCombo>} combo */
+  function renderSummary(pair, combo) {
+    if (!pair || !result || !combo) {
+      summarySlot.replaceChildren();
+      return;
+    }
+    const years = result.data.years;
+    const candidates = result.data.combos.length > 1;
+    const headline = pairHeadline({
+      lead: candidates ? `${headlineText(combo)}（候選組合 ${comboIndex + 1}／${result.data.combos.length}）` : headlineText(combo),
+      facts: [
+        ...(/** @type {const} */ (['a', 'b'])).map((side) => ({ label: pair[side].nickname, value: yearLabel(years[side]) || '無法判定',
+          note: years[side].basis, basis: /** @type {const} */ ('tradition') })),
+        { label: '傳統地支關係', value: `${combo.relations.length} 項`, basis: /** @type {const} */ ('count') },
+      ],
+    });
+    const strip = pairHighlightStrip({ systemId: 'zodiac', result, isDefault: settings.basis === 'lichun' && settings.selfPunishment,
+      onShow: (signalId) => showSignal(signalId) });
+    summarySlot.replaceChildren(headline, strip);
+  }
+
+  /** 亮點條「查看依據」：選到對應的組合與關係。 @param {string} signalId */
+  function showSignal(signalId) {
+    const found = result?.signals.find(({ id }) => id === signalId);
+    if (!result || !found) return;
+    const raw = /** @type {Record<string, any>} */ (found.raw ?? {});
+    const index = result.data.combos.findIndex((item) => item.a === raw.a && item.b === raw.b);
+    if (index < 0) return;
+    comboIndex = index;
+    focus = null;
+    explore = null;
+    const relationIndex = result.data.combos[index].relations.findIndex((item) => item.kind === raw.kind && (item.group ?? null) === raw.group);
+    selected = relationIndex < 0 ? null : relationIndex;
+    render(false);
+    panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /** 補一支成組：部分三合、三會、三刑缺的那一支，以及已存人物中屬該支的人。 @param {{ a: Profile; b: Profile }} pair @param {NonNullable<ReturnType<typeof currentCombo>>} combo */
+  function completerBlock(pair, combo) {
+    const items = completers(combo.relations, store.current.profiles, settings.basis, [pair.a.id, pair.b.id], yearOf);
+    if (!items.length) return '';
+    return el('div', { class: 'zodiac-completers' }, el('h3', {}, '補一支成組'),
+      el('ul', {}, ...items.map((item) => el('li', {},
+        el('strong', {}, `${item.name}：缺${label(item.missing)}`),
+        el('span', {}, item.people.length
+          ? `已存人物中屬${label(item.missing)}：${item.people.map(({ nickname, candidate }) => nickname + (candidate ? '（候選）' : '')).join('、')}`
+          : `已存人物中沒有屬${label(item.missing)}的人。`)))),
+      el('p', { class: 'zodiac-symmetric' }, `依目前的年界口徑（${yearBases.find(({ value }) => value === settings.basis)?.label}）判定年支。三人湊齊只表示三支都在，不代表任何吉凶。`));
+  }
+
+  /** 立春候選並排：年支有候選時，所有組合並列；兩種年界口徑給出不同年支時另列對照。 @param {{ a: Profile; b: Profile }} pair */
+  function candidateBlock(pair) {
+    if (!result) return '';
+    const combos = result.data.combos;
+    const contrasts = (/** @type {const} */ (['a', 'b'])).map((side) => ({ side, ...basisContrast(pair[side]) })).filter(({ differs }) => differs);
+    const cards = combos.length > 1 ? el('ul', { class: 'zodiac-candidates', 'aria-label': '候選組合並排' }, ...combos.map((item, index) => {
+      const choose = el('button', { type: 'button', class: 'zodiac-candidate', 'aria-pressed': String(index === comboIndex) },
+        el('span', { class: 'zodiac-candidate-pair' }, `${pair.a.nickname} ${label(item.a)} × ${pair.b.nickname} ${label(item.b)}`),
+        el('small', {}, item.relations.length ? item.relations.map(({ name }) => name).join('、') : '沒有傳統地支關係'));
+      choose.addEventListener('click', () => { comboIndex = index; selected = null; render(false); });
+      return el('li', {}, choose);
+    })) : '';
+    const table = contrasts.length ? el('div', { class: 'zodiac-table-wrap', tabindex: 0, role: 'region', 'aria-label': '年界口徑對照，可橫向捲動' },
+      el('table', { class: 'zodiac-table zodiac-basis-table' },
+        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '人物'), ...yearBases.map(({ label: text }) => el('th', { scope: 'col' }, text)))),
+        el('tbody', {}, ...contrasts.map(({ side, lichun, lunar }) => el('tr', {}, el('th', { scope: 'row' }, pair[side].nickname),
+          el('td', { class: settings.basis === 'lichun' ? 'is-current' : '' }, yearLabel(lichun) || '無法判定'),
+          el('td', { class: settings.basis === 'lunar-new-year' ? 'is-current' : '' }, yearLabel(lunar) || '無法判定')))))) : '';
+    if (!cards && !table) return '';
+    return el('div', { class: 'zodiac-candidate-block' }, el('h3', {}, '年支候選'), cards, table,
+      table ? el('p', { class: 'zodiac-symmetric' }, '出生日落在立春與農曆新年之間，兩種年界口徑的年支不同。') : '');
   }
 
   /** @param {BranchRelation} relation */
@@ -417,22 +503,17 @@ export function mountBondApp({ store, bond, signal, app }) {
       choose.addEventListener('click', () => { selected = selected === index ? null : index; render(false); });
       return el('li', {}, choose);
     })) : el('p', {}, `${label(combo.a)}與${label(combo.b)}之間沒有六合、三合、三會、沖、刑、害、破等傳統地支關係。`);
-    const comboPicker = result.data.combos.length > 1 ? segments('候選組合', result.data.combos.map((item, index) =>
-      ({ value: String(index), label: `A ${label(item.a)} × B ${label(item.b)}` })), String(comboIndex), (value) => {
-      comboIndex = Number(value);
-      selected = null;
-      render(false);
-    }) : '';
     const relationType = bond.current.saved.find((item) => (item.aId === pair.a.id && item.bId === pair.b.id) || (item.aId === pair.b.id && item.bId === pair.a.id))?.relation;
     panelBody.replaceChildren(
       el('ul', { class: 'zodiac-people' }, ...(/** @type {const} */ (['a', 'b'])).map((side) => el('li', {},
         personMark(side, pair[side].nickname), el('strong', {}, yearLabel(years[side]) || '無法判定'),
         el('small', {}, `${years[side].basis}・${years[side].note}`)))),
-      comboPicker,
+      candidateBlock(pair),
       relationList,
       relation ? el('div', { class: 'zodiac-detail' }, el('h3', {}, relation.name), el('p', {}, relation.basis),
         relation.missing ? el('p', { class: 'zodiac-partial' }, icon('info'), `完整組合還需要${label(relation.missing)}。兩人同屬一組不等於完整局。`) : '',
         el('p', { class: 'zodiac-symmetric' }, '對稱關係：交換 A 與 B，結果不變。')) : '',
+      completerBlock(pair, combo),
       relationType ? el('p', { class: 'zodiac-symmetric' }, `已儲存的關係類型：${relationKinds.find(({ value }) => value === relationType)?.label ?? ''}。關係類型不影響計算。`) : '');
   }
 

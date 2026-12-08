@@ -115,3 +115,31 @@ export const zodiacEngine = registerPairEngine({
     };
   },
 });
+
+/** 一句話抬頭：「子鼠 × 午馬：六沖」，只列傳統關係名稱。 @param {{ a: string; b: string; relations: { name: string }[] }} combo */
+export function headlineText(combo) {
+  const pair = `${combo.a}${animals[branches.indexOf(combo.a)]} × ${combo.b}${animals[branches.indexOf(combo.b)]}`;
+  return `${pair}：${combo.relations.length ? combo.relations.map(({ name }) => name).join('、') : '沒有傳統地支關係'}`;
+}
+
+/** 補一支成組：部分三合、三會、三刑所缺的地支，列出已存人物中年支為該支者（同一口徑）。
+ * @param {{ name: string; missing?: string; complete: false | null }[]} relations @param {Profile[]} profiles
+ * @param {YearBasis} basis @param {string[]} exclude @param {(profile: Profile) => YearBranch} [yearOf] */
+export function completers(relations, profiles, basis, exclude, yearOf = (profile) => yearBranch(profile, basis)) {
+  return relations.flatMap((relation) => relation.missing && relation.complete === false ? [{
+    name: relation.name, missing: relation.missing,
+    people: profiles.filter(({ id }) => !exclude.includes(id)).flatMap((profile) => {
+      const year = yearOf(profile);
+      return year.branches.includes(/** @type {string} */ (relation.missing))
+        ? [{ nickname: profile.nickname, candidate: year.status === 'candidates' }] : [];
+    }),
+  }] : []);
+}
+
+/** 兩種年界口徑並排：立春交節與農曆新年給出不同年支時才有意義。 @param {Profile} profile */
+export function basisContrast(profile) {
+  const lichun = yearBranch(profile, 'lichun');
+  const lunar = yearBranch(profile, 'lunar-new-year');
+  const same = lichun.branches.length === lunar.branches.length && lichun.branches.every((branch) => lunar.branches.includes(branch));
+  return { lichun, lunar, differs: !same };
+}

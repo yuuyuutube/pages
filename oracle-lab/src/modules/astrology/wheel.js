@@ -127,5 +127,12 @@ export function wheel(chart, onSelect, title) {
       line.classList.toggle('is-linked', linked);
     });
   }
-  return { svg, layers: [signsLayer, cusps, bodies, aspects], emphasize };
+
+  /** 一組星體一起標亮，兩端都在組內的相位線才連起來。 @param {BodyId[]} ids */
+  function emphasizeGroup(ids) {
+    const set = new Set(ids);
+    glyphs.forEach(({ id, group }) => group.classList.toggle('is-selected', set.has(id)));
+    branches.forEach(({ from, to, line }) => line.classList.toggle('is-linked', set.has(from) && set.has(to)));
+  }
+  return { svg, layers: [signsLayer, cusps, bodies, aspects], emphasize, emphasizeGroup };
 }

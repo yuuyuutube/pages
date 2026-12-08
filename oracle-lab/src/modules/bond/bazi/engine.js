@@ -190,3 +190,43 @@ export const baziPairEngine = registerPairEngine({
     };
   },
 });
+
+/** 十二時辰掃描用的代表時刻：各時辰中點前後的整點，子時取 00:00 避開換日口徑。 */
+export const hourSamples = /** @type {const} */ ([
+  ['子', '00:30'], ['丑', '02:00'], ['寅', '04:00'], ['卯', '06:00'], ['辰', '08:00'], ['巳', '10:00'],
+  ['午', '12:00'], ['未', '14:00'], ['申', '16:00'], ['酉', '18:00'], ['戌', '20:00'], ['亥', '22:00'],
+]);
+
+/** 出生時間未知的一方：逐一代入十二時辰，統計涉及其時柱的跨盤關係出現在幾個時辰。只在記憶體計算，不存檔。
+ * @param {Profile} a @param {Profile} b @param {PairContext} context @param {Side} side */
+export function hourScan(a, b, context, side) {
+  /** @type {Map<string, { label: string; layer: 'stem' | 'branch'; hours: string[] }>} */
+  const found = new Map();
+  let runs = 0;
+  for (const [hour, value] of hourSamples) {
+    const target = side === 'a' ? a : b;
+    const filled = { ...target, birth: { ...target.birth, time: /** @type {Profile['birth']['time']} */ ({ precision: 'exact', value }) } };
+    let data;
+    try {
+      data = side === 'a' ? baziPair(filled, b, context) : baziPair(a, filled, context);
+    } catch {
+      continue;
+    }
+    runs += 1;
+    const other = side === 'a' ? 'b' : 'a';
+    for (const link of data.cross) {
+      if (link[side] !== 3) continue;
+      const own = side === 'a' ? link.charA : link.charB;
+      const theirs = side === 'a' ? link.charB : link.charA;
+      for (const relation of link.relations) {
+        // 以「對方哪一柱、什麼關係」為鍵，時柱的字隨時辰而變。
+        const key = `${link.layer}:${link[other]}:${relation.kind}:${'group' in relation ? relation.group ?? '' : ''}:${theirs}`;
+        const entry = found.get(key) ?? { label: `時${link.layer === 'stem' ? '干' : '支'}與對方${positions[link[other]]}${link.layer === 'stem' ? '干' : '支'}${theirs}：${relation.name}`, layer: link.layer, hours: [] };
+        if (!entry.hours.includes(`${hour}（${own}）`)) entry.hours.push(`${hour}（${own}）`);
+        found.set(key, entry);
+      }
+    }
+  }
+  return { side, runs, items: [...found.values()].sort((x, y) => y.hours.length - x.hours.length || x.label.localeCompare(y.label)) };
+}
+

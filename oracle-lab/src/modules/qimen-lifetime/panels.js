@@ -34,7 +34,8 @@ export function topicsPanel(chart, param, show, signal) {
   /** @param {number} index */
   function render(index) {
     const group = groups[index];
-    result.replaceChildren(el('p', {}, group.basis), row(group.primary, '主宮'), row(group.secondary, '輔宮'));
+    result.replaceChildren(el('p', {}, group.basis), ...(group.note ? [el('p', { class: 'qimen-meta qimen-topic-note' }, group.note)] : []),
+      row(group.primary, '主宮'), row(group.secondary, '輔宮'));
   }
   render(0);
   return el('details', { class: 'paper qimen-card qimen-orbit' }, el('summary', {}, '人生主題取宮'),

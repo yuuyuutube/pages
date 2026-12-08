@@ -1,0 +1,177 @@
+/* units-west：占星、人類圖、印度、宿曜、七政的亮點化樣式。 */
+:root { --west-r1: #a43a45; --west-r2: #0078bf; --west-r3: #c98a00; --west-soft: #f6e7e5; }
+
+/* 共用：查看依據的標亮、時區欄位、並排格、群組標題 */
+.west-spotlight { outline: 3px solid var(--accent-thread, #a43a45); outline-offset: 4px; transition: outline-color .3s var(--ease-out); }
+.west-zone-field { grid-column: 1 / -1; }
+.west-highlight-muted { background: var(--card); }
+.west-highlight-muted .highlight-lead { color: var(--mute); }
+.west-group-caption { min-height: 1.4em; }
+.west-pair-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; align-items: start; min-width: 0; }
+.west-pair-grid > * { min-width: 0; margin: 0; }
+.west-year-card { border-top: 3px solid var(--west-r2); }
+
+/* 占星：相位圖形 */
+.west-patterns, .west-matrix { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.west-patterns h2, .west-matrix h2 { margin: 0; font-size: 1.0625rem; }
+.west-pattern-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.west-pattern { display: grid; gap: 3px; width: 100%; min-height: var(--tap); padding: 10px 12px; text-align: start; font: inherit; color: inherit;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.west-pattern:hover { border-color: var(--ink); }
+.west-pattern:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.west-pattern[aria-pressed="true"] { border-color: var(--accent-thread, #a43a45); box-shadow: inset 3px 0 0 var(--accent-thread, #a43a45); background: var(--paper); }
+.west-glyph-row { display: flex; flex-wrap: wrap; gap: 4px; color: var(--mute); }
+.west-glyph-row svg { width: 16px; height: 16px; }
+
+/* 占星：元素 × 模式矩陣 */
+.west-matrix-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.west-matrix table { width: 100%; min-width: 320px; border-collapse: collapse; font-size: .875rem; }
+.west-matrix th, .west-matrix td { padding: 6px; border: 1px solid var(--line); vertical-align: top; text-align: start; }
+.west-matrix thead th, .west-matrix tbody th, .west-matrix tfoot th { color: var(--mute); font-weight: 600; background: var(--card); }
+.west-matrix td[data-count="0"] { background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(36 34 31 / .04) 6px 7px); }
+.west-matrix-sign { display: flex; align-items: center; gap: 4px; color: var(--mute); font-size: .75rem; }
+.west-matrix-sign svg { width: 15px; height: 15px; }
+.west-matrix-bodies { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
+.west-matrix-body { display: inline-grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; color: inherit; background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.west-matrix-body:hover { border-color: var(--ink); }
+.west-matrix-body:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.west-matrix-body svg { width: 18px; height: 18px; }
+.west-matrix-total { font-weight: 700; text-align: center !important; }
+
+/* 人類圖：概覽卡沿用 headline-card，覆寫 pages.css 的三欄格線 */
+.hd-overview.west-hd-overview { display: grid; grid-template-columns: none; gap: 10px; padding: clamp(12px, 2.2vw, 22px); overflow: visible; color: inherit; background: var(--paper); }
+.hd-overview.west-hd-overview > div:last-child { grid-column: auto; }
+.hd-overview.west-hd-overview .headline-facts > div { padding: 10px 12px; }
+.hd-overview.west-hd-overview dt { font-size: .8125rem; }
+.west-hd-centers, .west-hd-near, .west-hd-sensitivity, .west-profile-grid, .west-hd-cycles { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.west-hd-centers h2, .west-hd-near h2, .west-hd-sensitivity h2, .west-profile-grid h2 { margin: 0; font-size: 1.0625rem; }
+.west-hd-centers h3, .west-hd-sensitivity h3 { margin: 0; font-size: .9375rem; }
+.west-center-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.west-center-columns > div { display: grid; gap: 6px; align-content: start; }
+.west-center-columns ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.west-center-chip { display: grid; gap: 1px; min-height: var(--tap); padding: 6px 10px; text-align: start; font: inherit; color: inherit;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.west-center-chip[data-defined="true"] { background: var(--west-soft); border-color: var(--west-r1); }
+.west-center-chip small { color: var(--mute); font-size: .75rem; }
+.west-center-chip:hover { border-color: var(--ink); }
+.west-center-chip:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.west-near-list, .west-sensitivity-list, .west-shift-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.west-near-list li, .west-sensitivity-list li, .west-shift-list li { display: grid; gap: 2px; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); }
+.west-near-list li[data-bridged="true"] { border-left: 3px solid var(--west-r2); }
+.west-near-transit { color: var(--mute); font-size: .8125rem; }
+.west-shift-list li[data-changed="true"] { border-left: 3px solid var(--west-r1); }
+.west-profile-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.west-profile-grid table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: .8125rem; }
+.west-profile-grid th, .west-profile-grid td { padding: 6px; border: 1px solid var(--line); text-align: center; }
+.west-profile-grid th { color: var(--mute); font-weight: 600; background: var(--card); }
+.west-profile-grid td small { display: block; color: var(--mute); font-size: .6875rem; }
+.west-profile-grid td[data-seen="false"] { color: var(--faint); }
+.west-profile-grid td[data-angle="rightAngle"], .west-angle-key [data-angle="rightAngle"] { background: #e7f1f8; }
+.west-profile-grid td[data-angle="juxtaposition"], .west-angle-key [data-angle="juxtaposition"] { background: #fbf3d9; }
+.west-profile-grid td[data-angle="leftAngle"], .west-angle-key [data-angle="leftAngle"] { background: var(--west-soft); }
+.west-profile-grid td[aria-current="true"] { outline: 3px solid var(--ink); outline-offset: -3px; font-weight: 700; }
+.west-angle-key { display: flex; flex-wrap: wrap; gap: 6px; font-size: .75rem; }
+.west-angle-key span { padding: 2px 8px; border: 1px solid var(--line); }
+
+/* 印度：分組、D1/D9 並排、熱圖、大運色帶 */
+.west-vedic-group { display: grid; gap: 16px; min-width: 0; }
+.west-group-heading { margin: 12px 0 0; padding-top: 10px; font-size: 1.125rem; border-top: 2px solid var(--ink); }
+.west-vedic-pair { display: grid; gap: 8px; min-width: 0; }
+.west-vedic-pair-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.west-vedic-pair-graph { display: block; width: 100%; min-width: 560px; height: auto; }
+.west-vargottama-line { stroke: var(--accent-thread, #a43a45); stroke-width: 2; stroke-dasharray: 6 5; fill: none; }
+.west-heat { display: grid; gap: 6px; min-width: 0; }
+.west-heat-cell { fill: var(--accent-thread, #a43a45); stroke: none; pointer-events: none; }
+.west-heat-value { fill: var(--ink); font-size: 18px; font-weight: 700; text-anchor: end; }
+.west-dasha-band { display: grid; gap: 10px; min-width: 0; }
+.west-dasha-sub:empty { display: none; }
+.west-dasha-sub { padding-left: 12px; border-left: 3px solid var(--line); }
+.west-yoga-share { margin: 2px 0 0; color: var(--mute); font-size: .8125rem; }
+
+/* 宿曜：出生那天、三九色帶、同心環、人際宿圖 */
+.west-birthday { border-top: 3px solid var(--west-r1); }
+.west-suyao-band, .west-suyao-rings { display: grid; gap: 8px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.west-suyao-band h3, .west-suyao-rings h3 { margin: 0; font-size: 1rem; }
+.west-next-day { margin: 0; font-weight: 650; }
+.west-band-scroll { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); background: var(--card); }
+.west-day-band { display: block; min-width: 560px; width: 100%; height: auto; }
+.west-band-day { cursor: pointer; outline: none; }
+.west-band-day rect { fill: var(--paper); stroke: var(--line); }
+.west-band-day[data-round="1"] rect { fill: var(--west-soft); }
+.west-band-day[data-round="2"] rect { fill: #e7f1f8; }
+.west-band-day[data-round="3"] rect { fill: #fbf3d9; }
+.west-band-day[data-head="true"] rect { stroke: var(--ink); stroke-width: 1.5; }
+.west-band-day[aria-pressed="true"] rect, .west-band-day:focus-visible rect { stroke: var(--blue); stroke-width: 2.5; }
+.west-band-day:hover rect { stroke: var(--ink); }
+.west-band-role { fill: var(--ink); font-size: 11px; text-anchor: middle; }
+.west-band-date { fill: var(--mute); font-size: 10px; text-anchor: middle; }
+.west-band-today { fill: var(--accent-thread, #a43a45); }
+.west-band-detail { min-height: 1.5em; margin: 0; }
+.west-nine-rings { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; }
+.west-ring-cell { cursor: pointer; outline: none; }
+.west-ring-cell path { fill: var(--paper); stroke: var(--line); }
+.west-ring-cell[data-round="1"] path { fill: var(--west-soft); }
+.west-ring-cell[data-round="2"] path { fill: #e7f1f8; }
+.west-ring-cell[data-round="3"] path { fill: #fbf3d9; }
+.west-ring-cell[data-head="true"] path { stroke: var(--ink); }
+.west-ring-cell:hover path, .west-ring-cell:focus-visible path { stroke: var(--blue); stroke-width: 2.5; }
+.west-ring-role { fill: var(--ink); font-size: 10px; text-anchor: middle; }
+.west-ring-name { fill: var(--mute); font-size: 11px; font-weight: 700; text-anchor: middle; }
+.west-ring-center { fill: var(--ink); font-size: 16px; font-weight: 700; text-anchor: middle; }
+.west-people-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
+.west-people-map { display: block; width: min(100%, 400px); height: auto; margin: 0 auto; }
+.west-people-rim { fill: none; stroke: var(--line); }
+.west-people-label { fill: var(--mute); font-size: 10px; text-anchor: middle; }
+.west-people-label.is-self { fill: var(--ink); font-weight: 700; }
+.west-people-line { stroke-width: 2; opacity: .8; }
+.west-people-self { fill: var(--ink); }
+.west-people-name { fill: var(--ink); font-size: 11px; text-anchor: middle; }
+.west-people-legend { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: .875rem; }
+.west-people-legend li { display: grid; gap: 2px; padding-left: 10px; border-left: 4px solid currentColor; }
+.west-people-legend li span { color: var(--mute); }
+.west-people-line[data-kind="0"], .west-people-legend [data-kind="0"] { stroke: #a43a45; color: #a43a45; }
+.west-people-line[data-kind="1"], .west-people-legend [data-kind="1"] { stroke: #0078bf; color: #0078bf; }
+.west-people-line[data-kind="2"], .west-people-legend [data-kind="2"] { stroke: #c98a00; color: #9b6a00; }
+.west-people-line[data-kind="3"], .west-people-legend [data-kind="3"] { stroke: #3e8a5c; color: #3e8a5c; }
+.west-people-line[data-kind="4"], .west-people-legend [data-kind="4"] { stroke: #7a5aa6; color: #7a5aa6; }
+.west-people-line[data-kind="5"], .west-people-legend [data-kind="5"] { stroke: #6b6760; color: #6b6760; }
+.west-people-dot[data-kind="0"] { fill: #a43a45; }
+.west-people-dot[data-kind="1"] { fill: #0078bf; }
+.west-people-dot[data-kind="2"] { fill: #c98a00; }
+.west-people-dot[data-kind="3"] { fill: #3e8a5c; }
+.west-people-dot[data-kind="4"] { fill: #7a5aa6; }
+.west-people-dot[data-kind="5"] { fill: #6b6760; }
+.west-people-legend li strong { color: var(--ink); }
+
+/* 七政：化曜卡、宿寬條、行限時間軸 */
+.west-transforms, .west-widths, .west-limit-band { display: grid; gap: 8px; min-width: 0; }
+.west-transforms h3, .west-widths h3 { margin: 0; }
+.west-transform-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.west-transform { display: grid; gap: 2px; width: 100%; height: 100%; min-height: var(--tap); padding: 8px 10px; text-align: start; font: inherit; font-size: .8125rem;
+  color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.west-transform small { color: var(--accent-thread, #a43a45); font-weight: 700; }
+.west-transform strong { font-size: 1rem; }
+.west-transform:hover { border-color: var(--ink); }
+.west-transform:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.west-transform[aria-pressed="true"] { background: var(--paper); border-color: var(--accent-thread, #a43a45); box-shadow: inset 0 3px 0 var(--accent-thread, #a43a45); }
+svg:has(.west-emphasis) [data-body]:not(.west-emphasis) { opacity: .3; transition: opacity .2s var(--ease-out); }
+[data-body].west-emphasis { filter: drop-shadow(0 0 3px var(--accent-thread, #a43a45)); }
+.west-width-scroll { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); background: var(--card); }
+.west-width-graph { display: block; min-width: 720px; width: 100%; height: auto; }
+.west-width-cell { cursor: pointer; outline: none; }
+.west-width-cell rect { fill: var(--paper); stroke: var(--line); }
+.west-width-cell[data-tone="1"] rect { fill: #efebe3; }
+.west-width-cell[data-narrow="true"] rect { fill: var(--west-soft); stroke: var(--west-r1); }
+.west-width-cell:hover rect, .west-width-cell:focus-visible rect, .west-width-cell[aria-pressed="true"] rect { stroke: var(--blue); stroke-width: 2.5; }
+.west-width-label { fill: var(--ink); font-size: 11px; text-anchor: middle; pointer-events: none; }
+.west-width-ming, .west-width-shen { stroke-width: 2; }
+.west-width-ming { stroke: var(--west-r1); }
+.west-width-shen { stroke: var(--west-r2); }
+.west-width-ming-label, .west-width-shen-label { font-size: 11px; font-weight: 700; text-anchor: middle; }
+.west-width-ming-label { fill: var(--west-r1); }
+.west-width-shen-label { fill: var(--west-r2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .west-spotlight, svg:has(.west-emphasis) [data-body] { transition: none; }
+}

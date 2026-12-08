@@ -287,6 +287,52 @@ export function astrologyPair(a, b, context) {
 
 /** @typedef {ReturnType<typeof astrologyPair>} AstrologyPairData */
 
+/** 最緊密的跨盤相位：依偏離度數由小到大，只取整段時間範圍都成立的相位。
+ * @param {NonNullable<AstrologyPairData['synastry']>['aspects']} aspects @param {number} [limit] */
+export function tightestAspects(aspects, limit = 3) {
+  return aspects.filter(({ certainty }) => certainty !== 'possible').sort((x, y) => x.deviation - y.deviation).slice(0, limit);
+}
+
+/** 跨盤相位鍵值，與比較盤資料的 a、b 方向一致。 @param {PointId} a @param {PointId} b @param {string} type */
+export const aspectKey = (a, b, type) => `${a}:${b}:${type}`;
+
+/**
+ * 一日掃描：出生時間未知的一方，在出生日 00:00 起每隔 stepMinutes 取一個時刻，
+ * 以該時刻的行星與北交點對另一方的點計算跨盤相位。只在記憶體計算，不保存。
+ * 時鐘撥快造成不存在的時刻回傳 keys 為 null。
+ * @param {Profile} profile 時間未知的一方 @param {Side} side 此人在 A 或 B 的位置 @param {ReadyNatal} other 另一方的本命點
+ * @param {Zodiac} zodiac @param {number} cap @param {number} [stepMinutes]
+ */
+export function dayScan(profile, side, other, zodiac, cap, stepMinutes = 30) {
+  const civil = resolveCivilDate(convertDate(profile.birth.date).solar, profile.birth.place.timeZone);
+  const bodiesOnly = { latitude: null, longitude: null };
+  /** @type {{ minute: number; clock: string; keys: string[] | null }[]} */
+  const steps = [];
+  for (let minute = 0; minute < 1440; minute += stepMinutes) {
+    const clock = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+    const instant = civil.at(clock)[0];
+    if (instant === undefined) {
+      steps.push({ minute, clock, keys: null });
+      continue;
+    }
+    const chart = natalChart(instant, bodiesOnly, 'placidus', zodiac);
+    /** @type {Point[]} */
+    const points = [...bodyIds.map((id, index) => ({ id: /** @type {PointId} */ (id), longitude: chart.bodies[index].longitude, span: 0 })),
+      { id: 'NorthNode', longitude: nodeAt(instant, zodiac), span: 0 }];
+    const keys = new Set();
+    for (const one of points) {
+      for (const two of other.points) {
+        if (isAngle(one.id) && isAngle(two.id)) continue;
+        for (const contact of contactsBetween(one, two, cap)) {
+          keys.add(side === 'a' ? aspectKey(one.id, two.id, contact.type) : aspectKey(two.id, one.id, contact.type));
+        }
+      }
+    }
+    steps.push({ minute, clock, keys: [...keys] });
+  }
+  return steps;
+}
+
 const affection = new Set(['Moon', 'Venus', 'Mars']);
 const communication = new Set(['Mercury']);
 /** @param {PointId[]} ids */

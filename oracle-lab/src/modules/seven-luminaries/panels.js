@@ -1,7 +1,8 @@
 import { firstYear, lastYear } from '../../core/chinese-calendar.js';
-import { datePicker, timePicker } from '../../ui/date-time-picker.js';
+import { datePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
 import { picker } from '../../ui/fields.js';
+import { localMomentFields } from '../astrology/view-tools.js';
 import { houseForSector, sevenIds } from './engine.js';
 import { bodies, houseTopics } from './knowledge.js';
 import { calculateLimits } from './limits.js';
@@ -39,19 +40,21 @@ export function traditionPanel(chart) {
 
 /** @param {Chart} chart @param {string} zone @param {AbortSignal} signal */
 export function limitPanel(chart, zone, signal) {
-  const initial = new Date(Math.max(Date.now(), Math.ceil(Date.parse(chart.utc) / 60_000) * 60_000)).toISOString();
-  const date = datePicker('行限日期（UTC）', { value: initial.slice(0, 10), signal, minYear: firstYear, maxYear: lastYear, utc: true });
-  const time = timePicker('行限時間（UTC）', { value: initial.slice(11, 16), signal });
+  // 預設今天，以出生地時區輸入，可切換本機或 UTC。
+  const initial = Math.max(Date.now(), Math.ceil(Date.parse(chart.utc) / 60_000) * 60_000);
+  const moment = localMomentFields('行限', { zone, signal, initial });
   const output = el('div', { 'aria-live': 'polite' });
-  const form = el('form', { class: 'seven-transit-form' }, date.node, time.node,
+  const form = el('form', { class: 'seven-transit-form' }, ...moment.nodes,
     el('button', { type: 'submit', class: 'button primary' }, '查看行限'));
   function render() {
     try {
-      const result = calculateLimits(chart, Date.parse(`${date.value}T${time.value}:00Z`), zone);
+      const picked = moment.read();
+      if (!picked) throw new Error('這個時分在所選時區不存在，請改選其他時刻。');
+      const result = calculateLimits(chart, picked.instant, zone);
       const current = result.limit.current;
       const topic = houseTopics[current.house];
       output.replaceChildren(
-        el('p', { class: 'seven-muted' }, `查詢 ${date.value} ${time.value} UTC · ${result.elapsed.toFixed(2)} 周歲`),
+        el('p', { class: 'seven-muted' }, `查詢 ${moment.describe(picked.instant)} · ${result.elapsed.toFixed(2)} 周歲`),
         el('dl', { class: 'seven-limit-list' },
           el('div', {}, el('dt', {}, '洞微大限'), el('dd', {}, `${current.house} · ${current.branch}宮 · ${current.start.toFixed(2)} 至 ${current.end.toFixed(2)} 周歲前`),
             el('dd', {}, el('strong', {}, topic.title), el('p', {}, topic.text))),

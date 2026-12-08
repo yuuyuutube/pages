@@ -4,11 +4,16 @@ import { standaloneSvg } from '../../../ui/bond-visuals.js';
 import { button } from '../../../ui/buttons.js';
 import { diagramMotion } from '../../../ui/diagram-motion.js';
 import { el, idFor } from '../../../ui/dom.js';
-import { picker, segments } from '../../../ui/fields.js';
+import { segments } from '../../../ui/fields.js';
 import { icon } from '../../../ui/icons.js';
 import { shouldPlay } from '../../../ui/pair-motion.js';
 import { southChart } from '../../vedic/chart.js';
 import { openBondExport } from '../export.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { candidateStrip, histogramChart, percent, positionIn } from '../pair-widgets.js';
+import { pairHeadline } from '../pair-headline.js';
+import { highlightVersion } from '../red-thread/highlights.js';
+import { rarityTable } from '../red-thread/rarity.js';
 import { pairSelector } from '../pair-selector.js';
 import {
   gunas, kootaById, kootaRules, kootas, moonLabel, nadiIndex, nadis, nakshatras, rawNotes, scoreNote, signs, sources,
@@ -79,6 +84,8 @@ export function mountBondApp({ store, bond, signal, app }) {
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
   let narrow = false;
+  /** 抬頭與亮點只在結果或候選改變時重畫。 @type {{ result: VedicResult | null; combo: number }} */
+  let summaryFor = { result: null, combo: -1 };
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const viewSlot = el('div', { class: 'bdvd-views' });
@@ -87,15 +94,16 @@ export function mountBondApp({ store, bond, signal, app }) {
   const exportButton = button('匯出', 'outline', () => exportKoota());
   exportButton.prepend(icon('export'));
   const motionSlot = el('div', { class: 'zodiac-motion' });
-  const toolbar = el('div', { class: 'zodiac-toolbar bdvd-toolbar' }, viewSlot, roleSlot, candidateSlot,
+  const toolbar = el('div', { class: 'zodiac-toolbar bdvd-toolbar' }, viewSlot, roleSlot,
     el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
   const usage = el('p', { class: 'bdvd-usage' }, icon('info'), usageNote);
+  const summarySlot = el('div', { class: 'bdvd-summary' });
   const stage = el('div', { class: 'bdvd-figure-svg' });
   const bars = el('ol', { class: 'bdvd-kootas', 'aria-label': 'Ashtakoota 八項分數' });
   const panelHeading = el('h2', { id: idFor('vedic-koota') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app bdvd-app' }, selector.node, toolbar, usage,
+  const root = el('div', { class: 'zodiac-app bdvd-app' }, selector.node, toolbar, candidateSlot, usage, summarySlot,
     el('div', { class: 'zodiac-stage paper bdvd-stage' }, el('div', { class: 'bdvd-figure' }, stage, bars), panel), encyclopedia());
 
   /** @param {{ a: Profile; b: Profile }} pair @returns {Role} */
@@ -170,6 +178,7 @@ export function mountBondApp({ store, bond, signal, app }) {
     const combo = currentCombo();
     exportButton.disabled = !result || !pair;
     renderControls(pair);
+    renderSummary(pair);
     if (!pair || !result) {
       motionScope?.abort();
       motionSlot.replaceChildren();
@@ -271,9 +280,13 @@ export function mountBondApp({ store, bond, signal, app }) {
       const fill = el('span', { class: 'bdvd-fill', style: `width:${(value / koota.max) * 100}%` });
       const ghost = range.min !== range.max ? el('span', { class: 'bdvd-ghost', style: `left:${(range.min / koota.max) * 100}%;width:${((range.max - range.min) / koota.max) * 100}%` }) : null;
       fills.push(fill);
+      // 傳統例外：引擎已依原始規則判定的緩解條件，只標示，不改分數。
+      const exceptions = [...new Set(data.combos.map(({ points }) => points[index].exception).filter(Boolean))];
+      const badge = exceptions.length ? el('span', { class: 'bdvd-exception', title: exceptions.join(' ') },
+        exceptions.length === 1 && data.combos.every(({ points }) => points[index].exception) ? '傳統例外' : '傳統例外（部分候選）') : '';
       const node = el('button', { type: 'button', class: `bdvd-koota koota-${koota.id}`, 'data-key': JSON.stringify({ type: 'koota', id: koota.id }),
         'aria-pressed': String(selected?.type === 'koota' && selected.id === koota.id) },
-        el('span', { class: 'bdvd-koota-name' }, el('strong', {}, koota.name), el('small', {}, koota.zh)),
+        el('span', { class: 'bdvd-koota-name' }, el('strong', {}, koota.name), el('small', {}, koota.zh), badge),
         el('span', { class: 'bdvd-bar', 'aria-hidden': 'true' }, ghost ?? '', fill),
         el('span', { class: 'bdvd-score' }, `${span(range.min, range.max)}／${koota.max}`));
       node.addEventListener('click', () => select({ type: 'koota', id: koota.id }));
@@ -326,13 +339,81 @@ export function mountBondApp({ store, bond, signal, app }) {
       return;
     }
     const data = result.data;
-    const label = (/** @type {(typeof combos)[number]} */ combo) => sides.map((side) => data.natal[side].moons.length > 1
-      ? `${pair[side].nickname} ${nakshatras[data.natal[side].moons[combo[side]].nakshatra].name} ${data.natal[side].moons[combo[side]].pada} 足` : '').filter(Boolean).join('・');
-    candidateSlot.replaceChildren(picker('月亮候選', combos.map((combo, index) => ({ value: String(index), label: `候選 ${index + 1}・${label(combo)}・${score(combo.total)} 分` })),
-      String(comboIndex), (value) => {
-        comboIndex = Number(value);
+    const combo = currentCombo();
+    if (!combo) {
+      candidateSlot.replaceChildren();
+      return;
+    }
+    // 候選月亮時段條：月亮在一天內依序經過各足，所以由左到右就是時間先後；每格附上與對方目前候選的總分。
+    const rows = sides.filter((side) => data.natal[side].moons.length > 1).map((side, row) => {
+      const other = side === 'a' ? 'b' : 'a';
+      const items = data.natal[side].moons.map((moon, index) => {
+        const target = combos.find((item) => item[side] === index && item[other] === combo[other]);
+        const sub = target ? `總分 ${score(target.total)}` : '';
+        return { key: String(index), title: `${nakshatras[moon.nakshatra].name} ${moon.pada} 足`, sub,
+          label: `${pair[side].nickname}的月亮候選 ${index + 1}：${moonLabel(moon)}${sub ? `，${sub}` : ''}` };
+      });
+      return candidateStrip({ label: `${pair[side].nickname}的月亮候選（依當天時間先後）`, items, selected: String(combo[side]), className: 'bdvd-cstrip', onSelect: (key) => {
+        const next = combos.findIndex((item) => item[side] === Number(key) && item[other] === combo[other]);
+        if (next < 0 || next === comboIndex) return;
+        comboIndex = next;
         render(false);
-      }, signal).node);
+        /** @type {HTMLElement | null} */ (candidateSlot.querySelectorAll('.bdvd-cstrip')[row]?.querySelector(`[data-candidate="${key}"]`) ?? null)?.focus();
+      } });
+    });
+    candidateSlot.replaceChildren(...rows);
+  }
+
+  /** 結果最上方的一句話抬頭（總分與抽樣位置）、亮點條與總分分布。 @param {{ a: Profile; b: Profile } | null} pair */
+  function renderSummary(pair) {
+    const combo = currentCombo();
+    if (!pair || !result || !combo || !result.data.total) {
+      summaryFor = { result: null, combo: -1 };
+      summarySlot.replaceChildren();
+      return;
+    }
+    if (summaryFor.result === result && summaryFor.combo === comboIndex) return;
+    summaryFor = { result, combo: comboIndex };
+    const data = result.data;
+    const total = /** @type {{ min: number; max: number }} */ (data.total);
+    const fixed = total.min === total.max;
+    const symmetric = data.role === 'symmetric';
+    const histogram = rarityTable.histograms['vedic:total'];
+    const sampled = symmetric && rarityTable.version === highlightVersion && histogram ? histogram : null;
+    const value = fixed ? total.min : combo.total;
+    const position = sampled ? positionIn(sampled, value) : null;
+    const positionText = position ? `抽樣 ${position.total.toLocaleString('en-US')} 對中，${percent(position.atOrBelowRate)} 的總分不高於 ${score(value)}` : '';
+    const exceptions = kootas.filter((_, index) => data.combos.some(({ points }) => points[index].exception)).map(({ name }) => name);
+    const heading = el('h2', { id: idFor('vedic-distribution') }, 'Ashtakoota 總分的抽樣分布');
+    summarySlot.replaceChildren(
+      pairHeadline({
+        lead: `Ashtakoota 傳統總分 ${span(total.min, total.max)}／36${positionText ? `；${positionText}${fixed ? '' : '（目前候選）'}` : ''}。`,
+        facts: [
+          { label: '傳統總分', value: `${span(total.min, total.max)}／36`, basis: /** @type {const} */ ('tradition'), primary: true,
+            note: fixed ? '八項原始分數的加總，原為傳統婚配查表。' : `月亮未定，${data.combos.length} 組候選；目前這組 ${score(combo.total)} 分。` },
+          position ? { label: '抽樣中的位置', value: `${percent(position.atOrBelowRate)} 不高於此`, basis: /** @type {const} */ ('count'),
+            note: '只是頻率，不代表適合與否。' }
+            : { label: '抽樣中的位置', value: '不顯示', note: symmetric ? '抽樣表正在更新。' : '分角色口徑沒有抽樣表，只在不分角色時顯示。' },
+          { label: '傳統例外', value: exceptions.length ? exceptions.join('、') : '沒有', basis: /** @type {const} */ ('tradition'),
+            note: exceptions.length ? '可作緩解參考，原分維持。' : undefined },
+        ],
+      }),
+      pairHighlightStrip({ systemId: 'vedic', result, isDefault: symmetric, onShow: showTotal }),
+      el('section', { class: 'paper bdvd-dist', 'aria-labelledby': heading.id }, heading,
+        sampled && position
+          ? histogramChart({ histogram: sampled, value, step: .5, max: 36, className: 'bdvd-dist', tick: (item) => `${score(item)}`,
+            label: `Ashtakoota 總分的抽樣分布長條圖，0 到 36 分。${positionText}。` })
+          : '',
+        el('p', {}, sampled && position ? `${positionText}。` : symmetric ? '抽樣表正在更新，暫不顯示分布。' : '抽樣只在不分角色口徑進行；目前分角色計分，不顯示分布。'),
+        el('p', { class: 'zodiac-symmetric' }, '總分原是傳統婚配查表的加總。這裡的位置只描述隨機生日出現這個總分的頻率，分數高低不代表關係好壞或適不適合。')));
+  }
+
+  /** 亮點條的「查看依據」：回到總覽並帶到傳統總分。 */
+  function showTotal() {
+    selected = null;
+    render(false);
+    /** @type {HTMLElement | null} */ (bars.querySelector('.bdvd-total'))?.scrollIntoView({ block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   /** @param {{ a: Profile; b: Profile }} pair */

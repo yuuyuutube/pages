@@ -12,7 +12,9 @@ import { palaceLabel, palaces as palaceReadings } from '../../ziwei/knowledge.js
 import { sihuaSchools } from '../../ziwei/sihua.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
-import { categories, sources, topics, ziweiPairEngine } from './engine.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { categories, hourScan, sharedBadges, sources, topics, ziweiPairEngine } from './engine.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
 /** @typedef {import('../../../core/contracts.js').Profile} Profile */
@@ -73,13 +75,16 @@ export function mountBondApp({ store, bond, signal, app }) {
   exportButton.prepend(icon('export'));
   const motionSlot = el('div', { class: 'zodiac-motion' });
   const hourSlot = el('div', { class: 'zp-hours' });
+  const summarySlot = el('div', { class: 'zp-summary' });
+  /** 時辰掃描只存在記憶體：key 為人物組合與四化表。 @type {{ key: string; rows: ReturnType<typeof hourScan> } | null} */
+  let scanCache = null;
   const toolbar = el('div', { class: 'zodiac-toolbar' }, modePicker, topicPicker, sihuaPicker.node,
     el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
   const charts = el('div', { class: 'zp-charts' });
   const panelHeading = el('h2', { id: idFor('ziwei-pair-panel') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel zp-panel paper', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app zp-app' }, selector.node, toolbar, hourSlot, charts, panel, reference());
+  const root = el('div', { class: 'zodiac-app zp-app' }, selector.node, toolbar, hourSlot, summarySlot, charts, panel, reference());
 
   /** @param {Profile} profile */
   const hourOf = (profile) => hourChoices.get(profile.id) ?? null;
@@ -133,6 +138,7 @@ export function mountBondApp({ store, bond, signal, app }) {
     const data = result?.data ?? null;
     exportButton.disabled = !data?.comparison;
     renderHours(pair, data);
+    renderSummary(pair, data);
     /** @type {HTMLElement[][]} */
     const cells = [[], []];
     if (!pair || !data) {
@@ -217,6 +223,98 @@ export function mountBondApp({ store, bond, signal, app }) {
     target?.animate([{ transform: 'scale(1)', boxShadow: '0 0 0 0 rgba(255, 214, 0, .9)' },
       { transform: 'scale(1.04)', boxShadow: '0 0 0 6px rgba(255, 214, 0, .5)' }, { transform: 'none', boxShadow: '0 0 0 0 rgba(255, 214, 0, 0)' }],
     { duration: 620, easing: 'ease-out' });
+  }
+
+  /** 切到同地支對照並選取某一方的宮位，另一張盤同一地支的宮位隨之亮起。 @param {Side} side @param {string} branch */
+  function showBranch(side, branch) {
+    if (mode !== 'branch') /** @type {HTMLElement | null} */ (modePicker.querySelectorAll('[role="radio"]')[1])?.click();
+    selected = { side, branch };
+    render(false);
+    pulse(side === 'a' ? 'b' : 'a');
+    root.querySelector(`.zp-chart-card.person-${side}`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /** 亮點條的「查看依據」：依訊號代號回到對應宮位。 @param {string} signalId */
+  function showSignal(signalId) {
+    const data = result?.data;
+    const comparison = data?.comparison;
+    if (!data || !comparison) return;
+    const anchor = /^ziwei:anchor:([ab]):(soul|body)$/.exec(signalId);
+    if (anchor) {
+      const side = /** @type {Side} */ (anchor[1]);
+      showBranch(side, comparison.anchors[side][anchor[2] === 'soul' ? 'soul' : 'body'].branch);
+      return;
+    }
+    const transform = /^ziwei:transform:([ab]):(.+)$/.exec(signalId);
+    if (transform) {
+      const side = /** @type {Side} */ (transform[1]);
+      const item = comparison.transforms[side].find(({ type }) => type === transform[2]);
+      if (item?.otherBranch) showBranch(side === 'a' ? 'b' : 'a', item.otherBranch);
+    }
+  }
+
+  /** 一句話抬頭（命宮互落）、共有結構徽章、亮點條與時辰掃描。
+   * @param {{ a: Profile; b: Profile } | null} pair @param {ZiweiPairData | null} data */
+  function renderSummary(pair, data) {
+    const comparison = data?.comparison;
+    if (!pair || !data || !comparison || !result) {
+      summarySlot.replaceChildren(...(pair && data ? scanSection(pair, data) : []));
+      return;
+    }
+    const [pa, pb] = /** @type {[ReadyNatal, ReadyNatal]} */ ([data.people.a, data.people.b]);
+    const name = (/** @type {Side} */ side) => pair[side].nickname;
+    const other = (/** @type {Side} */ side) => side === 'a' ? 'b' : 'a';
+    const soulLead = (/** @type {Side} */ side) => `${name(side)}的命宮落在${name(other(side))}的${palaceLabel(comparison.anchors[side].soul.lands)}`;
+    /** @type {import('../../../ui/highlights.js').Fact[]} */
+    const facts = (/** @type {const} */ (['a', 'b'])).flatMap((side) => {
+      const anchor = comparison.anchors[side];
+      const own = side === 'a' ? pa : pb;
+      return [
+        { label: `${name(side)}命宮 ${anchor.soul.branch} → ${name(other(side))}盤`, value: palaceLabel(anchor.soul.lands), basis: /** @type {const} */ ('calc'), primary: true,
+          note: `命宮主星：${comparison.byName[0][side].majors.join('、') || '空宮'}`, action: () => showBranch(side, anchor.soul.branch) },
+        { label: `${name(side)}身宮 ${anchor.body.branch} → ${name(other(side))}盤`, value: palaceLabel(anchor.body.lands), basis: /** @type {const} */ ('calc'),
+          note: `身宮在自己盤的${palaceLabel(own.palaces.find(({ isBody }) => isBody)?.name ?? '')}`, action: () => showBranch(side, anchor.body.branch) },
+      ];
+    });
+    const badges = sharedBadges(comparison);
+    facts.push({ label: '兩人命宮地支', value: `${pa.soulBranch}・${pb.soulBranch}：${comparison.soul.label}`, basis: 'tradition' });
+    const candidate = [pa, pb].some(({ candidate: guess }) => guess);
+    summarySlot.replaceChildren(
+      pairHeadline({ lead: `${soulLead('a')}；${soulLead('b')}。`, facts, className: 'zp-headline' }),
+      badges.length ? el('ul', { class: 'zp-badges', 'aria-label': '共有結構' }, ...badges.map((text) => el('li', {}, icon('check'), text)))
+        : el('p', { class: 'zp-badges-empty' }, '五行局、命主、身主與命宮主星都不相同。'),
+      candidate ? el('p', { class: 'zodiac-symmetric' }, icon('info'), '命宮與身宮落點由所選候選時辰決定，換時辰後會改變。') : '',
+      pairHighlightStrip({ systemId: 'ziwei', result, isDefault: data.sihua === sihuaSchools[0].id, onShow: showSignal }),
+      ...scanSection(pair, data));
+  }
+
+  /** 時辰掃描：出生時間未知的一方逐一代入 13 個時辰，看命宮與兩向落點如何變化。只在記憶體計算。
+   * @param {{ a: Profile; b: Profile }} pair @param {ZiweiPairData} data */
+  function scanSection(pair, data) {
+    const side = (/** @type {const} */ (['a', 'b'])).find((item) => pair[item].birth.time.precision === 'unknown' && pair[item].birth.traditionalParameter);
+    if (!side) return [];
+    const otherSide = side === 'a' ? 'b' : 'a';
+    if (data.people[otherSide].status !== 'ready') return [];
+    const key = `${pair.a.id}:${pair.b.id}:${pair.a.updatedAt}:${pair.b.updatedAt}:${hourOf(pair[otherSide])}:${data.sihua}`;
+    if (scanCache?.key !== key) scanCache = { key, rows: hourScan(pair, side, hourOf(pair[otherSide]), data.sihua) };
+    const current = hourOf(pair[side]);
+    const heading = el('h2', { id: idFor('zp-scan') }, `${pair[side].nickname}的時辰掃描`);
+    return [el('section', { class: 'zp-scan paper', 'aria-labelledby': heading.id }, heading,
+      el('p', {}, `${pair[side].nickname}的出生時間未知。下表把 13 個時辰逐一代入，列出命宮與兩向落點；點一列即改用該候選時辰。`),
+      el('div', { class: 'zodiac-table-wrap', tabindex: 0, role: 'region', 'aria-label': '時辰掃描，可橫向捲動' },
+        el('table', { class: 'zodiac-table zp-scan-table' },
+          el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '時辰'), el('th', { scope: 'col' }, '命宮'),
+            el('th', { scope: 'col' }, `命宮落在${pair[otherSide].nickname}的`), el('th', { scope: 'col' }, `${pair[otherSide].nickname}命宮落在此盤的`))),
+          el('tbody', {}, ...scanCache.rows.map((row) => {
+            const pick = el('button', { type: 'button', class: 'zp-row-button', 'aria-pressed': String(current === row.index) }, row.label);
+            pick.addEventListener('click', () => {
+              hourChoices.set(pair[side].id, row.index);
+              void compute();
+            });
+            return el('tr', { class: current === row.index ? 'is-shared' : '' }, el('th', { scope: 'row' }, pick),
+              el('td', {}, row.soul ?? '—'), el('td', {}, row.lands ? palaceLabel(row.lands) : '—'), el('td', {}, row.back ? palaceLabel(row.back) : '—'));
+          })))),
+      el('p', { class: 'zodiac-symmetric' }, '掃描結果不儲存，也不放進匯出。'))];
   }
 
   /** @param {{ a: Profile; b: Profile } | null} pair @param {ZiweiPairData | null} data */

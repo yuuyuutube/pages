@@ -254,3 +254,15 @@ export const humanDesignPairEngine = registerPairEngine({
 });
 
 export { bodyNames, centerIds, channels };
+
+/** 一組合圖的通道分類計數與只在合圖中定義的中心，供一句話抬頭使用。只是計數，不是分數。
+ * @param {Combo} combo */
+export function connectionCounts(combo) {
+  const counts = /** @type {Record<Kind, number>} */ (Object.fromEntries(kinds.map(({ kind }) => [kind, combo.channels.filter((item) => item.kind === kind).length])));
+  return { counts, together: combo.centers.together.map((id) => centerData[id].name) };
+}
+
+/** 一句話抬頭：「電磁 3・陪伴 1・一起才定義：薦骨」。 @param {ReturnType<typeof connectionCounts>} summary */
+export function connectionHeadline({ counts, together }) {
+  return `電磁 ${counts.electromagnetic}・陪伴 ${counts.companionship}・${together.length ? `一起才定義：${together.join('、')}` : '沒有只在一起才定義的中心'}`;
+}

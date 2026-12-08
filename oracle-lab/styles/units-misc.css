@@ -1,0 +1,145 @@
+/* units-misc：各單元亮點化的樣式。 */
+
+/* ── 生命靈數 ── */
+.num-headline, .num-highlights { margin-block: 12px; }
+.num-month[data-now="true"] { outline: 2px dashed var(--num-violet, #6d5a86); outline-offset: -4px; }
+.num-cycle-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-block: 12px; }
+.num-ring-card, .num-days-card { display: grid; gap: 8px; padding: clamp(12px, 2.2vw, 20px); min-width: 0; }
+.num-ring-card h3, .num-days-card h3 { margin: 0; font-size: 1rem; }
+.num-ring { position: relative; inline-size: min(100%, 280px); aspect-ratio: 1; margin-inline: auto; }
+.num-ring::before { content: ""; position: absolute; inset: 15%; border: 1px dashed var(--line); border-radius: 50%; }
+.num-ring-hub { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: .8125rem; }
+.num-ring-node { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: 56px; block-size: 56px; margin: -28px 0 0 -28px;
+  display: grid; place-content: center; gap: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer;
+  transform: rotate(calc(var(--turn) * 360deg)) translateY(-108px) rotate(calc(var(--turn) * -360deg)); }
+.num-ring-node strong { font-size: 1.125rem; line-height: 1.1; }
+.num-ring-node small { font-size: .6875rem; color: var(--mute); }
+.num-ring-node:hover { border-color: var(--ink); }
+.num-ring-node[aria-pressed="true"] { border: 3px solid var(--num-violet, #6d5a86); }
+.num-ring-node[data-now="true"] { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.num-ring-note { margin: 0; display: grid; gap: 2px; }
+.num-ring-note span { color: var(--mute); font-size: .875rem; }
+.num-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.num-days li { display: grid; justify-items: center; padding: 3px 0; border: 1px solid var(--line); background: var(--card); }
+.num-days small { font-size: .6875rem; color: var(--mute); }
+.num-days strong { font-size: 1rem; }
+.num-days li[aria-current="date"] { border: 2px solid var(--ink); background: var(--paper); }
+@media (max-width: 420px) { .num-ring-node { inline-size: 46px; block-size: 46px; margin: -23px 0 0 -23px; transform: rotate(calc(var(--turn) * 360deg)) translateY(-92px) rotate(calc(var(--turn) * -360deg)); } }
+
+/* ── 九星氣學 ── */
+.ki-cell .ki-cell-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; font-size: 11px; }
+.ki-mark { display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border: 1px solid currentColor; background: var(--paper); font-size: 11px; line-height: 1.5; color: #5a2f2f; }
+.ki-cell .ki-mark { font-size: 10px; }
+.ki-mark-shape { inline-size: 10px; block-size: 10px; fill: currentColor; flex: none; }
+.ki-cell[data-marked="true"] { box-shadow: inset 0 0 0 1px #5a2f2f; }
+.ki-cell[data-marked="true"][aria-pressed="true"] { box-shadow: inset 0 0 0 2px #455c45, inset 0 0 0 3px #5a2f2f; }
+p.ki-cell-marks { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.ki-mark-legend { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+.ki-mark-legend > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ki-today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-block: 10px; }
+.ki-today-date { margin: 0; font-weight: 700; }
+.ki-today-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.ki-today-facts div { display: flex; gap: 6px; align-items: baseline; }
+.ki-today-facts dt { color: var(--mute); font-size: 13px; }
+.ki-today-facts dd { margin: 0; font-weight: 650; }
+.ki-walk-list, .ki-count-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: 4px; margin: 6px 0; padding: 0; list-style: none; }
+.ki-walk-list li, .ki-count-list li { display: grid; gap: 1px; padding: 6px 8px; border: 1px solid var(--line); background: var(--card); font-size: 13px; }
+.ki-walk-list li[aria-current="true"] { border: 2px solid var(--ink); }
+.ki-walk-list li[data-now="true"] { outline: 2px dashed var(--mute); outline-offset: 1px; }
+.ki-walk-list small { color: var(--mute); }
+.ki-walk-list em { justify-self: start; font-style: normal; font-size: 11px; padding: 0 5px; border: 1px solid var(--ink); background: var(--paper); }
+.ki-count-dots { display: flex; gap: 3px; }
+.ki-count-dots i { display: grid; place-items: center; inline-size: 20px; block-size: 20px; border: 1px dashed var(--mute); font-style: normal; font-size: 11px; color: var(--mute); }
+.ki-count-dots i[data-on="true"] { border: 1px solid #455c45; background: #dfe9d6; color: var(--ink); font-weight: 700; }
+.ki-highlights { margin-block: 12px; }
+
+/* ── 瑪雅曆與 Dreamspell ── */
+.maya-glance { display: grid; gap: 6px; margin-block-end: 12px; }
+.maya-glance-date { margin: 0; font-weight: 700; }
+.maya-glance-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 6px; margin: 0; }
+.maya-glance-facts > div { padding: 6px 9px; border: 1px solid var(--line); background: var(--card); }
+.maya-glance-facts > .maya-glance-modern { border-style: dashed; }
+.maya-glance-facts dt { color: var(--mute); font-size: 12px; }
+.maya-glance-facts dd { margin: 0; font-weight: 650; overflow-wrap: anywhere; }
+.maya-glance > p { margin: 0; }
+.maya-returns ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.maya-returns li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.maya-returns li > div { display: grid; }
+.ds-kin-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 6px; margin: 10px 0; }
+.ds-kin-facts > div { padding: 6px 9px; border: 1px solid var(--line); background: var(--card); }
+.ds-kin-facts dt { color: var(--mute); font-size: 12px; }
+.ds-kin-facts dd { margin: 0; font-weight: 650; }
+.ds-oracle-jump.button { margin: 0 7px 7px; min-height: 32px; padding: 2px 8px; font-size: 12px; }
+.ds-pair-summary { display: grid; gap: 8px; justify-items: start; }
+.ds-pair-summary p { margin: 0; }
+
+/* ── 首頁 ── */
+.home-index-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.home-index-head h2 { margin: 0 9px 10px; font-size: 15px; }
+.home-progress { margin-inline-end: 9px; font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.home-today { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 0 8px; }
+.home-today > div { min-width: 0; padding: 4px 6px; border: 1px dashed var(--line); background: var(--paper); }
+.home-today dt { font-size: 10px; color: var(--mute); line-height: 1.3; }
+.home-today dd { margin: 0; font-size: 12px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.home-mine { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; padding: 5px 7px; border: 1px solid var(--line); background: var(--card); font-size: 12px; }
+.home-mine-title { inline-size: 100%; color: var(--mute); font-size: 11px; }
+.home-mine a { color: var(--ink); font-weight: 650; text-underline-offset: 3px; }
+.chapter-list .chapter-status { margin-top: 0; font-size: 10.5px; letter-spacing: .03em; }
+.chapter[data-explored="true"] .chapter-lock { color: var(--ink); }
+.home-stamp { display: grid; place-items: center; inline-size: 20px; block-size: 20px; border: 1.5px solid currentColor; border-radius: 50%; transform: rotate(-8deg); }
+.home-stamp .icon { inline-size: 13px !important; block-size: 13px !important; }
+@media (max-width: 599px) { .home-today dd { font-size: 11px; } }
+
+/* ── 篇目選單 ── */
+.mega-profile { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); background: var(--card); }
+.mega-profile > span { display: grid; flex: 1; line-height: 1.3; }
+.mega-profile small { color: var(--mute); font-size: 12px; }
+.mega-progress { margin: 0; color: var(--mute); font-size: 13px; }
+.mega-chapter-rich { align-items: start; }
+.mega-chapter-text { display: grid; gap: 2px; min-width: 0; }
+.mega-chapter-text small { font-weight: 400; font-size: 12px; color: var(--mute); line-height: 1.4; }
+.mega-tag, .mega-stamp { display: inline-flex; align-items: center; gap: 2px; margin-inline-start: 4px; padding: 0 4px; border: 1px solid var(--line); font-size: 11px; color: var(--ink); background: var(--paper); }
+.mega-stamp { border-color: var(--ink); }
+.mega-stamp .icon { inline-size: 11px; block-size: 11px; }
+.mega-idea-count { color: var(--mute); font-weight: 400; }
+@media (max-width: 720px) { .mega-chapter-list:has(.mega-chapter-rich) { grid-template-columns: minmax(0, 1fr); } }
+
+/* ── 生辰卡 ── */
+.profile-search { max-inline-size: 320px; margin-block-end: 10px; }
+.profile-no-match { margin: 12px; color: var(--mute); }
+.person-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-block-start: 3px; }
+.person-badges span { padding: 0 5px; border: 1px solid var(--line); background: var(--card); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.profile-insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin-block: 14px; }
+.profile-insights > section { display: grid; gap: 6px; align-content: start; padding: 14px; }
+.profile-insights h2 { margin: 0; font-size: 1rem; }
+.profile-insights p, .profile-insights ul { margin: 0; }
+.profile-insights ul { padding-inline-start: 1.2em; font-size: 14px; }
+.profile-meter { display: block; block-size: 8px; border: 1px solid var(--line); background: var(--paper); }
+.profile-meter span { display: block; block-size: 100%; background: var(--ink); }
+.profile-note { color: var(--mute); font-size: 13px; }
+.profile-note a { margin-inline-start: 6px; }
+.profile-steps { display: grid; gap: 6px; max-inline-size: 460px; margin: 12px auto 0; padding-inline-start: 1.4em; text-align: start; }
+.profile-steps li span { display: block; color: var(--mute); font-size: 13px; }
+
+/* ── 符號圖鑑 ── */
+.symbol-page { display: grid; gap: 12px; }
+.symbol-summary { margin: 0; }
+.symbol-shelf h2 { margin: 0; font-size: 1.125rem; }
+.symbol-source { margin: 2px 0 10px; color: var(--mute); font-size: 13px; }
+.symbol-source a { margin-inline-start: 6px; }
+.symbol-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.symbol-card { position: relative; display: grid; align-content: start; gap: 4px; padding: 12px 14px; }
+.symbol-card p { margin: 0; font-size: 14px; }
+.symbol-head { display: flex; align-items: center; gap: 8px; }
+.symbol-head h3 { margin: 0; font-size: 1rem; }
+.symbol-head .ds-seal-glyph { inline-size: 26px; block-size: 26px; }
+.symbol-meta { color: var(--mute); font-size: 13px !important; }
+.symbol-stamp, .symbol-empty { justify-self: start; display: inline-flex; align-items: center; gap: 3px; margin-block-start: 4px; padding: 1px 6px; font-size: 12px; }
+.symbol-stamp { border: 1.5px solid #8a2b33; color: #8a2b33; font-weight: 700; transform: rotate(-3deg); }
+.symbol-stamp .icon { inline-size: 13px; block-size: 13px; }
+.symbol-empty { border: 1px dashed var(--line); color: var(--mute); }
+.symbol-card[data-stamped="true"] { border-color: #8a2b33; }
+.symbol-dev { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+@media (prefers-reduced-motion: no-preference) {
+  .num-ring-node, .symbol-card { transition: border-color .15s ease; }
+}

@@ -66,7 +66,7 @@ export function grahaView(reading) {
           el('p', {}, `D9 ${signs[navamsa]}${navamsaHouse ? ` · 第 ${navamsaHouse} 宮（${houses[navamsaHouse - 1]}）` : ''}${navamsaDignities.length ? ` · ${navamsaDignities.join('、')}` : ''}`),
           ...labels.map((label) => el('p', {}, el('strong', {}, label), '。' + dignityNotes[label])),
           vargottama ? el('p', {}, el('strong', {}, 'Vargottama'), '。' + dignityNotes.Vargottama) : null,
-          node ? el('p', { class: 'vedic-muted' }, '此曜為月交點。各家入旺、落陷口徑可參照上方說明。') : null,
+          node ? el('p', { class: 'vedic-muted' }, '此曜為月交點。各家入旺、落陷口徑可參照上方說明。本站採平均交點，平均交點恆沿黃道逆向移動，所以羅睺、計都永遠顯示逆行，這是交點的正常狀態。') : null,
           el('p', { class: 'vedic-muted' }, `${nakshatras[nakshatra].name} 第 ${pada} 足 · ${speed < 0 ? '逆行' : '順行'}`)));
     }));
 }

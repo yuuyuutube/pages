@@ -9,6 +9,8 @@ import { ashtaKoota, kootaCombos, moonOptions } from './koota.js';
 import { grahas, houses, nakshatras, signs } from './knowledge.js';
 import { panchangAt } from './panchang.js';
 import { ashtakavarga, equalHouse, gochara, yogaNotes, yogaPatterns } from './techniques.js';
+import { binduHeat, yogaShare } from './overview-view.js';
+import { localMomentFields } from '../astrology/view-tools.js';
 
 /** @typedef {import('./engine.js').VedicChart} Chart */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
@@ -70,6 +72,7 @@ export function binduPanel(chart) {
   if (!info) return panel('Ashtakavarga · 八分點數', el('p', {}, '有出生地座標和上升後，可把上升與七曜納入各星的點數表。'));
   return panel('Ashtakavarga · 八分點數',
     el('p', { class: 'vedic-muted' }, '以七曜和本命上升為八個參考點，每一格最多 8 點。七曜各有一列，合計為 Sarvāṣṭakavarga。'),
+    binduHeat(chart),
     el('div', { class: 'vedic-table-scroll', tabindex: 0, role: 'region', 'aria-label': '八分點數表' },
       el('table', { class: 'vedic-data-table' },
         el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, '七曜'),
@@ -83,31 +86,33 @@ export function binduPanel(chart) {
 /** @param {Chart} chart */
 export function yogaPanel(chart) {
   const matches = yogaPatterns(chart);
-  return panel('Yoga · 本命格局', el('p', { class: 'vedic-muted' }, '以下列出各格局在 D1 的盤面條件。像近日、落陷或缺乏支援等因素，可以和格局一併讀。'),
-    matches.length ? el('ul', { class: 'vedic-tiles' }, ...matches.map(({ title, explanation, evidence }) => el('li', {},
-      el('strong', {}, title), el('p', {}, explanation), el('p', { class: 'vedic-muted' }, evidence.join(' ')))))
+  const section = panel('Yoga · 本命格局', el('p', { class: 'vedic-muted' }, '以下列出各格局在 D1 的盤面條件。像近日、落陷或缺乏支援等因素，可以和格局一併讀。每項附上同一引擎抽樣的命中率，很多格局其實很常見。'),
+    matches.length ? el('ul', { class: 'vedic-tiles' }, ...matches.map(({ id, title, explanation, evidence }) => el('li', {},
+      el('strong', {}, title), el('p', {}, explanation), el('p', { class: 'vedic-muted' }, evidence.join(' ')),
+      yogaShare(id) ? el('p', { class: 'west-yoga-share' }, yogaShare(id)) : null)))
       : el('p', {}, '這張盤沒有命中目前所列的格局條件。'),
     el('details', {}, el('summary', {}, '格局查閱'), el('dl', { class: 'vedic-tiles' },
       ...Object.values(yogaNotes).map(([title, explanation]) => definition(title, '', explanation)),
       definition('五大偉人格', 'Pañca Mahāpuruṣa', '火、水、木、金、土星在四正宮，且落自守座或入旺座。'))));
+  section.classList.add('west-vedic-yoga');
+  return section;
 }
 
-/** @param {Chart} chart @param {AbortSignal} signal */
-export function gocharaPanel(chart, signal) {
-  const now = new Date().toISOString();
-  const date = datePicker('Gochara 行運日期（UTC）', { value: now.slice(0, 10), signal, minYear: firstYear, maxYear: lastYear, utc: true });
-  const time = timePicker('Gochara 行運時分（UTC）', { value: now.slice(11, 16), signal });
+/** @param {Chart} chart @param {string | null} zone @param {AbortSignal} signal */
+export function gocharaPanel(chart, zone, signal) {
+  const moment = localMomentFields('Gochara 行運', { zone, signal, timeWord: '時分' });
   const result = el('div', { 'aria-live': 'polite' });
-  const form = el('form', { class: 'inline-tools vedic-fields' }, date.node, time.node,
+  const form = el('form', { class: 'inline-tools vedic-fields' }, ...moment.nodes,
     el('button', { class: 'button outline', type: 'submit' }, '查看 Gochara'));
   function render() {
-    const instant = Date.parse(`${date.value}T${time.value}:00Z`);
-    if (!Number.isFinite(instant)) {
-      result.replaceChildren(el('p', { class: 'form-error' }, '請填寫正確的日期與時分。'));
+    const picked = moment.read();
+    if (!picked) {
+      result.replaceChildren(el('p', { class: 'form-error' }, '請填寫正確的日期與時分，或避開當地時鐘跳過的時段。'));
       return;
     }
+    const instant = picked.instant;
     const { items, major, minor } = gochara(chart, instant);
-    result.replaceChildren(el('p', {}, `${date.value} ${time.value} UTC${major ? ' · ' + grahas[major.lord].name + '大運' : ''}${minor
+    result.replaceChildren(el('p', {}, `${moment.describe(instant)}${moment.zone === 'UTC' ? '' : ` · ${new Date(instant).toISOString().slice(0, 16).replace('T', ' ')} UTC`}${major ? ' · ' + grahas[major.lord].name + '大運' : ''}${minor
       ? ' · ' + grahas[minor.lord].name + '子運' : ''}`),
     el('dl', { class: 'vedic-tiles' }, ...items.map(({ id, sign, moonHouse, birthHouse, block, obstructions, saturnPhase, dashaTouches, bav, sav }) =>
       definition(grahas[id].name, `${signs[sign]} · 月亮起第 ${moonHouse} 宮${birthHouse ? ' · 上升起第 ' + birthHouse + ' 宮' : ''}`,
@@ -117,7 +122,7 @@ export function gocharaPanel(chart, signal) {
           dashaTouches.length ? `同座或全照運主 ${dashaTouches.map((id) => grahas[id].name).join('、')}` : ''].filter(Boolean).join('。 ')))));
   }
   form.addEventListener('submit', (event) => { event.preventDefault(); render(); });
-  const section = panel('Gochara · 流曜行運', el('p', { class: 'vedic-muted' }, '同時查流曜離月亮、上升的整宮位置。Vedha 是傳統用來覆核支持位是否受另一流曜牽制的條件。'), form, result);
+  const section = panel('Gochara · 流曜行運', el('p', { class: 'vedic-muted' }, '同時查流曜離月亮、上升的整宮位置。Vedha 是傳統用來覆核支持位是否受另一流曜牽制的條件。日期時分以所選時區輸入，內部換算成 UTC。'), form, result);
   section.addEventListener('toggle', () => { if (section.open && !result.hasChildNodes()) render(); }, { signal });
   return section;
 }

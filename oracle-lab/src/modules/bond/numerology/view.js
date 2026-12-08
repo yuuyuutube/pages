@@ -3,15 +3,17 @@ import { relationKinds } from '../../../core/bond-model.js';
 import { standaloneSvg } from '../../../ui/bond-visuals.js';
 import { button } from '../../../ui/buttons.js';
 import { diagramMotion } from '../../../ui/diagram-motion.js';
-import { el, idFor } from '../../../ui/dom.js';
+import { el, idFor, rememberFocus } from '../../../ui/dom.js';
 import { checkbox, picker, segments } from '../../../ui/fields.js';
 import { icon } from '../../../ui/icons.js';
 import { shouldPlay } from '../../../ui/pair-motion.js';
 import { calculateNumerology, describeReduction, ruleset as natalRuleset } from '../../numerology/engine.js';
 import { cycleNotes, lineThemes, methodDifferences, numberNotes, references } from '../../numerology/knowledge.js';
 import { openBondExport } from '../export.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { pairHeadline } from '../pair-headline.js';
 import { pairSelector } from '../pair-selector.js';
-import { componentKeys, componentLabels, cycleNote, noRulesNote, numerologyPairEngine, relationLabels, rootOf } from './engine.js';
+import { componentKeys, componentLabels, cycleNote, headlineText, noRulesNote, numerologyPairEngine, reductionSteps, relationLabels, rootOf } from './engine.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
 /** @typedef {import('../../../core/contracts.js').Profile} Profile */
@@ -67,6 +69,8 @@ export function mountBondApp({ store, bond, signal, app }) {
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
   let narrow = false;
+  /** 選到核心數字時逐步播放一次歸約。 */
+  let playReduction = false;
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const levelSlot = el('div', { class: 'bdnm-levels' });
@@ -79,11 +83,13 @@ export function mountBondApp({ store, bond, signal, app }) {
     el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
   const notice = el('p', { class: 'bdnm-notice' }, icon('info'), noRulesNote);
   const stage = el('div', { class: 'bdnm-figure' });
+  const headSlot = el('div', { class: 'bdnm-head' });
+  const mergeSlot = el('div', { class: 'bdnm-merge-slot' });
   const panelHeading = el('h2', { id: idFor('numerology-bond') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app bdnm-app' }, selector.node, toolbar, notice,
-    el('div', { class: 'zodiac-stage paper bdnm-stage' }, stage, panel), encyclopedia());
+  const root = el('div', { class: 'zodiac-app bdnm-app' }, selector.node, toolbar, notice, headSlot,
+    el('div', { class: 'zodiac-stage paper bdnm-stage' }, stage, panel), mergeSlot, encyclopedia());
 
   /** @param {boolean} [replay] */
   async function compute(replay = false) {
@@ -124,6 +130,7 @@ export function mountBondApp({ store, bond, signal, app }) {
   /** @param {Selection} next */
   function select(next) {
     selected = next && selected && JSON.stringify(next) === JSON.stringify(selected) ? null : next;
+    playReduction = selected?.type === 'number';
     render(false);
   }
 
@@ -145,8 +152,7 @@ export function mountBondApp({ store, bond, signal, app }) {
 
   /** @param {boolean} animate */
   function render(animate) {
-    const active = document.activeElement;
-    const focusedKey = active instanceof Element && root.contains(active) ? active.getAttribute('data-key') : null;
+    const restoreFocus = rememberFocus(root);
     const pair = bond.pairProfiles;
     exportButton.disabled = !result || !pair;
     renderControls();
@@ -159,6 +165,8 @@ export function mountBondApp({ store, bond, signal, app }) {
         : data ? sides.map((side) => data.natal[side].status === 'unavailable' ? `${pair[side].nickname}：${data.natal[side].note}` : '').filter(Boolean).join(' ') : '計算中。'));
       panelHeading.textContent = '生命靈數關係';
       panelBody.replaceChildren(el('p', {}, '兩人都有有效的公曆生日後，這裡會列出數字的比較。'));
+      headSlot.replaceChildren();
+      mergeSlot.replaceChildren();
       return;
     }
     narrow = stage.clientWidth > 0 && stage.clientWidth < 620;
@@ -167,8 +175,10 @@ export function mountBondApp({ store, bond, signal, app }) {
     drawn.graph.classList.toggle('is-narrow', narrow);
     stage.replaceChildren(drawn.graph);
     currentSvg = drawn.graph;
+    renderHead(pair, people, data);
+    mergeSlot.replaceChildren(...(level === 'grid' ? [mergedGrid(pair, people, data)] : []));
     renderPanel(pair, people, data);
-    if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key='${focusedKey}']`))?.focus();
+    restoreFocus();
 
     motionScope?.abort();
     motionScope = new AbortController();
@@ -365,6 +375,73 @@ export function mountBondApp({ store, bond, signal, app }) {
     return { graph, sequence, animate };
   }
 
+  /** 一句話抬頭與亮點條。 @param {{ a: Profile; b: Profile }} pair @param {Record<Side, ReadyNumbers>} people @param {NumerologyPairData} data */
+  function renderHead(pair, people, data) {
+    const compare = /** @type {NonNullable<NumerologyPairData['compare']>} */ (data.compare);
+    const goto = (/** @type {Level} */ next, /** @type {Selection} */ target) => () => {
+      level = next;
+      selected = target;
+      playReduction = target?.type === 'number';
+      render(false);
+    };
+    headSlot.replaceChildren(
+      pairHeadline({
+        lead: headlineText(people.a, people.b, compare.lifePath, compare.yearOffset),
+        facts: [
+          { label: '生命數', value: `${people.a.lifePath.value} 與 ${people.b.lifePath.value}・${relationLabels[compare.lifePath]}`, basis: 'tradition', primary: true,
+            action: goto('core', { type: 'number', key: 'life-path' }) },
+          { label: '生日數', value: `${people.a.birthday.value} 與 ${people.b.birthday.value}・${relationLabels[compare.birthday]}`, basis: 'tradition',
+            action: goto('core', { type: 'number', key: 'birthday' }) },
+          { label: '九宮格共有', value: `${compare.grid.shared.length} 個數字`, note: compare.grid.bothMissing.length ? `兩人都缺 ${compare.grid.bothMissing.join('、')}` : '沒有兩人都缺的數字',
+            basis: 'count', action: goto('grid', null) },
+          { label: '個人年', value: compare.yearOffset ? `相差 ${compare.yearOffset} 步` : '同步', note: '個人年是出生月＋日＋年的數根，兩人每年同加一，差不會變。',
+            basis: 'calc', action: goto('cycle', null) },
+        ],
+      }),
+      pairHighlightStrip({ systemId: 'numerology', result, isDefault: true, onShow: (signalId) => {
+        if (signalId === 'numerology:life-path') goto('core', { type: 'number', key: 'life-path' })();
+        else if (signalId === 'numerology:birthday') goto('core', { type: 'number', key: 'birthday' })();
+        else goto('grid', compare.grid.shared.length ? { type: 'digit', digit: compare.grid.shared[0] } : null)();
+        stage.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      } }));
+  }
+
+  /** 合併九宮格：同一格並列兩人出現的次數；兩人都缺的數字以斜線網底標示（不只靠顏色）。
+   * @param {{ a: Profile; b: Profile }} pair @param {Record<Side, ReadyNumbers>} people @param {NumerologyPairData} data */
+  function mergedGrid(pair, people, data) {
+    const grid = /** @type {NonNullable<NumerologyPairData['compare']>} */ (data.compare).grid;
+    const heading = el('h2', { id: idFor('numerology-merge') }, '合併九宮格');
+    const marks = (/** @type {Side} */ side, /** @type {number} */ count) => {
+      const holder = svg('svg', { viewBox: `0 0 ${Math.max(1, count) * 14} 14`, width: Math.max(1, count) * 14, height: 14, 'aria-hidden': 'true', class: `bdnm-merge-marks side-${side}` });
+      for (let i = 0; i < count; i += 1) {
+        holder.append(side === 'a' ? svg('circle', { cx: i * 14 + 7, cy: 7, r: 5, class: 'bdnm-mark-a' })
+          : svg('path', { d: `M${i * 14 + 7} 1 L${i * 14 + 13} 7 L${i * 14 + 7} 13 L${i * 14 + 1} 7 Z`, class: 'bdnm-mark-b' }));
+      }
+      return holder;
+    };
+    const cells = Array.from({ length: 9 }, (_, i) => {
+      const digit = i + 1;
+      const [ca, cb] = [people.a.grid.counts[i], people.b.grid.counts[i]];
+      const both = grid.bothMissing.includes(digit);
+      const target = /** @type {Selection} */ ({ type: 'digit', digit });
+      const cell = el('button', { type: 'button', class: `bdnm-merge-cell${both ? ' is-both-missing' : ''}${ca && cb ? ' is-shared' : ''}`,
+        style: `grid-row: ${((digit - 1) % 3) + 1}; grid-column: ${Math.floor((digit - 1) / 3) + 1}`,
+        'aria-pressed': String(selected?.type === 'digit' && selected.digit === digit),
+        'aria-label': `數字 ${digit}：${pair.a.nickname} ${ca ? `${ca} 次` : '缺'}、${pair.b.nickname} ${cb ? `${cb} 次` : '缺'}${both ? '，兩人都缺' : ''}` },
+      el('strong', {}, String(digit)),
+      el('span', { class: 'bdnm-merge-row' }, ca ? marks('a', ca) : el('small', {}, '—')),
+      el('span', { class: 'bdnm-merge-row' }, cb ? marks('b', cb) : el('small', {}, '—')),
+      both ? el('small', { class: 'bdnm-merge-note' }, '兩人都缺') : '');
+      cell.addEventListener('click', () => select(target));
+      return cell;
+    });
+    return el('section', { class: 'paper bdnm-merge', 'aria-labelledby': heading.id }, heading,
+      el('div', { class: 'bdnm-merge-grid', role: 'group', 'aria-label': '合併九宮格，由上到下 1、4、7／2、5、8／3、6、9' }, ...cells),
+      el('p', { class: 'bdnm-merge-legend' }, el('span', {}, marks('a', 1), pair.a.nickname), el('span', {}, marks('b', 1), pair.b.nickname),
+        el('span', {}, el('i', { class: 'bdnm-merge-swatch', 'aria-hidden': 'true' }), '斜線：兩人都缺')),
+      el('p', { class: 'zodiac-symmetric' }, `共有 ${grid.shared.length} 個數字，兩人都缺 ${grid.bothMissing.length} 個。只是生日數字的計數，不代表合不合。`));
+  }
+
   function renderControls() {
     levelSlot.replaceChildren(segments('數字層級', [{ value: 'core', label: '核心數字' }, { value: 'grid', label: '九宮格' }, { value: 'cycle', label: '時間週期' }], level, (value) => {
       level = value === 'grid' || value === 'cycle' ? value : 'core';
@@ -395,12 +472,32 @@ export function mountBondApp({ store, bond, signal, app }) {
         if (key === 'birthday') return `日數 ${path.birthday.value}，根數 ${describeReduction(path.birthday.root)}`;
         return describeReduction(path.components[index]);
       };
+      // 逐步歸約：每一步一列，可重播；減少動態時直接全部顯示。
+      /** @type {HTMLElement[]} */
+      const stepNodes = [];
+      const stepList = (/** @type {Side} */ side) => {
+        const path = paths[side];
+        if (!path) return '—';
+        const steps = key === 'life-path' ? reductionSteps(path.lifePath, path.components.map(({ value }) => value).join(' + '))
+          : key === 'birthday' ? [`日數 ${path.birthday.value}`, ...reductionSteps(path.birthday.root).slice(1)]
+            : reductionSteps(path.components[index]);
+        const items = steps.map((text, i) => el('li', { class: i === steps.length - 1 ? 'is-final' : '' }, text));
+        stepNodes.push(...items);
+        return el('ol', { class: 'bdnm-steps', 'aria-label': pathOf(side) }, ...items);
+      };
+      const replay = () => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        stepNodes.forEach((node, i) => node.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }],
+          { delay: i * 260, duration: 320, fill: 'backwards', easing: 'ease-out' }));
+      };
+      const replayButton = button('重播歸約', 'outline', replay);
+      replayButton.prepend(icon('play'));
       const relation = key === 'life-path' ? compare.lifePath : key === 'birthday' ? compare.birthday : compare.components[index];
       panelHeading.textContent = coreNames[key];
       panelBody.replaceChildren(
         el('p', { class: `bdnm-relation relation-${relation}` }, `${relationMark[relation]} ${relationLabels[relation]}`),
         el('dl', { class: 'zodiac-facts' },
-          ...sides.flatMap((side) => [el('dt', {}, `${pair[side].nickname} 的計算路徑`), el('dd', { class: 'bdnm-path' }, pathOf(side))]),
+          ...sides.flatMap((side) => [el('dt', {}, `${pair[side].nickname} 的計算路徑`), el('dd', { class: 'bdnm-path' }, stepList(side))]),
           el('dt', {}, '規則'), el('dd', {}, key === 'birthday' ? natalRuleset.birthday : natalRuleset.lifePath),
           el('dt', {}, '同根數'), el('dd', {}, '數字不同、但歸約成單位數後相同，例如 11 與 2、22 與 4、29 與 11 與 2。'),
           ...sides.flatMap((side) => {
@@ -409,7 +506,10 @@ export function mountBondApp({ store, bond, signal, app }) {
             return [el('dt', {}, `${value} 的主題`), el('dd', {}, note ? `${note.title}。${note.text}` : '')];
           })),
         el('p', { class: 'zodiac-symmetric' }, '數字主題是本站依數字編寫的入門解說，不是兩人合不合的判斷。'),
-        sourceList(key === 'birthday' ? [1, 4] : [0, 4]), back);
+        el('div', { class: 'bdnm-panel-actions' }, replayButton, back),
+        sourceList(key === 'birthday' ? [1, 4] : [0, 4]));
+      if (playReduction) replay();
+      playReduction = false;
       return;
     }
 

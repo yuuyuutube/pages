@@ -15,23 +15,30 @@ export function kinTile(node, label) {
     el('span', { class: 'ds-kin-name' }, sealGlyph(node.seal), el('strong', {}, kinLabel(node))));
 }
 
-/** @param {Kin} node */
-function oracleGrid(node) {
+/** 五方神諭排成傳統十字：指引在上、挑戰在左、主印記居中、支持在右、隱藏推動在下。
+ * 有 onJump 時每格附按鈕，跳到下一個出現該 Kin 的日期。
+ * @param {Kin} node @param {(kin: number) => void} [onJump] */
+function oracleGrid(node, onJump) {
   const oracle = oracleFor(node);
-  return el('div', { class: 'ds-oracle' }, ...oracleRoles.map(({ id, name, note }) =>
-    el('div', { class: 'ds-oracle-item', 'data-role': id },
-      kinTile(oracle[id], name), el('p', { class: 'maya-meta' }, note))));
+  return el('div', { class: 'ds-oracle ds-oracle-cross' }, ...oracleRoles.map(({ id, name, note }) => {
+    const jump = onJump ? el('button', { type: 'button', class: 'button ghost ds-oracle-jump',
+      'aria-label': `${name}：查詢下一個 Kin ${oracle[id].kin} 的日期` }, `下一個 Kin ${oracle[id].kin} 日`) : null;
+    jump?.addEventListener('click', () => onJump?.(oracle[id].kin));
+    return el('div', { class: 'ds-oracle-item', 'data-role': id },
+      kinTile(oracle[id], name), el('p', { class: 'maya-meta' }, note), jump);
+  }));
 }
 
-/** @param {Kin} node @param {boolean} natal @param {AbortSignal} signal */
-export function signatureCard(node, natal, signal) {
+/** @param {Kin} node @param {boolean} natal @param {AbortSignal} signal
+ * @param {{ extra?: Node | null; onJump?: (kin: number) => void }} [options] */
+export function signatureCard(node, natal, signal, { extra = null, onJump } = {}) {
   const wave = wavespell(node);
   const seal = seals[node.seal - 1];
   const tone = tones[node.tone - 1];
   const waveList = el('ol', { class: 'ds-wavespell', 'aria-label': '波符的十三日' }, ...wave.days.map((day) =>
     el('li', { 'data-color': day.color, 'aria-current': day.kin === node.kin ? 'step' : null },
       el('small', {}, `${day.tone} 日`), sealGlyph(day.seal), el('b', {}, day.kin), el('span', { class: 'sr-only' }, day.label))));
-  const oracle = oracleGrid(node);
+  const oracle = oracleGrid(node, onJump);
   const heading = idFor('ds-signature');
   const pieces = [...waveList.children, ...oracle.children];
   const motion = diagramMotion(pieces, signal, { replay: '重播印記展開', skip: '跳過印記動畫' },
@@ -44,6 +51,7 @@ export function signatureCard(node, natal, signal) {
   return { start: motion.start, node: el('section', { class: 'paper maya-card ds-signature', 'aria-labelledby': heading },
     el('div', { class: 'maya-heading' }, el('h2', { id: heading }, natal ? '出生 Kin' : '當日 Kin'), motion.controls),
     el('div', { class: 'ds-signature-banner', 'data-color': node.color }, marks, kinTile(node)),
+    extra,
     el('dl', { class: 'ds-reading-grid' },
       el('div', {}, el('dt', {}, `太陽圖騰 ${node.seal} · ${seal.name}`),
         el('dd', {}, el('b', {}, seal.theme), el('p', {}, seal.note))),
@@ -53,7 +61,34 @@ export function signatureCard(node, natal, signal) {
     el('p', { class: 'maya-meta' }, `第 ${wave.order} 組波符 · Kin ${wave.days[0].kin}–${wave.days.at(-1)?.kin} · 位於第 ${wave.day} 日`),
     waveList,
     el('h3', {}, '五方神諭'),
+    el('p', { class: 'maya-meta' }, onJump ? '十字排列沿用 Dreamspell 的神諭圖：指引在上、挑戰在左、支持在右、隱藏推動在下。按格內按鈕可把查詢日期移到下一個出現該 Kin 的日子。'
+      : '十字排列沿用 Dreamspell 的神諭圖：指引在上、挑戰在左、支持在右、隱藏推動在下。'),
     oracle) };
+}
+
+const colorNames = { red: '紅', white: '白', blue: '藍', yellow: '黃' };
+
+/** 出生 Kin 亮點列：色彩、波符位置、52 年循環位置與銀河回歸倒數，全是 Dreamspell 的結構計數。
+ * @param {Kin} node @param {PersonalYear | null} annual */
+export function kinFacts(node, annual) {
+  const wave = wavespell(node);
+  const facts = [
+    ['色彩', `${colorNames[node.color]}色 · 四色依圖騰順序輪替`],
+    ['波符', `${wave.name}波符第 ${wave.day}／13 日`],
+    ...(annual ? [
+      ['52 年循環', `今年是第 ${annual.cycleYear}／52 年`],
+      ['銀河回歸', annual.isReturn ? '今年回到出生 Kin' : `再 ${52 - (annual.age % 52)} 年回到出生 Kin`],
+    ] : []),
+  ];
+  return el('dl', { class: 'ds-kin-facts' }, ...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, value))));
+}
+
+/** 雙人合 Kin 摘要：完整對照在緣分篇 B09。 @param {Kin} primary @param {Kin} other @param {Kin} result @param {number} notes */
+export function pairSummary(primary, other, result, notes) {
+  return el('div', { class: 'ds-pair-summary' },
+    el('p', { class: 'maya-meta' }, `Kin ${primary.kin} ＋ Kin ${other.kin}，相加後折回 1–260 得 ${result.kin}。另有 ${notes} 則圖騰、音調結構關係。`),
+    kinTile(result, '雙人合 Kin'),
+    el('a', { class: 'button outline', href: '#/bond/galactic' }, '到銀河印記合盤看完整對照'));
 }
 
 /** @param {Daily} day @param {Kin | null} merged */

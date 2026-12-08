@@ -4,7 +4,7 @@ import { personMark, standaloneSvg } from '../../../ui/bond-visuals.js';
 import { button } from '../../../ui/buttons.js';
 import { diagramMotion } from '../../../ui/diagram-motion.js';
 import { el, idFor } from '../../../ui/dom.js';
-import { checkbox, picker, segments } from '../../../ui/fields.js';
+import { checkbox, segments } from '../../../ui/fields.js';
 import { icon } from '../../../ui/icons.js';
 import { shouldPlay } from '../../../ui/pair-motion.js';
 import { graphLayout } from '../../human-design/bodygraph.js';
@@ -12,7 +12,12 @@ import { bodyNames, centerData } from '../../human-design/data.js';
 import { channelMeanings, gateMeanings } from '../../human-design/knowledge.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
-import { channelBasis, compositeNote, humanDesignPairEngine, kindNames, kinds, sources } from './engine.js';
+import { highlightVersion } from '../red-thread/highlights.js';
+import { rarityTable } from '../red-thread/rarity.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
+import { channelBasis, compositeNote, connectionCounts, connectionHeadline, humanDesignPairEngine, kindNames, kinds, sources } from './engine.js';
+import { candidateStrip, histogramChart, percent, positionIn } from '../pair-widgets.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
 /** @typedef {import('../../../core/contracts.js').Profile} Profile */
@@ -66,6 +71,10 @@ export function mountBondApp({ store, bond, signal, app }) {
   let motionScope = null;
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
+  /** 「一起才亮」：只突顯電磁通道與只在合圖中定義的中心。 */
+  let reveal = false;
+  /** 抬頭與亮點只在結果或候選改變時重畫。 @type {{ result: HumanDesignResult | null; combo: number }} */
+  let summaryFor = { result: null, combo: -1 };
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const modeSlot = el('div', { class: 'bdhd-modes' });
@@ -84,14 +93,19 @@ export function mountBondApp({ store, bond, signal, app }) {
   const exportButton = button('匯出', 'outline', () => exportConnection());
   exportButton.prepend(icon('export'));
   const motionSlot = el('div', { class: 'zodiac-motion' });
-  const toolbar = el('div', { class: 'zodiac-toolbar bdhd-toolbar' }, modeSlot, filters, candidateSlot,
-    el('div', { class: 'zodiac-actions' }, motionSlot, exportButton));
+  const revealButton = button('一起才亮', 'outline', () => toggleReveal());
+  revealButton.classList.add('bdhd-reveal-button');
+  revealButton.prepend(icon('stars'));
+  revealButton.setAttribute('aria-pressed', 'false');
+  const toolbar = el('div', { class: 'zodiac-toolbar bdhd-toolbar' }, modeSlot, filters,
+    el('div', { class: 'zodiac-actions' }, revealButton, motionSlot, exportButton));
+  const summarySlot = el('div', { class: 'bdhd-summary' });
   const stage = el('div', { class: 'bdhd-graph-wrap' });
   const legend = el('div', { class: 'bdhd-legend', 'aria-hidden': 'true' });
   const panelHeading = el('h2', { id: idFor('hd-connection') });
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
-  const root = el('div', { class: 'zodiac-app bdhd-app' }, selector.node, toolbar,
+  const root = el('div', { class: 'zodiac-app bdhd-app' }, selector.node, toolbar, candidateSlot, summarySlot,
     el('div', { class: 'zodiac-stage paper bdhd-stage' }, el('div', { class: 'bdhd-figure' }, stage, legend), panel), encyclopedia());
 
   async function compute() {
@@ -194,6 +208,10 @@ export function mountBondApp({ store, bond, signal, app }) {
     renderModes(pair);
     renderCandidates(pair);
     renderLegend(pair);
+    renderSummary(pair, combo);
+    revealButton.disabled = !combo || (!combo.centers.together.length && !combo.channels.some(({ kind }) => kind === 'electromagnetic'));
+    if (revealButton.disabled) reveal = false;
+    revealButton.setAttribute('aria-pressed', String(reveal));
     if (!pair || !result || !combo) {
       motionScope?.abort();
       motionSlot.replaceChildren();
@@ -205,7 +223,7 @@ export function mountBondApp({ store, bond, signal, app }) {
       return;
     }
     const view = visibility(combo);
-    const graph = /** @type {SVGSVGElement} */ (svg('svg', { viewBox: `0 0 ${width} ${height}`, class: 'hd-graph bdhd-graph', role: 'group' }));
+    const graph = /** @type {SVGSVGElement} */ (svg('svg', { viewBox: `0 0 ${width} ${height}`, class: `hd-graph bdhd-graph${reveal ? ' is-together-reveal' : ''}`, role: 'group' }));
     const baseLayer = svg('g', { class: 'bdhd-bases' });
     const linkLayer = svg('g', { class: 'bdhd-links' });
     const halfLayer = svg('g', { class: 'bdhd-halves' });
@@ -350,24 +368,99 @@ export function mountBondApp({ store, bond, signal, app }) {
     }));
   }
 
-  /** @param {{ a: Profile; b: Profile } | null} pair */
+  /** 候選時段條：每位時間不確定的人一列，依時間先後排出閘門組合不同的時段；每格附上與對方目前候選合圖的通道計數。
+   * @param {{ a: Profile; b: Profile } | null} pair */
   function renderCandidates(pair) {
     const combos = result?.data.combos ?? [];
-    if (!pair || !result || combos.length < 2) {
+    const combo = currentCombo();
+    if (!pair || !result || combos.length < 2 || !combo) {
       candidateSlot.replaceChildren();
       return;
     }
     const data = result.data;
-    const labelOf = (/** @type {Combo} */ combo) => sides.map((side) => {
-      const variant = data.natal[side].variants[combo[side]];
-      return data.natal[side].variants.length > 1 ? `${pair[side].nickname} ${variant.from === variant.to ? variant.from : `${variant.from}–${variant.to}`}` : '';
-    }).filter(Boolean).join('・');
-    candidateSlot.replaceChildren(picker('候選合圖', combos.map((combo, index) => ({ value: String(index), label: `候選 ${index + 1}・${labelOf(combo)}` })),
-      String(comboIndex), (value) => {
-        comboIndex = Number(value);
+    const rows = sides.filter((side) => data.natal[side].variants.length > 1).map((side, row) => {
+      const other = side === 'a' ? 'b' : 'a';
+      const items = data.natal[side].variants.map((variant, index) => {
+        const target = combos.find((item) => item[side] === index && item[other] === combo[other]);
+        const counts = target ? connectionCounts(target) : null;
+        const time = variant.from === variant.to ? variant.from : `${variant.from}–${variant.to}`;
+        const sub = counts ? `電磁 ${counts.counts.electromagnetic}・陪伴 ${counts.counts.companionship}・${variant.summary.type}` : variant.summary.type;
+        return { key: String(index), title: time, sub, label: `${pair[side].nickname}候選時段 ${time}，${sub}` };
+      });
+      return candidateStrip({ label: `${pair[side].nickname}的候選時段`, items, selected: String(combo[side]), className: 'bdhd-cstrip', onSelect: (key) => {
+        const next = combos.findIndex((item) => item[side] === Number(key) && item[other] === combo[other]);
+        if (next < 0 || next === comboIndex) return;
+        comboIndex = next;
         selected = null;
         render(false);
-      }, signal).node);
+        /** @type {HTMLElement | null} */ (candidateSlot.querySelectorAll('.bdhd-cstrip')[row]?.querySelector(`[data-candidate="${key}"]`) ?? null)?.focus();
+      } });
+    });
+    candidateSlot.replaceChildren(...rows, el('p', { class: 'zodiac-symmetric' }, icon('info'),
+      `出生時間不確定，閘門組合共 ${combos.length} 組候選合圖；每格的計數是該時段與對方目前候選的合圖。只有所有候選都相同的通道才標為確定。`));
+  }
+
+  /** 結果最上方的一句話抬頭、亮點條與電磁通道數的抽樣分布。
+   * @param {{ a: Profile; b: Profile } | null} pair @param {Combo | null} combo */
+  function renderSummary(pair, combo) {
+    if (!pair || !result || !combo) {
+      summaryFor = { result: null, combo: -1 };
+      summarySlot.replaceChildren();
+      return;
+    }
+    if (summaryFor.result === result && summaryFor.combo === comboIndex) return;
+    summaryFor = { result, combo: comboIndex };
+    const summary = connectionCounts(combo);
+    const several = result.data.combos.length > 1;
+    const facts = kinds.map(({ kind, name }) => ({ label: `${name}通道`, value: `${summary.counts[kind]} 條`, basis: /** @type {const} */ ('count') }));
+    summarySlot.replaceChildren(
+      pairHeadline({
+        lead: connectionHeadline(summary),
+        facts: [...facts,
+          { label: '只在合圖中定義的中心', value: summary.together.length ? summary.together.join('、') : '沒有', basis: /** @type {const} */ ('calc') },
+          ...(several ? [{ label: '候選', value: `第 ${comboIndex + 1} 組／共 ${result.data.combos.length} 組`, note: '出生時間不確定，計數依目前選的候選合圖。' }] : [])],
+      }),
+      pairHighlightStrip({ systemId: 'human-design', result, isDefault: true, onShow: showSignal }),
+      distribution(summary.counts.electromagnetic, several));
+  }
+
+  /** 電磁通道數在抽樣中的分布。只描述頻率，不說條數越多越好。 @param {number} count @param {boolean} several */
+  function distribution(count, several) {
+    const heading = el('h2', { id: idFor('hd-distribution') }, '電磁通道數的抽樣分布');
+    const histogram = rarityTable.histograms['human-design:electromagnetic'];
+    if (rarityTable.version !== highlightVersion || !histogram) {
+      return el('section', { class: 'paper bdhd-dist', 'aria-labelledby': heading.id }, heading,
+        el('p', { class: 'zodiac-symmetric' }, '抽樣表正在更新，暫不顯示分布。'));
+    }
+    const position = positionIn(histogram, count);
+    const caption = `抽樣 ${position.total.toLocaleString('en-US')} 對隨機生日中，電磁通道為 ${count} 條的約 ${percent(position.sameRate)}。`;
+    return el('section', { class: 'paper bdhd-dist', 'aria-labelledby': heading.id }, heading,
+      histogramChart({ histogram, value: count, label: `電磁通道條數的抽樣分布長條圖。${caption}`, tick: (value) => `${value} 條`, className: 'bdhd-dist' }),
+      el('p', {}, caption, several ? '目前為候選合圖之一。' : ''),
+      el('p', { class: 'zodiac-symmetric' }, '只描述條數出現的頻率；條數多寡不代表關係好壞、強弱或相合程度。'));
+  }
+
+  /** 亮點條的「查看依據」：選取對應的通道或中心。 @param {string} signalId */
+  function showSignal(signalId) {
+    const found = result?.signals.find(({ id }) => id === signalId);
+    const raw = /** @type {Record<string, any>} */ (found?.raw ?? {});
+    if (raw.category === 'channel') selected = { type: 'channel', key: String(raw.key) };
+    else if (raw.category === 'center') selected = { type: 'center', id: /** @type {CenterId} */ (raw.center) };
+    else return;
+    mode = 'overlay';
+    render(false);
+    panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /** 「一起才亮」：切換突顯，並讓電磁通道與合圖中心依序亮起；Reduced Motion 時只切換突顯。 */
+  function toggleReveal() {
+    reveal = !reveal;
+    if (reveal) mode = 'overlay';
+    render(false);
+    if (!reveal || !currentSvg || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const targets = [...currentSvg.querySelectorAll('.bdhd-links .kind-electromagnetic .bdhd-link-band, .bdhd-together')];
+    targets.forEach((node, index) => node.animate([{ opacity: .1 }, { opacity: 1 }, { opacity: .85 }],
+      { delay: index * 140, duration: 620, fill: 'backwards', easing: 'ease-out' }));
   }
 
   /** @param {{ a: Profile; b: Profile } | null} pair */

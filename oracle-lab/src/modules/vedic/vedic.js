@@ -14,6 +14,8 @@ import { vargaSign, vargaWidth, vargas } from './vargas.js';
 import { chartReading } from './interpretation.js';
 import { dignityNotes, grahas, houses, nakshatras, signNotes, signRulers, signs, sources } from './knowledge.js';
 import { dashaView, grahaView, houseView, moonView } from './reading-view.js';
+import { certainChart } from './highlights.js';
+import { dashaBand, pairView, vedicHeadline, vedicHighlights } from './overview-view.js';
 
 /** @typedef {import('./engine.js').VedicResult} VedicResult */
 /** @typedef {import('./engine.js').VedicChart} VedicChart */
@@ -114,9 +116,18 @@ function resultView(result, profile, profiles, signal) {
     const chart = charts[selected];
     const reading = chartReading(chart);
     const panel = chartPanel(chart, reading, run.signal);
-    output.replaceChildren(panel.section, moonView(chart.positions[1]), houseView(reading), grahaView(reading), dashaView(chart.periods, reading),
-      dailyPanel(profile.birth.place, result.solar, chart, run.signal), binduPanel(chart), yogaPanel(chart),
-      gocharaPanel(chart, run.signal), kootaPanel(chart, profile, profiles, run.signal), conventionsPanel(chart, profile.birth.place, run.signal));
+    // 依本命、時間、關係、研究口徑分組。
+    const group = (/** @type {string} */ heading, /** @type {HTMLElement[]} */ items) =>
+      el('section', { class: 'west-vedic-group', 'aria-label': heading }, el('h2', { class: 'west-group-heading' }, heading), ...items);
+    const grahaSection = grahaView(reading);
+    grahaSection.classList.add('west-vedic-grahas');
+    output.replaceChildren(
+      vedicHeadline(chart, reading), vedicHighlights(certainChart(result), output),
+      group('本命盤面', [panel.section, pairView(chart, reading), moonView(chart.positions[1]), houseView(reading), grahaSection, yogaPanel(chart), binduPanel(chart)]),
+      group('時間', [dashaBand(chart, run.signal), dashaView(chart.periods, reading), dailyPanel(profile.birth.place, result.solar, chart, run.signal),
+        gocharaPanel(chart, profile.birth.place.timeZone ?? null, run.signal)]),
+      group('關係', [kootaPanel(chart, profile, profiles, run.signal)]),
+      group('研究口徑', [conventionsPanel(chart, profile.birth.place, run.signal)]));
     if (animate) panel.play();
     return panel.play;
   }
@@ -164,7 +175,8 @@ export function mount({ store, signal }) {
     const edit = el('button', { type: 'button', class: 'button outline' }, '編輯生辰卡');
     edit.addEventListener('click', () => editProfile(store, signal, profile, () => edit));
     const submit = el('button', { type: 'button', class: 'button primary' }, '排印度占星');
-    submit.addEventListener('click', () => {
+    /** @param {boolean} interactive */
+    const draw = (interactive) => {
       run.abort();
       run = new AbortController();
       error.hidden = true;
@@ -172,17 +184,24 @@ export function mount({ store, signal }) {
       try {
         const view = resultView(calculateVedic(profile.birth), profile, store.current.profiles, run.signal);
         output.append(view.section);
-        view.title.focus({ preventScroll: true });
-        view.play();
+        if (interactive) {
+          view.title.focus({ preventScroll: true });
+          view.play();
+        }
       } catch (cause) {
         run.abort();
         error.textContent = cause instanceof Error ? cause.message : '這張生辰卡暫時無法排出印度占星命盤。';
         error.hidden = false;
       }
-    });
+    };
+    submit.addEventListener('click', () => draw(true));
+    const clock = profile.birth.time;
     setup.replaceChildren(el('div', { class: 'vedic-header' },
-      el('div', {}, el('strong', {}, profile.nickname), el('p', { class: 'vedic-muted' }, displayDate(profile.birth.date))),
+      el('div', {}, el('strong', {}, profile.nickname), el('p', { class: 'vedic-muted' },
+        `${displayDate(profile.birth.date)} · ${clock.precision === 'unknown' ? '時間不詳' : `${clock.precision === 'approximate' ? '約 ' : ''}${clock.value}`}`)),
       el('div', { class: 'inline-tools vedic-actions' }, edit, submit)), error);
+    // 有出生時間與時區時進頁直接排盤。
+    if (clock.precision !== 'unknown' && profile.birth.place.timeZone) draw(false);
   }
   store.addEventListener('change', update, { signal });
   update();

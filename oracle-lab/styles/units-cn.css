@@ -1,0 +1,184 @@
+/* units-cn：各單元亮點化的樣式（八字、紫微、奇門終身局、河洛、八宅）。 */
+
+/* ── 八字：章節列、骨架卡、十神分布、行運時間軸、晚子時差異 ── */
+.bazi-section-nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 6px 10px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--paper-shadow); overflow-x: auto; overscroll-behavior-x: contain; }
+.bazi-section-nav ul { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bazi-section-nav .button { min-height: 32px; padding: 2px 10px; border-color: transparent; background: none; white-space: nowrap; }
+.bazi-section-nav .button:hover, .bazi-section-nav .button:focus-visible { border-color: var(--ink); }
+.bazi-page section.bazi-panel, .bazi-headline, .bazi-highlights { scroll-margin-top: 56px; }
+.bazi-headline, .bazi-highlights { margin-bottom: 14px; }
+.bazi-god-row { display: grid; gap: 6px; margin-bottom: 12px; }
+.bazi-god-bar { display: flex; block-size: 10px; border: 1px solid var(--line); background: var(--card); }
+.bazi-god-bar i { display: block; min-inline-size: 2px; border-inline-end: 1px solid var(--paper); }
+.bazi-god-bar i[data-group="0"], .bazi-god-chip[data-group="0"] strong { background: #8d8aa8; }
+.bazi-god-bar i[data-group="1"], .bazi-god-chip[data-group="1"] strong { background: #c6526f; }
+.bazi-god-bar i[data-group="2"], .bazi-god-chip[data-group="2"] strong { background: #ab8b3b; }
+.bazi-god-bar i[data-group="3"], .bazi-god-chip[data-group="3"] strong { background: #55446e; }
+.bazi-god-bar i[data-group="4"], .bazi-god-chip[data-group="4"] strong { background: #799353; }
+.bazi-god-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bazi-god-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.bazi-god-chip:hover, .bazi-god-chip:focus-visible { border-color: var(--ink); }
+.bazi-god-chip strong { min-inline-size: 22px; padding: 1px 5px; color: var(--paper); text-align: center; }
+.bazi-timeline-detail { display: grid; gap: 8px; margin-top: 8px; }
+.bazi-timeline-detail p { margin: 0; }
+.bazi-timeline-years { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bazi-timeline-years .button { min-height: 32px; padding: 2px 10px; font-size: 13px; }
+.bazi-zi-diff { margin: 6px 0 0; }
+.bazi-zi-diff:empty { display: none; }
+
+/* ── 紫微斗數：骨架卡、亮點、大限時間軸、三方四正與飛化疊圖 ── */
+.zi-headline, .zi-highlights { margin-bottom: 12px; }
+.zi-time-index .life-timeline { margin-bottom: 10px; }
+.zi-schedule button[aria-current="true"] { border-color: var(--accent-thread); box-shadow: inset 0 -3px var(--accent-thread); }
+.zi-now-tag { font-style: normal; font-size: 10px; font-weight: 700; color: var(--paper); background: var(--accent-thread); padding: 0 4px; }
+
+.zi-chart-wrap { display: grid; gap: 6px; min-width: 0; }
+.zi-chart { position: relative; }
+.zi-flight-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; mix-blend-mode: multiply; }
+.zi-map-output[data-reveal] .zi-flight-layer { visibility: hidden; }
+.zi-square-trine, .zi-square-opposite { fill: none; stroke-width: 1.6; stroke-linejoin: round; opacity: .7; }
+.zi-square-trine { stroke: #366680; }
+.zi-square-opposite { stroke: #854967; stroke-dasharray: 5 4; }
+.zi-flight-arrow, .zi-flight-loop, .zi-natal-line { fill: none; stroke-width: 2; stroke-linecap: round; }
+.zi-natal-line { stroke-width: 1.3; opacity: .55; }
+.zi-natal-dot { stroke: var(--paper); stroke-width: 1; }
+.zi-tone-lu { stroke: #2f6b4f; }
+.zi-tone-quan { stroke: #1f5f86; }
+.zi-tone-ke { stroke: #8a6a12; }
+.zi-tone-ji { stroke: #8a2f5a; }
+.zi-natal-dot.zi-tone-lu, .zi-flight-head.zi-tone-lu { fill: #2f6b4f; }
+.zi-natal-dot.zi-tone-quan, .zi-flight-head.zi-tone-quan { fill: #1f5f86; }
+.zi-natal-dot.zi-tone-ke, .zi-flight-head.zi-tone-ke { fill: #8a6a12; }
+.zi-natal-dot.zi-tone-ji, .zi-flight-head.zi-tone-ji { fill: #8a2f5a; }
+.zi-flight-head { stroke: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .zi-flight-layer g { animation: zi-flight-in .32s both ease-out; }
+  .zi-flight-layer .zi-flight-arrows { animation-delay: .08s; }
+}
+@keyframes zi-flight-in { from { opacity: 0; } to { opacity: 1; } }
+
+.zi-flight-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--mute); }
+.zi-flight-legend li { display: inline-flex; align-items: center; gap: 4px; }
+.zi-legend-swatch { width: 26px; height: 8px; }
+@media (max-width: 500px) {
+  .zi-flight-arrow, .zi-flight-loop { stroke-width: 1.6; }
+}
+
+/* ── 奇門終身局：年命宮骨架、亮點、全盤格局清單、人生主題熱度、流年環 ── */
+.qimen-headline, .qimen-highlights { --accent-thread: #604576; }
+.qimen-topic-note { border-inline-start: 2px solid var(--qimen-line, #d8cbd6); padding-inline-start: 8px; }
+
+.qimen-pattern-index { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.qimen-pattern-index > li { display: grid; align-content: start; gap: 4px; padding: 6px 8px; background: var(--qimen-paper, #f6f0ec); border: 1px solid var(--qimen-line, #d8cbd6); min-width: 0; }
+.qimen-pattern-palace { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; min-height: var(--tap, 44px); padding: 4px 8px;
+  border: 1px solid var(--qimen-ink, #402f4b); background: var(--paper); color: var(--qimen-ink, #402f4b); font: inherit; cursor: pointer; text-align: start; }
+.qimen-pattern-palace:hover { background: var(--qimen-lilac, #e9deec); }
+.qimen-pattern-palace small { color: var(--qimen-mute, #625569); }
+.qimen-pattern-index ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.qimen-pattern-index ul li { display: grid; gap: 1px; font-size: 13px; overflow-wrap: anywhere; }
+.qimen-pattern-index ul li span { color: var(--qimen-mute, #625569); font-size: 12px; }
+
+.qimen-heat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 3px; background: #e9e1e5; max-width: 420px; }
+.qimen-heat-cell { display: grid; justify-items: start; gap: 1px; min-height: 64px; padding: 6px 8px; font: inherit; text-align: start; cursor: pointer;
+  color: var(--qimen-ink, #402f4b); border: 1px solid var(--qimen-line, #d8cbd6);
+  background: color-mix(in srgb, #b99cc4 calc(var(--heat, 0) * 70%), var(--qimen-paper, #f6f0ec)); }
+.qimen-heat-cell span { font-weight: 700; }
+.qimen-heat-cell small { color: var(--qimen-mute, #625569); font-size: 12px; }
+.qimen-heat-cell:hover { border-color: var(--qimen-ink, #402f4b); }
+.qimen-heat-cell[aria-pressed="true"] { border-color: #604576; box-shadow: inset 0 0 0 1px #604576; }
+.qimen-heat-detail { margin: 6px 0 0; font-size: 14px; }
+
+.qimen-ring-wrap { display: grid; gap: 4px; margin-block: 6px; }
+.qimen-ring-wrap > p { margin: 0; }
+.qimen-ring { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(30px, auto)); gap: 3px;
+  max-width: 340px; padding: 4px; background: var(--qimen-paper, #f6f0ec); border: 1px solid var(--qimen-line, #d8cbd6);
+  touch-action: none; user-select: none; cursor: grab; }
+.qimen-ring:active { cursor: grabbing; }
+.qimen-ring-branch, .qimen-ring-palace { display: grid; place-items: center; min-width: 0; font-size: 13px; }
+.qimen-ring-branch { border-radius: 50%; aspect-ratio: 1; max-height: 40px; justify-self: center; width: 100%; max-width: 40px;
+  border: 1px solid var(--qimen-line, #d8cbd6); background: var(--paper); color: var(--qimen-ink, #402f4b); font-weight: 650; }
+.qimen-ring-branch[data-active] { background: #604576; border-color: #604576; color: var(--paper); }
+.qimen-ring-palace { background: var(--qimen-lilac, #e9deec); color: var(--qimen-mute, #625569); font-size: 12px; white-space: nowrap; }
+.qimen-ring-palace[data-palace="5"] { background: var(--qimen-sand, #eee5d5); color: var(--qimen-ink, #402f4b); font-weight: 700; }
+.qimen-ring-palace[data-active] { background: #ecd8b5; color: var(--qimen-ink, #402f4b); box-shadow: inset 0 0 0 1px #ac8b54; font-weight: 700; }
+.qimen-ring:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .qimen-ring-branch, .qimen-ring-palace { transition: background-color .15s ease, color .15s ease; }
+}
+
+/* 河洛理數：元堂連線、頭條、亮點與一生卦帶。 */
+.heluo-pair-linked { position: relative; }
+.heluo-link { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.heluo-link path { fill: none; stroke: var(--heluo-rust); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.heluo-link circle { fill: var(--heluo-rust); }
+.heluo-link-note { margin: 4px 0 0; }
+.heluo-results > .headline-card, .heluo-results > .heluo-highlights { margin: 0; }
+.heluo-timeline .life-timeline { margin-block: 8px 4px; }
+.heluo-timeline .life-segment.tone-0 rect { fill: var(--heluo-tint); }
+.heluo-timeline .life-segment.tone-1 rect { fill: #eef3ef; }
+.heluo-timeline .life-segment.tone-2 rect { fill: var(--heluo-warm); }
+.heluo-timeline .life-segment.tone-3 rect { fill: #f6efe6; }
+
+/* 八宅命卦：傳統吉／凶方改用中性色，凶方另以虛線框區分，不用紅綠對比。 */
+.directions-page { --support: #ece7da; --caution: #e3e2e4; }
+.directions-page .directions-overview-grid > section[data-tone="caution"],
+.directions-page .directions-house-tag[data-tone="caution"] { border-style: dashed; }
+.directions-page .directions-legend span[data-tone="caution"]::before { border-style: dashed; }
+.directions-tone-note { margin: 6px 0 0; text-align: center; }
+
+/* 命卦比例 */
+.directions-share { padding: 10px 14px; }
+.directions-share > summary, .directions-flip > summary { cursor: pointer; font-weight: 650; min-height: var(--tap, 44px); display: flex; align-items: center; }
+.directions-share-bars { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
+.directions-share-bars li { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; }
+.directions-share-bars li[data-mine] { font-weight: 700; }
+.directions-share-meter { display: block; block-size: 8px; background: var(--paper); border: 1px solid var(--line); }
+.directions-share-meter i { display: block; block-size: 100%; background: var(--compass-ink); opacity: .55; }
+.directions-share-bars li[data-mine] .directions-share-meter i { opacity: 1; }
+
+/* 翻卦步驟 */
+.directions-flip { padding: 10px 14px; display: grid; gap: 8px; }
+.directions-flip[open] { gap: 10px; }
+.directions-flip .directions-motion .icon-button:disabled { opacity: .38; }
+.directions-flip-steps { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+.directions-flip-step { display: grid; justify-items: center; gap: 1px; min-height: var(--tap, 44px); padding: 4px 2px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.directions-flip-step strong { font-size: 13px; }
+.directions-flip-step small { font-size: 11px; color: var(--mute); }
+.directions-flip-step:hover { border-color: var(--ink); }
+.directions-flip-step[aria-pressed="true"] { background: var(--compass-ink); color: var(--paper); border-color: var(--compass-ink); }
+.directions-flip-step[aria-pressed="true"] small { color: inherit; }
+.directions-flip-stage { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center; }
+.directions-flip-stage p { margin: 0 0 4px; }
+.directions-flip-glyph { inline-size: 60px; block-size: auto; }
+.directions-flip-glyph line { stroke: var(--compass-ink); stroke-width: 7; stroke-linecap: butt; }
+@media (prefers-reduced-motion: no-preference) {
+  .directions-flip-step { transition: background-color .2s ease, color .2s ease; }
+}
+@media (max-width: 560px) {
+  .directions-flip-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+/* 家人羅盤疊圖 */
+.directions-rings { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: start; margin: 12px 0 0; }
+.directions-rings-plot { min-width: 0; }
+.directions-rings-graph { display: block; inline-size: 100%; block-size: auto; }
+.directions-ring-cell { stroke: var(--paper); stroke-width: .8; fill: var(--support); }
+.directions-ring-cell[data-tone="caution"] { fill: var(--caution); }
+.directions-ring-text { font-size: 7px; text-anchor: middle; fill: var(--ink); }
+.directions-ring-label { font-size: 8px; font-weight: 650; text-anchor: middle; fill: var(--ink); }
+.directions-ring-count { font-size: 7px; text-anchor: middle; fill: var(--mute); }
+.directions-rings figcaption { display: grid; gap: 6px; min-width: 0; }
+.directions-rings-order { margin: 0; padding-inline-start: 1.4em; font-size: 13px; overflow-wrap: anywhere; }
+.directions-rings-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 2px 10px; margin: 0; font-size: 13px; }
+.directions-rings-counts dt { font-weight: 650; }
+.directions-rings-counts dd { margin: 0 0 4px; color: var(--mute); }
+@media (max-width: 640px) {
+  .directions-rings { grid-template-columns: minmax(0, 1fr); }
+  .directions-rings-plot { max-inline-size: 300px; margin-inline: auto; inline-size: 100%; }
+}
+
+/* 二十四山格局表 */
+.directions-mountain-table { margin-top: 12px; }
+.directions-mountain-table > summary { cursor: pointer; font-weight: 650; min-height: var(--tap, 44px); display: flex; align-items: center; }
+.directions-mountain-table tr[aria-current="true"] th { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.directions-mountain-table td .button { min-height: 32px; padding: 2px 10px; }

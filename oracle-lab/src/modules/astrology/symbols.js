@@ -39,3 +39,15 @@ export function strokeSymbol(ctx, path, x, y, size) {
   ctx.stroke(new Path2D(path));
   ctx.restore();
 }
+
+/** 以 SVG 線條呈現星座或星體符號，避免 Unicode 字形在部分平台被畫成彩色 emoji。
+ * @param {string} path @param {number} [size] */
+export function symbolIcon(path, size = 18) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const node = document.createElementNS(ns, 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, class: 'astro-symbol', 'aria-hidden': 'true' })) node.setAttribute(key, String(value));
+  const line = document.createElementNS(ns, 'path');
+  line.setAttribute('d', path);
+  node.append(line);
+  return node;
+}

@@ -1,7 +1,8 @@
 import { href } from '../../app/config.js';
 import { iconButton } from '../../ui/buttons.js';
 import { el } from '../../ui/dom.js';
-import { checkbox, field, picker } from '../../ui/fields.js';
+import { checkbox, picker } from '../../ui/fields.js';
+import { padded, yearPicker } from '../../ui/calendar-fields.js';
 import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { speech } from '../../ui/npc.js';
 import { civilSolar, lastYear, firstYear } from '../../core/chinese-calendar.js';
@@ -12,6 +13,12 @@ import { encyclopedia, explanation, palaceView } from './palace-view.js';
 import { glossary, palaceLabel } from './knowledge.js';
 import { patternRules, patternSource } from './patterns.js';
 import { sihuaSchool, sihuaSchools } from './sihua.js';
+import { headlineCard, highlightSection, rarityFootnote } from '../../ui/highlights.js';
+import { lifeTimeline } from '../../ui/life-timeline.js';
+import { pickChartHighlights, samplingNote } from '../../core/rarity.js';
+import { detectors, highlightVersion } from './highlights.js';
+import { rarityTable } from './rarity.js';
+import { threeSidesAndOpposite } from './engine.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('./exports.js').ZiweiLayer} ZiweiLayer */
@@ -80,6 +87,60 @@ function reveal(surface, signal) {
   return { controls, start, stop };
 }
 
+/** @param {{ name: string; brightness: string | null; transformation: string | null }} star */
+const starText = (star) => `${star.name}${star.brightness ? `（${star.brightness}）` : ''}${star.transformation ?? ''}`;
+
+/** 命盤骨架：命宮主星、身宮、五行局、命主身主、生年四化落宮。
+ * @param {Reading['result']} result @param {(branch: string) => void} show */
+function headline(result, show) {
+  const { data } = result;
+  const palaceOf = (/** @type {string} */ branch) => data.palaces.find((palace) => palace.branch === branch);
+  const soul = palaceOf(data.soulBranch);
+  const majors = (soul?.stars ?? []).filter(({ category }) => category === '主星');
+  const { opposite } = threeSidesAndOpposite(data.soulBranch);
+  const borrowed = (palaceOf(opposite)?.stars ?? []).filter(({ category }) => category === '主星');
+  const body = palaceOf(data.bodyBranch);
+  const empty = data.palaces.filter((palace) => !palace.stars.some(({ category }) => category === '主星')).length;
+  /** @type {import('../../ui/highlights.js').Fact[]} */
+  const facts = [
+    {
+      label: '命宮主星', primary: true, basis: 'tradition', action: () => show(data.soulBranch),
+      value: majors.length ? majors.map(starText).join('、') : `命無正曜，借對宮${opposite}`,
+      note: majors.length ? `命宮 ${soul?.stem ?? ''}${data.soulBranch}` : `對宮主星：${borrowed.map(starText).join('、') || '無'}（傳統借對宮主星來讀）`,
+    },
+    {
+      label: '身宮', basis: 'tradition', action: () => show(data.bodyBranch),
+      value: `${data.bodyBranch} · ${palaceLabel(body?.name ?? '')}`,
+      note: data.bodyBranch === data.soulBranch ? '命身同宮' : undefined,
+    },
+    { label: '五行局', value: data.bureau, basis: 'tradition', note: '決定起大限的虛歲' },
+    { label: '命主', value: data.soulStar, basis: 'tradition' },
+    { label: '身主', value: data.bodyStar, basis: 'tradition' },
+    ...data.natalTransformations.map((mark) => ({
+      label: `生年${mark.type}`, basis: /** @type {const} */ ('tradition'),
+      value: mark.branch ? `${mark.star} → ${palaceLabel(palaceOf(mark.branch)?.name ?? '')}` : `${mark.star} · 未安入盤面`,
+      action: mark.branch ? () => show(/** @type {string} */ (mark.branch)) : undefined,
+    })),
+    { label: '空宮', value: `${empty} 宮`, basis: /** @type {const} */ ('count'), note: '沒有十四主星的宮位數' },
+  ];
+  return headlineCard({ facts, className: 'zi-headline' });
+}
+
+/** @param {Reading['result']} result @param {(branch: string) => void} show */
+function highlights(result, show) {
+  const picked = pickChartHighlights(result.data, detectors, rarityTable, highlightVersion, 3);
+  const school = result.ruleset.sihua.id === sihuaSchools[0].id ? '' : '抽樣使用預設四化表，與四化有關的項目在異表下僅供參考。';
+  return highlightSection({
+    title: '亮點', unit: '張', className: 'zi-highlights',
+    items: picked.map(({ detector, found, rarity }) => ({
+      name: detector.name, title: found.title, rarity,
+      onShow: found.target ? () => show(/** @type {string} */ (found.target)) : undefined,
+    })),
+    empty: '這張盤沒有抽樣比例低於 35% 的亮點結構，可以從下方的格局對照逐條查看。',
+    footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}${school}`, '張'),
+  });
+}
+
 /** @param {Reading} reading @param {Profile} person @param {AbortSignal} signal @param {boolean} animate */
 function chartModule({ result, forYear, forDate }, person, signal, animate) {
   const minYear = Math.max(firstYear, result.normalized.lunar.year);
@@ -94,16 +155,19 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
     query = { date: forYear(Math.max(minYear, Math.min(lastYear, lunarYearOf(now.date)))).startDate, clock: '12:00' };
     moment = forDate(query.date, query.clock);
   }
-  const view = { extras: false, selfMarks: false };
+  const view = { extras: false, selfMarks: false, flights: true };
+  // 「現在」的虛歲：查詢時間就是今天時才標，退回其他年份時不標。
+  const nowAge = query === now ? moment.age : null;
   /** @type {ReturnType<typeof palaceView> | null} */
   let board = null;
   const canvas = el('div', { class: 'zi-map-output' });
   const motion = reveal(canvas, signal);
   const scope = el('div', { class: 'zi-scope', 'aria-live': 'polite' });
-  const yearInput = field('農曆流年', { type: 'number', min: minYear, max: lastYear, step: 1, required: true, value: moment.year });
+  // 流年以站內年份選單切換，與八字一致，不使用原生數字欄位。
+  const yearInput = yearPicker('農曆流年', padded(moment.year, 4), (value) => {
+    if (value) changeYear(Number(value), layer === '本命' ? '流年' : layer);
+  }, signal, minYear, lastYear);
   const yearError = el('p', { class: 'form-error', role: 'alert', hidden: true });
-  const yearForm = el('form', { class: 'zi-year-form' }, yearInput.node,
-    el('button', { type: 'submit', class: 'button outline' }, '查看'));
   const dateField = datePicker('運限日期', { value: query.date, minYear: firstYear, maxYear: lastYear, signal, onChange: () => changeMoment(dateField.value, timeField.value) });
   const timeField = timePicker('運限時間', { value: query.clock, signal, onChange: () => changeMoment(dateField.value, timeField.value) });
   const layerButtons = layerOptions.map((name) => {
@@ -123,7 +187,9 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
       'aria-label': `虛歲${period.startAge}至${period.endAge} ${period.stem}${period.branch}`,
     },
     el('strong', {}, period.stem + period.branch), el('span', {}, `${period.startAge}–${period.endAge}`),
-    el('small', {}, `${period.startYear}–${period.endYear}`));
+    el('small', {}, `${period.startYear}–${period.endYear}`),
+    nowAge !== null && nowAge >= period.startAge && nowAge <= period.endAge ? el('em', { class: 'zi-now-tag' }, '現在') : null);
+    if (nowAge !== null && nowAge >= period.startAge && nowAge <= period.endAge) key.setAttribute('aria-current', 'true');
     key.addEventListener('click', () => changeYear(yearStart, '大限'));
     return el('li', {}, key);
   }));
@@ -141,7 +207,7 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
       query = { date, clock };
       if (dateField.value !== date) dateField.value = date;
       if (timeField.value !== clock) timeField.value = clock;
-      yearInput.input.value = String(moment.year);
+      yearInput.setValue(padded(moment.year, 4));
       layer = nextLayer;
       display();
     } catch (issue) {
@@ -158,10 +224,6 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
       showError(issue);
     }
   }
-  yearForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    changeYear(yearInput.input.valueAsNumber, layer === '本命' ? '流年' : layer);
-  });
   const exportButton = iconButton('export', '匯出紫微', () => openZiweiExports(result, moment, layer, person, signal));
   const currentLunar = result.normalized.lunar;
   const summary = el('div', { class: 'paper zi-box zi-summary' },
@@ -226,16 +288,43 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
     motion.controls.hidden = false;
     board = palaceView(result, { ...current, label: layer }, view);
     canvas.replaceChildren(board.node);
+    if (layer === '大限' && moment.decadal) timeline.select(moment.decadal.branch);
   }
+
+  /** 切回本命圖層並選宮，給骨架卡與亮點的「查看依據」用。 @param {string} branch */
+  function showNatal(branch) {
+    if (layer !== '本命') { layer = '本命'; display(); }
+    board?.select(branch);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const chosen = canvas.querySelector('.zi-palace[aria-pressed="true"]');
+    chosen?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    if (chosen instanceof HTMLElement) chosen.focus({ preventScroll: true });
+  }
+
+  // 大限時間軸：與下方大限按鈕同一份資料，點段等於點該段按鈕。
+  const timeline = lifeTimeline({
+    label: '大限時間軸', unit: '歲', now: nowAge, nowLabel: `現在 · 虛歲 ${nowAge ?? ''}`, signal,
+    segments: result.data.schedule.map((period) => ({
+      key: period.branch, start: period.startAge, end: period.endAge + 1, label: period.stem + period.branch,
+      sub: palaceLabel(period.palace), detail: `農曆 ${period.startYear}–${period.endYear} 年`,
+    })),
+    onSelect(segment) {
+      const period = result.data.schedule.find(({ branch }) => branch === segment.key);
+      if (!period) return;
+      const yearStart = Math.max(period.startYear, minYear);
+      if (yearStart <= Math.min(period.endYear, lastYear)) changeYear(yearStart, '大限');
+    },
+  });
 
   const warnings = result.warnings.filter(({ code }) => code !== 'assumed-hour');
   const toggles = el('div', { class: 'zi-view-toggles' },
     checkbox('顯示更多星曜', false, (checked) => { view.extras = checked; display(); }),
-    checkbox('標示自化', false, (checked) => { view.selfMarks = checked; display(); }));
+    checkbox('標示自化', false, (checked) => { view.selfMarks = checked; display(); }),
+    checkbox('顯示飛化線', true, (checked) => { view.flights = checked; display(); }));
   const toolbar = el('div', { class: 'paper zi-box zi-toolbar', tabindex: -1 },
     el('div', { class: 'zi-layer-field' }, el('span', { class: 'field-label' }, '圖層'),
       el('div', { class: 'zi-layer-buttons', role: 'group', 'aria-label': '命盤圖層' }, ...layerButtons)),
-    yearForm, el('div', { class: 'zi-moment-fields' }, dateField.node, timeField.node), toggles, motion.controls, yearError);
+    el('div', { class: 'zi-year-form' }, yearInput.node), el('div', { class: 'zi-moment-fields' }, dateField.node, timeField.node), toggles, motion.controls, yearError);
   const patterns = el('section', { class: 'paper zi-box zi-patterns' }, el('h2', {}, '格局對照'),
     result.data.patterns.length ? el('ul', {}, ...result.data.patterns.map((item) => el('li', {},
       el('p', {}, el('strong', {}, item.name), el('small', {}, item.group)),
@@ -259,7 +348,9 @@ function chartModule({ result, forYear, forDate }, person, signal, animate) {
     warnings.length ? el('div', { class: 'paper zi-box zi-warnings' },
       el('ul', {}, ...warnings.map(({ message }) => el('li', {}, message)))) : null,
     toolbar, scope, canvas,
-    el('section', { class: 'paper zi-box zi-time-index' }, el('h2', {}, '大限起迄 · ' + result.data.direction), schedule,
+    headline(result, showNatal),
+    highlights(result, showNatal),
+    el('section', { class: 'paper zi-box zi-time-index' }, el('h2', {}, '大限起迄 · ' + result.data.direction), timeline.node, schedule,
       explanation('大限與流年怎麼讀', el('p', {}, glossary.大限), el('p', {}, glossary.流年)),
       explanation('小限、流月、流日與流時', el('p', {}, glossary.小限), el('p', {}, glossary.流月), el('p', {}, glossary.流日),
         el('p', {}, glossary.流時), el('p', {}, glossary.流曜))),
@@ -330,7 +421,9 @@ export function mount({ store, signal }) {
       showSchool();
       if (output.childElementCount && !go.disabled) go.click();
     }, controller.signal).node;
-    go.addEventListener('click', () => {
+    /** @param {boolean} animate @param {boolean} focus */
+    function draw(animate, focus) {
+      if (!person) return;
       const run = new AbortController();
       chartRun?.abort();
       chartRun = run;
@@ -338,18 +431,22 @@ export function mount({ store, signal }) {
       headingTools.replaceChildren();
       output.replaceChildren();
       try {
-        const reading = chartModule(calculateZiwei(person.birth, selectedHour, { sihua: school }), person, run.signal, true);
+        const reading = chartModule(calculateZiwei(person.birth, selectedHour, { sihua: school }), person, run.signal, animate);
         headingTools.append(reading.exportButton);
         output.replaceChildren(reading.main);
-        birthDetails.open = false;
-        reading.toolbar.focus({ preventScroll: true });
-        reading.toolbar.scrollIntoView({ block: 'start' });
+        // 自動排盤時保留排盤資料展開，「排紫微盤」按鈕仍可直接點。
+        if (focus) {
+          birthDetails.open = false;
+          reading.toolbar.focus({ preventScroll: true });
+          reading.toolbar.scrollIntoView({ block: 'start' });
+        }
       } catch (issue) {
         run.abort();
         error.textContent = issue instanceof Error ? issue.message : '這張生辰卡暫時排不出來。';
         error.hidden = false;
       }
-    });
+    }
+    go.addEventListener('click', () => draw(true, true));
     const birthDetails = el('details', { class: 'paper zi-birth-details', open: true },
       el('summary', {}, '排盤資料'),
       el('div', { class: 'zi-box zi-setup' }, advice ? speech(advice) : null, person.birth.traditionalParameter ? hours : null,
@@ -357,12 +454,16 @@ export function mount({ store, signal }) {
         el('div', { class: 'inline-tools' }, edit, person.birth.traditionalParameter ? go : null),
         person.birth.traditionalParameter ? schoolNote : null, error));
     setup.replaceChildren(birthDetails);
+    // 首次進頁且資料足夠時直接排盤，不播動畫也不搶焦點；之後換人或編輯維持原本流程。
+    if (autoDraw && timed && person.birth.traditionalParameter) draw(false, false);
   }
+  let autoDraw = true;
   const update = () => {
     const active = store.active;
     if (active?.id === previous?.id && active?.updatedAt === previous?.updatedAt && setup.childElementCount) return;
     previous = active;
     renderSetup();
+    autoDraw = false;
   };
   store.addEventListener('change', update, { signal });
   update();

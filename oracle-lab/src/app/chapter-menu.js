@@ -3,6 +3,11 @@ import { chapters, href } from './config.js';
 import { openDialog } from '../ui/dialog.js';
 import { el, idFor } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { exploredIds, recordVisit, requirementLabel } from '../modules/home/progress.js';
+
+// 探索進度：網站一載入就記錄目前與之後造訪的篇目（只存篇目 ID）。
+recordVisit(location.hash);
+window.addEventListener('hashchange', () => recordVisit(location.hash));
 
 const chapterPreviews = /** @type {const} */ ([
   ['時序篇', 'TIME', 'timeline', ['萬年曆', '奇門時空儀', '傳統擇日', '日本吉日曆', '大六壬', '小六壬', '太乙神數', '金口訣', '三式合一', '個人命理日曆']],
@@ -26,10 +31,12 @@ function group(name, entries) {
 
 /** @param {readonly (readonly [string, string, string, readonly string[]])[]} volumes */
 function volumeList(volumes) {
+  // 預告項目收在各卷裡，摘要只寫「N 個構想」，點開才列清單。
   return el('div', { class: 'mega-preview-grid' }, ...volumes.map(([name, english, glyph, entries]) =>
     el('details', { class: 'mega-preview' },
       el('summary', { class: 'mega-chapter mega-volume' }, el('span', { class: 'chapter-glyph' }, icon(glyph)),
-        el('span', {}, el('strong', {}, name), el('small', { lang: 'en' }, english)), icon('chevron')),
+        el('span', {}, el('strong', {}, name), el('small', { lang: 'en' }, english),
+          el('small', { class: 'mega-idea-count' }, `${entries.length} 個構想`)), icon('chevron')),
       group('即將開放', entries.map((entry) => el('div', { class: 'mega-preview-entry' }, entry, icon('lock')))))));
 }
 
@@ -39,18 +46,42 @@ function previewGroup(title, content) {
   return el('section', { 'aria-labelledby': heading.id }, heading, content);
 }
 
+/** 目前使用的生辰卡：讀導覽列的人物鈕，切換時沿用導覽列的切換視窗。
+ * @param {() => void} close */
+function currentProfile(close) {
+  const trigger = document.querySelector('.profile-trigger');
+  const name = document.querySelector('.active-person-name')?.textContent ?? '訪客';
+  const change = el('button', { type: 'button', class: 'button outline' }, icon('swap'), '換一張生辰卡');
+  change.addEventListener('click', () => {
+    close();
+    if (trigger instanceof HTMLButtonElement) trigger.click();
+  });
+  return el('div', { class: 'mega-profile' }, icon('profile'),
+    el('span', {}, el('small', {}, '目前使用'), el('strong', {}, name)), trigger ? change : null);
+}
+
 /** @param {import('./config.js').RouteId | undefined} active @param {AbortSignal | undefined} signal @param {HTMLElement} opener */
 export function openChapterMenu(active, signal, opener) {
-  const live = chapters.filter(({ load }) => load).map(({ id, name, icon: glyph }) =>
-    el('a', {
-      class: `mega-chapter chapter-${id}`, href: href(id), 'aria-current': id === active ? 'page' : undefined,
-    }, el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('arrow')));
+  const explored = new Set(exploredIds());
+  // 連結名稱固定為篇目名；一句說明、資料需求與探索印章放在描述裡。
+  const live = chapters.filter(({ load }) => load).map(({ id, name, icon: glyph, summary, requires }) => {
+    const done = explored.has(id);
+    const note = idFor('chapter-note');
+    return el('a', {
+      class: `mega-chapter mega-chapter-rich chapter-${id}`, href: href(id), 'aria-current': id === active ? 'page' : undefined,
+      'aria-label': name, 'aria-describedby': note, 'data-explored': done ? 'true' : undefined,
+    }, el('span', { class: 'chapter-glyph' }, icon(glyph)),
+    el('span', { class: 'mega-chapter-text' }, el('span', {}, name),
+      el('small', { id: note }, summary ?? '', el('span', { class: 'mega-tag' }, requirementLabel(requires)),
+        done ? el('span', { class: 'mega-stamp' }, icon('check'), '已探索') : null)),
+    icon('arrow'));
+  });
   const upcoming = chapters.filter(({ load }) => !load).map(({ id, name, icon: glyph }) =>
     el('div', { class: `mega-chapter chapter-${id} mega-chapter-locked` },
       el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('lock')));
   const gallery = el('a', {
     class: 'button outline mega-gallery', href: href('gallery'), 'aria-current': active === 'gallery' ? 'page' : undefined,
-  }, icon('gallery'), '元件展示', icon('arrow'));
+  }, icon('book'), '符號圖鑑', icon('arrow'));
   const birth = el('h3', { class: 'mega-birth-title', id: idFor('birth-volume') }, '生辰篇', el('span', { lang: 'en' }, 'BIRTH'));
   const bondTitle = el('h3', { class: 'mega-birth-title', id: idFor('bond-volume') }, '緣分篇', el('span', { lang: 'en' }, 'BOND'));
   const current = location.hash.replace(/^#\/bond\/?/, '');
@@ -63,6 +94,8 @@ export function openChapterMenu(active, signal, opener) {
     el('div', { class: `mega-chapter bond-app-${id} mega-chapter-locked` },
       el('span', { class: 'chapter-glyph' }, icon(glyph)), el('span', {}, name), icon('lock')));
   const content = el('nav', { class: 'dialog-body mega-chapters', 'aria-label': '所有篇目' },
+    currentProfile(() => dialog.close()),
+    el('p', { class: 'mega-progress' }, `已探索 ${explored.size}／${live.length} 個生辰篇目`),
     el('section', { class: 'mega-birth', 'aria-labelledby': birth.id }, birth,
       group('已開放', live), group('即將開放', upcoming)),
     el('section', { class: 'mega-birth mega-bond', 'aria-labelledby': bondTitle.id }, bondTitle,

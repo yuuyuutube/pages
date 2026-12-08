@@ -1,0 +1,207 @@
+/* units-bond：各單元亮點化的樣式。各應用以註解分段，只追加不改他段。 */
+
+/* 共用：一句話抬頭與亮點條在緣分篇應用內的位置 */
+.zodiac-app > .pair-headline,
+.zodiac-app > .pair-highlights { margin-block: 0; }
+.pair-headline .headline-lead { font-size: 1.15rem; font-weight: 700; }
+
+/* B08 靈數 */
+.bdnm-steps { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
+.bdnm-steps li.is-final { font-weight: 700; }
+.bdnm-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bdnm-merge { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.bdnm-merge h2 { margin: 0; font-size: 1.0625rem; }
+.bdnm-merge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-inline-size: 420px; }
+.bdnm-merge-cell { display: grid; justify-items: center; align-content: start; gap: 4px; min-block-size: 92px; padding: 8px 4px; background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit; cursor: pointer; user-select: none; touch-action: manipulation; }
+.bdnm-merge-cell strong { font-size: 1.25rem; }
+.bdnm-merge-cell small { color: var(--mute); font-size: .75rem; }
+.bdnm-merge-cell.is-shared { border-top: 3px solid var(--accent-thread); }
+.bdnm-merge-cell.is-both-missing { background: repeating-linear-gradient(135deg, var(--paper) 0 6px, var(--line) 6px 7.5px); }
+.bdnm-merge-cell[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
+.bdnm-merge-cell:hover { border-color: var(--ink); }
+.bdnm-merge-cell:focus-visible { outline: 3px solid var(--accent-thread); outline-offset: 2px; }
+.bdnm-merge-row { display: flex; min-block-size: 14px; align-items: center; }
+.bdnm-merge-row svg { overflow: visible; }
+.bdnm-merge-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; font-size: .875rem; color: var(--mute); }
+.bdnm-merge-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.bdnm-merge-swatch { display: inline-block; inline-size: 14px; block-size: 14px; border: 1px solid var(--line); background: repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--mute) 3px 4px); }
+
+/* B09 銀河 */
+.bdgl-matrix-links { pointer-events: none; }
+.bdgl-matrix-link { stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.bdgl-matrix-link.side-a { stroke: var(--person-a, #3b3a8f); }
+.bdgl-matrix-link.side-b { stroke: var(--person-b, #a8326d); stroke-dasharray: 6 3; }
+.bdgl-matrix-link.is-pair { stroke: var(--ink); stroke-dasharray: 1 4; opacity: .55; }
+.bdgl-years { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.bdgl-years h2 { margin: 0; font-size: 1.0625rem; }
+.bdgl-years-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+.bdgl-year { position: relative; display: grid; align-content: start; gap: 3px; padding: 8px 6px; min-inline-size: 0; background: var(--card); border: 1px solid var(--line); color: inherit; font: inherit; text-align: start; cursor: pointer; user-select: none; touch-action: manipulation; }
+.bdgl-year strong { font-size: .9375rem; }
+.bdgl-year-kins { font-size: .75rem; color: var(--mute); font-variant-numeric: tabular-nums; }
+.bdgl-year-tags { display: flex; flex-wrap: wrap; gap: 2px; }
+.bdgl-year-tags small { font-size: .6875rem; padding: 0 4px; border: 1px solid var(--line); background: var(--paper); }
+.bdgl-year.is-none .bdgl-year-tags small { border-style: dashed; color: var(--mute); }
+.bdgl-year.is-rare { border-top: 3px solid var(--accent-thread); }
+.bdgl-year-rare { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; fill: var(--accent-thread); }
+.bdgl-year[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -3px; }
+.bdgl-year:hover { border-color: var(--ink); }
+.bdgl-year:focus-visible { outline: 3px solid var(--accent-thread); outline-offset: 2px; }
+.bdgl-years-detail { margin: 0; overflow-wrap: anywhere; }
+
+/* B04 宿曜 */
+.sk-summary { display: grid; gap: 12px; min-width: 0; }
+.sk-swap { align-self: end; }
+.sk-swap svg { inline-size: 18px; block-size: 18px; }
+
+/* B05 占星 */
+.as-summary, .as-scan-slot { display: grid; gap: 12px; min-width: 0; }
+.as-scan-slot:empty { display: none; }
+.as-house-card, .as-scan { display: grid; gap: 10px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.as-house-card h2, .as-scan h2 { margin: 0; font-size: 1.0625rem; }
+.as-house-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.as-house-column { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.as-house-column h3 { margin: 0; font-size: .9375rem; }
+.as-house-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.as-house-row { display: flex; justify-content: space-between; gap: 10px; inline-size: 100%; min-height: 34px; padding: 4px 8px;
+  border: 1px solid transparent; background: var(--card); color: var(--ink); font: inherit; text-align: start; cursor: pointer; user-select: none; }
+.as-house-row:hover, .as-house-row:focus-visible { border-color: var(--ink); }
+.as-house-column.slot-b .as-house-row { border-inline-start: 3px dashed var(--line); }
+.as-house-column.slot-a .as-house-row { border-inline-start: 3px solid var(--line); }
+.as-slider { --ratio: 0; display: grid; gap: 4px; padding-block: 10px 2px; touch-action: none; user-select: none; cursor: pointer; outline: none; }
+.as-slider-track { position: relative; display: block; block-size: 8px; background: var(--paper); border: 1px solid var(--ink); border-radius: 999px; }
+.as-slider-fill { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--ratio) * 100%); background: var(--blue); border-radius: 999px; }
+.as-slider-thumb { position: absolute; inset-block-start: 50%; inset-inline-start: calc(var(--ratio) * 100%); inline-size: 26px; block-size: 26px;
+  transform: translate(-50%, -50%); background: var(--card); border: 2px solid var(--ink); border-radius: 50%; box-shadow: var(--paper-shadow); }
+.as-slider.is-unset .as-slider-thumb { background: var(--paper); border-style: dashed; }
+.as-slider:focus-visible .as-slider-thumb { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.as-slider-ticks { display: flex; justify-content: space-between; color: var(--mute); font-size: .75rem; }
+.as-scan-readout p { margin: 0; }
+.as-scan-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.as-scan-list li { display: grid; gap: 1px; padding: 4px 10px; border: 1px dashed var(--line); background: var(--card); font-size: .875rem; transition: opacity .2s; }
+.as-scan-list li.is-on { border-style: solid; border-color: var(--ink); }
+.as-scan-list li.is-off { opacity: .4; }
+.as-scan-list small { color: var(--mute); font-size: .75rem; }
+.as-line.is-scan-off, .as-cell.is-scan-off { opacity: .18; }
+@media (prefers-reduced-motion: reduce) { .as-scan-list li { transition: none; } }
+
+/* B01 生肖 */
+.zodiac-summary-slot { display: grid; gap: 12px; min-width: 0; }
+.zodiac-summary-slot:empty { display: none; }
+.zodiac-ring-column { display: grid; gap: 10px; min-width: 0; }
+.zodiac-person-name { font: 700 12px/1 var(--font); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 3px; pointer-events: none; }
+.zodiac-person.person-b .zodiac-person-name { fill: var(--person-b); }
+.zodiac-person.person-a .zodiac-person-name { fill: var(--person-a); }
+.zodiac-crowd-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: .8125rem; }
+.zodiac-crowd-list li { display: flex; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.zodiac-crowd-list strong { flex: none; }
+.zodiac-completers { display: grid; gap: 6px; padding: 10px 12px; border: 1px dashed var(--line); background: var(--card); }
+.zodiac-completers h3, .zodiac-candidate-block h3 { margin: 0; font-size: 1rem; }
+.zodiac-completers ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.zodiac-completers li { display: grid; gap: 2px; }
+.zodiac-completers li span { color: var(--mute); font-size: .875rem; }
+.zodiac-candidate-block { display: grid; gap: 8px; }
+.zodiac-candidates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.zodiac-candidate { display: grid; gap: 4px; width: 100%; min-height: var(--tap); padding: 8px 10px; text-align: start; font: inherit; color: inherit;
+  background: var(--paper); border: 1px solid var(--line); cursor: pointer; user-select: none; touch-action: manipulation; }
+.zodiac-candidate small { color: var(--mute); }
+.zodiac-candidate:hover { background: var(--card); }
+.zodiac-candidate:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.zodiac-candidate[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
+.zodiac-basis-table td.is-current { font-weight: 700; box-shadow: inset 0 -3px 0 var(--yellow); }
+
+/* B02 八字 */
+.bazi-summary-slot { display: grid; gap: 12px; min-width: 0; }
+.bazi-summary-slot:empty { display: none; }
+.bazi-master-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.bazi-master-line { font-weight: 700; }
+.bazi-flip { position: relative; display: inline-flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 6px 12px; font: inherit; color: inherit;
+  background: var(--paper); border: 1px solid var(--ink); cursor: pointer; user-select: none; touch-action: manipulation; perspective: 600px; }
+.bazi-flip:hover { background: var(--card); }
+.bazi-flip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.bazi-flip > svg { flex: none; inline-size: 18px; block-size: 18px; }
+.bazi-flip-inner { display: grid; transform-style: preserve-3d; transition: transform .45s var(--ease-out); }
+.bazi-flip.is-flipped .bazi-flip-inner { transform: rotateY(180deg); }
+.bazi-flip-face { grid-area: 1 / 1; display: grid; gap: 2px; text-align: start; backface-visibility: hidden; }
+.bazi-flip-face small { color: var(--mute); font-size: .75rem; font-weight: 500; }
+.bazi-flip-face strong { font-size: 1.0625rem; }
+.bazi-flip-face.face-a strong { color: var(--person-a); }
+.bazi-flip-face.face-b { transform: rotateY(180deg); }
+.bazi-flip-face.face-b strong { color: var(--person-b); }
+@media (prefers-reduced-motion: reduce) {
+  .bazi-flip-inner { transition: none; transform: none !important; }
+  .bazi-flip-face.face-b { transform: none; visibility: hidden; }
+  .bazi-flip.is-flipped .face-a { visibility: hidden; }
+  .bazi-flip.is-flipped .face-b { visibility: visible; }
+}
+.bazi-cell-climate rect { fill: var(--yellow); stroke: var(--ink); stroke-width: 1; }
+.bazi-cell-climate text { font: 800 10px/1 var(--font); fill: var(--ink); }
+.bazi-scan { display: grid; gap: 8px; }
+.bazi-scan h3 { margin: 0; }
+.bazi-scan-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bazi-scan-list li { display: grid; grid-template-columns: auto minmax(60px, 120px) minmax(0, 1fr); align-items: center; gap: 2px 10px; }
+.bazi-scan-list li small { grid-column: 1 / -1; color: var(--mute); font-size: .8125rem; overflow-wrap: anywhere; }
+.bazi-scan-count { font-size: .875rem; color: var(--mute); }
+.bazi-scan-count b { font-size: 1rem; color: var(--ink); }
+.bazi-scan-bar { display: block; block-size: 6px; background: var(--paper); border: 1px solid var(--line); }
+.bazi-scan-bar span { display: block; block-size: 100%; background: var(--accent-thread); }
+
+/* B06 人類圖 */
+.bdhd-summary, .bdvd-summary { display: grid; gap: 12px; min-width: 0; }
+.bdhd-summary:empty, .bdvd-summary:empty, .bdvd-candidates:empty { display: none; }
+.bdhd-candidates { display: grid; gap: 8px; min-width: 0; }
+.bdhd-dist, .bdvd-dist { display: grid; gap: 8px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.bdhd-dist h2, .bdvd-dist h2 { margin: 0; font-size: 1.0625rem; }
+.bdhd-dist p, .bdvd-dist p { margin: 0; }
+.bdhd-dist-chart, .bdvd-dist-chart { display: block; width: 100%; max-width: 520px; height: auto; }
+.bdhd-dist-axis, .bdvd-dist-axis { stroke: var(--ink); stroke-width: 1; }
+.bdhd-dist-bar, .bdvd-dist-bar { fill: var(--faint); }
+.bdhd-dist-bar.is-current, .bdvd-dist-bar.is-current { fill: var(--blue); }
+.bdhd-dist-marker, .bdvd-dist-marker { fill: var(--pink); }
+.bdhd-dist-tick, .bdvd-dist-tick { font: 500 10px var(--font); fill: var(--mute); }
+.bdhd-dist-tick.is-current, .bdvd-dist-tick.is-current { fill: var(--ink); font-weight: 700; }
+.bdhd-cstrip, .bdvd-cstrip { display: grid; gap: 4px; min-width: 0; }
+.bdhd-cstrip-row, .bdvd-cstrip-row { display: flex; gap: 0; overflow-x: auto; border: 1px solid var(--line); background: var(--paper); scrollbar-width: thin; user-select: none; -webkit-user-select: none; }
+.bdhd-cstrip-step, .bdvd-cstrip-step { flex: 1 0 7.5em; display: grid; gap: 2px; min-height: var(--tap); padding: 6px 10px; border: 0; border-inline-end: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation; }
+.bdhd-cstrip-step:last-child, .bdvd-cstrip-step:last-child { border-inline-end: 0; }
+.bdhd-cstrip-step small, .bdvd-cstrip-step small { color: var(--mute); font-size: 12px; }
+.bdhd-cstrip-step:hover, .bdvd-cstrip-step:hover { background: var(--card); }
+.bdhd-cstrip-step[aria-pressed="true"], .bdvd-cstrip-step[aria-pressed="true"] { background: var(--yellow); box-shadow: inset 0 -3px 0 var(--ink); }
+.bdhd-cstrip-step:focus-visible, .bdvd-cstrip-step:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+.bdhd-reveal-button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.bdhd-graph.is-together-reveal .bdhd-link:not(.kind-electromagnetic),
+.bdhd-graph.is-together-reveal .bdhd-half,
+.bdhd-graph.is-together-reveal .bdhd-gate { opacity: .18; }
+.bdhd-graph.is-together-reveal .hd-center-box { opacity: .35; }
+.bdhd-graph.is-together-reveal .kind-electromagnetic .bdhd-link-band { opacity: 1; stroke-width: 13; }
+.bdhd-graph.is-together-reveal .bdhd-together { stroke-width: 2.6; stroke-dasharray: none; }
+@media (prefers-reduced-motion: reduce) { .bdhd-graph * { animation: none !important; } }
+
+/* B07 印度 */
+.bdvd-exception { justify-self: start; margin-block-start: 2px; padding: 0 6px; border: 1px dashed var(--ink); background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.6; }
+
+/* B03 紫微 */
+.zp-summary { display: grid; gap: 12px; min-width: 0; }
+.zp-summary:empty { display: none; }
+.zp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.zp-badges li { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px solid var(--line); background: var(--card); font-size: .875rem; font-weight: 600; }
+.zp-badges li svg { inline-size: 14px; block-size: 14px; }
+.zp-badges-empty { margin: 0; color: var(--mute); font-size: .875rem; }
+.zp-scan { display: grid; gap: 8px; padding: clamp(12px, 2.2vw, 22px); min-width: 0; }
+.zp-scan h2 { margin: 0; font-size: 1.0625rem; }
+.zp-scan p { margin: 0; }
+.zp-scan-table .zp-row-button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+/* 緣分篇大廳 */
+.bond-glance:empty { display: none; }
+.bond-glance { display: grid; gap: 8px; min-width: 0; }
+.bond-glance-link { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
+.bond-glance-loading p { color: var(--mute); }
+.bond-app-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.bond-app-tags span { padding: 1px 7px; border: 1px solid var(--line); background: var(--paper); font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.bond-topic { display: grid; gap: 4px; min-width: 0; }
+.bond-topic-note { display: flex; align-items: flex-start; gap: 4px; margin: 0; color: var(--mute); font-size: .8125rem; }
+.bond-topic-note svg { flex: none; inline-size: 14px; block-size: 14px; margin-block-start: 2px; }
+.group-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; color: var(--mute); font-size: .8125rem; }
+.group-stats strong { color: var(--ink, inherit); }
+.bond-topic .field { min-width: 200px; }
+.bond-app-name .bond-app-tags { margin-block-start: 3px; }

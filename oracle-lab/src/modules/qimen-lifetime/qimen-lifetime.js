@@ -13,6 +13,7 @@ import { eventPanel } from './event.js';
 import { comparePanel, palaceFacts, scanPanel, stagesPanel, topicsPanel } from './panels.js';
 import { palaceName } from './plate.js';
 import { boardView, diagramFacts, guideView, methodDetails } from './view.js';
+import { annualRing, patternIndex, qimenHighlights, topicHeat, yearLifeHeadline } from './insights.js';
 
 /** @typedef {import('./engine.js').Candidate} Candidate */
 /** @typedef {import('./engine.js').Result} Result */
@@ -26,11 +27,13 @@ function annualView(chart, initial, choose, signal) {
   const details = el('div', { class: 'qimen-orbit-summary', 'aria-live': 'polite' });
   let year = Math.max(initial, chart.year);
   const years = yearPicker('查詢流年', String(year), (value) => render(Number(value) || year), signal, chart.year, last);
+  const ring = annualRing(chart, chart.year, last, (value) => render(value), signal);
 
   /** @param {number} next */
   function render(next) {
     year = next;
     years.setValue(String(year));
+    ring.set(year);
     const annual = annualProjection(chart, year);
     details.replaceChildren(el('strong', {}, `${annual.year} 節年 · ${annual.ganzhi} · 虛歲 ${annual.age}`),
       el('p', {}, `流年地支 ${annual.ganzhi[1]} · ${palaceName(annual.branch)}`),
@@ -42,7 +45,7 @@ function annualView(chart, initial, choose, signal) {
 
   render(year);
   return el('section', { class: 'paper qimen-card qimen-orbit' }, el('div', { class: 'qimen-heading' },
-    el('h3', {}, '流年落宮'), years.node), details,
+    el('h3', {}, '流年落宮'), years.node), ring.node, details,
   el('p', { class: 'qimen-meta' }, '出生節年為虛歲一歲。年支循十二支，以立春換年，圖上的「運」以地支宮標示。'));
 }
 
@@ -82,8 +85,8 @@ function decadalView(chart, periods, choose, signal) {
     el('p', { class: 'qimen-meta' }, '交運時刻沿用八字探索的計算。切換大運後可把運干的天盤宮標到本命九宮。'));
 }
 
-/** @param {Result} result @param {Profile} person @param {AbortSignal} signal */
-function resultView(result, person, signal) {
+/** @param {Result} result @param {Profile} person @param {AbortSignal} signal @param {boolean} [animate] 首屏自動排盤時不播放布盤動畫。 */
+function resultView(result, person, signal, animate = true) {
   let candidate = 0;
   let queryYear = currentSolarYear();
   /** @type {Annual | undefined} */
@@ -105,7 +108,7 @@ function resultView(result, person, signal) {
     render();
   }, signal) : null;
 
-  function render() {
+  function render(play = true) {
     run.abort();
     run = new AbortController();
     selectedPeriod = undefined;
@@ -127,15 +130,16 @@ function resultView(result, person, signal) {
       board.inspect(palace);
       board.node.scrollIntoView({ block: 'nearest' });
     };
-    area.replaceChildren(diagramFacts(chart), board.node, methodDetails(chart),
+    area.replaceChildren(diagramFacts(chart), board.node, yearLifeHeadline(chart, show), qimenHighlights(chart, show),
+      patternIndex(chart, show), topicHeat(chart, person.birth.traditionalParameter, show), methodDetails(chart),
       comparePanel(chart, result.normalized.solarDate, result.normalized.zi, person.birth.place, run.signal), years, periods,
       topicsPanel(chart, person.birth.traditionalParameter, show, run.signal),
       stagesPanel(chart, result.normalized.solarDate, person.birth.traditionalParameter, show, run.signal),
       scanPanel(chart, result.normalized.zi, run.signal));
-    board.play();
+    if (play) board.play();
   }
 
-  render();
+  render(animate);
   return { heading, node: el('section', { class: 'qimen-result' },
     el('div', { class: 'qimen-heading' }, heading, share),
     ...result.warnings.map(({ message }) => el('p', { class: 'qimen-warning' }, message)), choices?.node, area) };
@@ -143,8 +147,8 @@ function resultView(result, person, signal) {
 
 /** @param {import('../../app/config.js').PageContext} context */
 export function mount({ store, signal }) {
-  /** @type {Profile | undefined} */
-  let previous;
+  /** 目前已排盤的生辰卡（id 與更新時間）。 */
+  let previous = '';
   /** @type {'same' | 'next'} */
   let zi = 'same';
   /** @type {import('./engine.js').QimenOptions} */
@@ -165,10 +169,15 @@ export function mount({ store, signal }) {
     el('div', { class: 'page-heading' }, el('h1', {}, '奇門終身局')), modes, natal, event);
   signal.addEventListener('abort', () => activeRun.abort(), { once: true });
 
+  let mounting = true;
   function update() {
+    const first = mounting;
+    mounting = false;
     const person = store.active;
-    if (person === previous && setup.childElementCount) return;
-    previous = person;
+    // 以 id 與更新時間比對；另一分頁的其他變更會產生新物件，不應重排同一張卡。
+    const key = person ? `${person.id}:${person.updatedAt}` : '';
+    if (key === previous && setup.childElementCount) return;
+    previous = key;
     activeRun.abort();
     output.replaceChildren();
     if (!person) {
@@ -203,20 +212,26 @@ export function mount({ store, signal }) {
     segments('晚子時換日', [{ label: '午夜', value: 'same' }, { label: '23:00', value: 'next' }], zi, (value) => {
       zi = value === 'next' ? 'next' : 'same';
       clear();
-    }), button('排奇門終身局', 'primary', () => {
+    }), button('排奇門終身局', 'primary', () => draw(true)), error);
+
+    /** 排盤；手動按鈕播放布盤並聚焦標題，首屏自動排盤則安靜呈現。 @param {boolean} manual */
+    function draw(manual) {
+      if (!person) return;
       clear();
       activeRun = new AbortController();
       try {
         options.window = useWindow ? { start: rangeStart.value, end: rangeEnd.value } : undefined;
-        const view = resultView(calculateQimen(person.birth, zi, options), person, activeRun.signal);
+        const view = resultView(calculateQimen(person.birth, zi, options), person, activeRun.signal, manual);
         output.replaceChildren(view.node);
-        view.heading.focus();
+        if (manual) view.heading.focus();
       } catch (issue) {
         activeRun.abort();
         error.textContent = issue instanceof Error ? issue.message : '這張生辰卡無法排奇門終身局。';
         error.hidden = false;
       }
-    }), error);
+    }
+    // 首屏自動排盤：只在進入頁面時、生辰卡有時區可起局才執行；之後切換人物仍按按鈕排盤。
+    if (first && person.birth.place.timeZone) draw(false);
   }
 
   store.addEventListener('change', update, { signal });

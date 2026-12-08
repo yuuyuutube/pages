@@ -99,13 +99,13 @@ export function topicPalaces(chart, parameter) {
     value && phaseDelta(elementOf(pillars[0][0]), elementOf(value)) === aspect)).map(({ number }) => number);
   /** @param {string} label @param {number[]} palaces */
   const match = (label, palaces) => ({ label, palaces });
-  /** @param {string} name @param {ReturnType<typeof match>[]} primary @param {ReturnType<typeof match>[]} secondary */
-  const group = (name, primary, secondary) => {
+  /** @param {string} name @param {ReturnType<typeof match>[]} primary @param {ReturnType<typeof match>[]} secondary @param {string} [note] */
+  const group = (name, primary, secondary, note = '') => {
     /** @param {ReturnType<typeof match>[]} rules */
     const targets = (rules) => [...new Set(rules.flatMap(({ palaces }) => palaces))].map((number) =>
       ({ number, reasons: [...new Set(rules.filter(({ palaces }) => palaces.includes(number)).map(({ label }) => label))] }));
     return { name, primary: targets(primary), secondary: targets(secondary),
-      basis: `主看${primary.map(({ label }) => label).join('、')}，輔看${secondary.map(({ label }) => label).join('、')}。` };
+      basis: `主看${primary.map(({ label }) => label).join('、')}，輔看${secondary.map(({ label }) => label).join('、')}。`, note };
   };
   /** @param {string} name */
   const doorRule = (name) => match(name, door(name));
@@ -127,7 +127,9 @@ export function topicPalaces(chart, parameter) {
     group('事業', [doorRule('開門'), godRule('值符'), related(3)], [doorRule('景門'), godRule('九天')]),
     group('財帛', [doorRule('生門'), stemRule('戊'), related(2)], [godRule('九地'), godRule('玄武')]),
     ...relationships,
-    group('身體取象', [starRule('天芮'), doorRule('死門'), related(3)], [doorRule('傷門')]),
+    // 原名「身體取象」容易被讀成健康斷語；改名並加上框定說明，只列傳統象徵所取的宮位。
+    group('身體意象（傳統象徵）', [starRule('天芮'), doorRule('死門'), related(3)], [doorRule('傷門')],
+      '傳統以天芮、死門等星門象徵身體與照料，這裡只標出這些符號落在哪一宮，不是健康判斷，也不能取代醫療意見。'),
     group('學業', [related(4), starRule('天輔'), doorRule('景門'), stemRule('丁')], [godRule('九天')]),
     group('居所與差旅', [match('時馬', [plate.horse.palace]), godRule('九天'), doorRule('開門')], [doorRule('傷門'), doorRule('杜門')]),
     group('家庭', [related(4), doorRule('休門')], [match('年命', [chart.yearLife.sky])]),

@@ -1,0 +1,50 @@
+import { button } from './buttons.js';
+import { el, idFor } from './dom.js';
+import { meterWidth, rarityText } from '../core/rarity.js';
+
+/** 命盤骨架卡：盤面下方的一張摘要卡。每項標出依據，讓讀者分辨傳統定義與單純計數。
+ * @typedef {{ label: string; value: string | Node; note?: string; basis?: 'tradition' | 'count' | 'calc'; primary?: boolean; action?: () => void }} Fact */
+const basisLabel = { tradition: '傳統定義', count: '計數', calc: '計算結果' };
+
+/** @param {{ title?: string; lead?: string | Node; facts: Fact[]; className?: string }} options */
+export function headlineCard({ title = '命盤骨架', lead, facts, className = '' }) {
+  const heading = el('h2', { id: idFor('headline') }, title);
+  return el('section', { class: `paper headline-card ${className}`.trim(), 'aria-labelledby': heading.id },
+    heading,
+    lead ? el('p', { class: 'headline-lead' }, lead) : null,
+    el('dl', { class: 'headline-facts' }, ...facts.map(({ label, value, note, basis, primary, action }) => {
+      const body = action ? button('', 'ghost', action) : el('span', {});
+      if (action) {
+        body.classList.add('headline-link');
+        body.replaceChildren(value);
+      } else body.append(value);
+      return el('div', { class: `headline-fact${primary ? ' is-primary' : ''}` },
+        el('dt', {}, label), el('dd', {}, body,
+          note ? el('small', {}, note) : null,
+          basis ? el('span', { class: `headline-basis basis-${basis}` }, basisLabel[basis]) : null));
+    })));
+}
+
+/** 亮點卡：沿用紅線研究所的版面，罕見度以抽樣比例呈現。
+ * @typedef {{ system?: string; name: string; title: string; rarity: { hits: number; pairs: number; rate: number }; onShow?: () => void }} HighlightItem */
+
+/** @param {{ title?: string; lead?: string | Node; items: HighlightItem[]; empty: string; footnote: string; unit?: string; className?: string }} options */
+export function highlightSection({ title = '亮點', lead, items, empty, footnote, unit = '張', className = '' }) {
+  const heading = el('h2', { id: idFor('highlights') }, title);
+  return el('section', { class: `paper highlight-section ${className}`.trim(), 'aria-labelledby': heading.id },
+    heading,
+    lead ? el('p', { class: 'highlight-lead' }, lead) : null,
+    items.length ? el('ol', { class: 'highlight-cards' }, ...items.map((item) => el('li', { class: 'highlight-card' },
+      item.system ? el('small', {}, item.system) : null,
+      el('h3', {}, item.name),
+      item.title && item.title !== item.name ? el('p', { class: 'highlight-title' }, item.title) : null,
+      el('p', { class: 'highlight-rarity' }, rarityText(item.rarity, unit)),
+      el('span', { class: 'highlight-meter', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${meterWidth(item.rarity).toFixed(1)}%` })),
+      item.onShow ? button('查看依據', 'outline', item.onShow) : null)))
+      : el('p', {}, empty),
+    el('p', { class: 'highlight-footnote' }, footnote));
+}
+
+/** @param {string} version @param {number} samples @param {string} note @param {string} [unit] */
+export const rarityFootnote = (version, samples, note, unit = '張') =>
+  `罕見度：偵測器 v${version} 對 ${samples.toLocaleString('en-US')} ${unit}隨機生日的抽樣比例。${note}只描述結構出現的頻率，不代表吉凶、強弱或相合程度。`;

@@ -56,8 +56,16 @@ export async function studyPair(a, b, referenceDate, signal) {
     });
     const variants = results.map(makeVariant);
     const calculated = variants.flatMap(({ result }) => result ? [result] : []);
-    const missing = [...new Map([...availability.missing, ...calculated.flatMap(({ missing }) => missing)]
-      .map((item) => [`${item.participant}:${item.field}:${item.effect}`, item])).values()];
+    // 同一人同一欄位的缺項合併成一筆，保留各來源的影響說明。
+    /** @type {Map<string, import('../../../core/contracts.js').MissingInput>} */
+    const merged = new Map();
+    for (const item of [...availability.missing, ...calculated.flatMap(({ missing }) => missing)]) {
+      const id = `${item.participant}:${item.field}`;
+      const known = merged.get(id);
+      if (!known) merged.set(id, { ...item });
+      else if (!known.effect.includes(item.effect)) known.effect = `${known.effect}；${item.effect}`;
+    }
+    const missing = [...merged.values()];
     const warnings = calculated.flatMap(({ warnings }) => warnings);
     const hasSignals = calculated.some(({ signals }) => signals.some(({ completeness }) => completeness !== 'unavailable'));
     const unavailable = !hasSignals && (!calculated.length || availability.state === 'blocked'

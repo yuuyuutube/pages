@@ -5,7 +5,7 @@ import { openDialog } from './dialog.js';
 /** @typedef {{value: string; label: string}} Option */
 
 /** @param {string} label @param {Option[]} options @param {string} value @param {(value: string) => void} onChange
- * @param {AbortSignal} [signal] @param {{searchAround: string}} [searchable] */
+ * @param {AbortSignal} [signal] @param {{searchAround: string; searchLabel?: string; placeholder?: string}} [searchable] */
 export function picker(label, options, value, onChange, signal, searchable) {
   const caption = el('span', { class: 'field-label', id: idFor('picker') }, label);
   const trigger = el('button', {
@@ -22,7 +22,7 @@ export function picker(label, options, value, onChange, signal, searchable) {
   trigger.addEventListener('click', () => {
     const list = el('div', { class: 'picker-options', role: 'listbox', 'aria-label': label });
     const search = searchable ? el('input', { type: 'search', inputmode: 'numeric', class: 'picker-search',
-      'aria-label': '搜尋年份', placeholder: '輸入年份' }) : null;
+      'aria-label': searchable.searchLabel ?? '搜尋年份', placeholder: searchable.placeholder ?? '輸入年份' }) : null;
     const empty = el('p', { class: 'picker-empty', role: 'status', hidden: true }, '找不到符合的選項。');
     /** @type {HTMLButtonElement[]} */
     let buttons = [];

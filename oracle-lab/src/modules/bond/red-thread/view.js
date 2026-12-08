@@ -10,7 +10,9 @@ import { shouldPlay } from '../../../ui/pair-motion.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
 import { labLimitations, mansionContrast, studyPair } from './engine.js';
-import { labEvidence, topicIndex, researchExport } from './research.js';
+import { bundleKinds, labEvidence, researchExport, studyHighlights, threadBundles, threadSummary, topicIndex } from './research.js';
+import { highlightVersion, rarityText } from './highlights.js';
+import { rarityTable } from './rarity.js';
 import { mappingVersion, topics } from './topics.js';
 
 /** @typedef {import('../../../app/bond-apps.js').BondAppContext} BondAppContext */
@@ -33,40 +35,88 @@ function svg(tag, attrs, label) {
   return node;
 }
 
-/** @param {Study} study @param {(id: string) => void} choose */
+const shortNames = /** @type {Record<string, string>} */ ({
+  zodiac: '生肖', bazi: '八字', ziwei: '紫微', sukuyodo: '宿曜', astrology: '占星',
+  'human-design': '人類圖', vedic: '印度', numerology: '靈數', galactic: '銀河',
+});
+const center = 220;
+const ring = 166;
+const core = 58;
+const nodeRadius = 36;
+
+/** 關係星圖：A、B 在研究中心，九個體系環繞；每條紅線束依線型分股，粗細依訊號數。
+ * @param {Study} study @param {(id: string) => void} choose */
 function threadDiagram(study, choose) {
-  const diagram = svg('svg', { viewBox: '0 0 420 396', class: 'red-thread-diagram', role: 'group', 'aria-label': '雙人與九個合盤體系的紅線圖' });
-  const threads = svg('g', { class: 'red-thread-strands', 'aria-hidden': 'true' });
-  const hub = svg('g', { 'aria-hidden': 'true', class: 'red-thread-hub' });
+  const diagram = svg('svg', { viewBox: '0 0 440 440', class: 'red-thread-diagram', role: 'group', 'aria-label': '雙人與九個合盤體系的紅線圖' });
+  const bundles = threadBundles(study);
+  const hub = svg('g', { class: 'red-thread-hub', 'aria-hidden': 'true' });
+  hub.append(svg('circle', { cx: center, cy: center, r: core, class: 'red-thread-core' }),
+    svg('path', { d: `M${center - 24} ${center} H${center + 24}`, class: 'red-thread-knot-line' }),
+    svg('circle', { cx: center, cy: center, r: 4.5, class: 'red-thread-knot' }));
   const seals = /** @type {const} */ (['a', 'b']).map((side, index) => {
-    const glyph = personGlyph(side, 36);
-    glyph.setAttribute('x', String(152 + 80 * index));
-    glyph.setAttribute('y', '28');
+    const glyph = personGlyph(side, 32);
+    glyph.setAttribute('x', String(center - 50 + index * 68));
+    glyph.setAttribute('y', String(center - 16));
+    hub.append(glyph);
     return glyph;
   });
-  hub.append(svg('path', { d: 'M170 64Q170 92 210 108M250 64Q250 92 210 108' }),
-    svg('circle', { cx: 210, cy: 108, r: 5 }));
-  const nodes = study.systems.map(({ id, name, state }, index) => {
-    const x = 80 + (index % 3) * 130;
-    const y = 162 + Math.floor(index / 3) * 93;
-    const group = svg('g', { class: `red-thread-node is-${state}`, role: 'button', tabindex: 0,
-      'aria-label': `${name}，${stateLabel[state]}`, 'aria-pressed': 'false', 'data-system': id });
-    // 每道弧線代表一個可查詢的體系，點線保留部分可用或缺資料的狀態。
-    threads.append(svg('path', { class: `is-${state}`, 'data-thread': id,
-      d: `M210 108 C${210 + (x - 210) * .22} ${114 + (y - 162) * .52} ${x} ${y - 46} ${x} ${y}` }));
-    group.append(svg('rect', { x: x - 58, y: y - 19, width: 116, height: 52, rx: 4 }),
-      svg('text', { x, y: y + 1, class: 'red-thread-system-name' }, name),
-      svg('text', { x, y: y + 21, class: 'red-thread-system-state' }, stateLabel[state]));
-    group.addEventListener('click', () => choose(id));
-    group.addEventListener('keydown', (event) => {
+  /** @type {SVGGElement[]} */
+  const strands = [];
+  /** @type {SVGGElement[]} */
+  const nodes = [];
+  study.systems.forEach(({ id, name, state }, index) => {
+    const angle = -Math.PI / 2 + index * (2 * Math.PI / study.systems.length);
+    const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+    const [px, py] = [-uy, ux];
+    const x = center + ux * ring;
+    const y = center + uy * ring;
+    const bundle = bundles[index];
+    const kinds = bundleKinds.filter(({ id: kind }) => bundle.counts[kind] > 0);
+    const group = svg('g', { class: `red-thread-bundle is-${state}`, 'data-thread': id, 'aria-hidden': 'true' });
+    // 每股從研究中心邊緣出發，在中段張開後收進體系節點；股距隨股數平均分配。
+    const from = core + 2;
+    const to = ring - nodeRadius - 2;
+    const mid = (from + to) / 2;
+    (kinds.length ? kinds : [null]).forEach((kind, k, all) => {
+      const offset = (k - (all.length - 1) / 2) * 7;
+      const point = (/** @type {number} */ r, /** @type {number} */ spread) => `${center + ux * r + px * spread} ${center + uy * r + py * spread}`;
+      const count = kind ? bundle.counts[kind.id] : 0;
+      group.append(svg('path', {
+        d: `M${point(from, offset * .35)} Q${point(mid, offset * 1.6)} ${point(to, offset * .45)}`,
+        class: kind ? `strand kind-${kind.id}` : 'strand kind-none', pathLength: 1,
+        'stroke-width': kind ? Math.min(9, 1.4 + 1.5 * Math.sqrt(count)).toFixed(2) : 1.4,
+      }));
+    });
+    strands.push(group);
+    const node = svg('g', { class: `red-thread-node is-${state}`, role: 'button', tabindex: 0, 'data-system': id, 'aria-pressed': 'false',
+      'aria-label': `${name}，${stateLabel[state]}，${bundle.total} 筆訊號${kinds.length ? `：${kinds.map(({ id: kind, label }) => `${label} ${bundle.counts[kind]}`).join('、')}` : ''}` });
+    node.append(svg('circle', { cx: x, cy: y, r: nodeRadius }),
+      svg('text', { x, y: y - 2, class: 'red-thread-system-name' }, shortNames[id] ?? name),
+      svg('text', { x, y: y + 15, class: 'red-thread-system-state' }, state === 'blocked' ? '資料不足' : `${bundle.total} 筆`));
+    node.addEventListener('click', () => choose(id));
+    node.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (step) {
+        event.preventDefault();
+        /** @type {SVGGElement} */ (nodes[(index + step + nodes.length) % nodes.length]).focus();
+        return;
+      }
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       choose(id);
     });
-    return group;
+    nodes.push(node);
   });
-  diagram.append(threads, hub, ...seals, ...nodes);
-  return { diagram, threads, hub, seals, nodes };
+  diagram.append(...strands, hub, ...nodes);
+  return { diagram, hub, seals, strands, nodes };
+}
+
+function bundleLegend() {
+  return el('ul', { class: 'red-thread-legend', 'aria-label': '紅線股別' }, ...bundleKinds.map(({ id, label }) => {
+    const mark = svg('svg', { viewBox: '0 0 28 10', width: 28, height: 10, 'aria-hidden': 'true' });
+    mark.append(svg('path', { d: 'M1 5H27', class: `strand kind-${id}`, 'stroke-width': 3 }));
+    return el('li', {}, mark, label);
+  }), el('li', {}, '線愈粗，該類訊號愈多'));
 }
 
 /** @param {string} source */
@@ -76,8 +126,8 @@ function sourceLink(source) {
 }
 
 /** @param {Evidence} entry */
-function evidenceRow({ signal, mappings }) {
-  return el('details', { class: 'red-thread-evidence' },
+function evidenceRow({ signal, mappings, variant }) {
+  return el('details', { class: 'red-thread-evidence', 'data-signal': signal.id, 'data-variant': variant },
     el('summary', {}, el('strong', {}, signal.type),
       el('small', {}, `${directions[signal.direction]} · ${signal.symmetric ? '對稱 · ' : ''}${statuses[signal.completeness]}`)),
     el('p', {}, signal.basis),
@@ -142,17 +192,18 @@ export function mountBondApp({ store, bond, signal }) {
   const status = el('p', { role: 'status', class: 'red-thread-status' });
   const figure = el('div', { class: 'red-thread-figure' });
   const overview = el('section', { class: 'red-thread-overview', 'aria-label': '跨體系主題概觀' });
+  const highlightSection = el('section', { class: 'paper red-thread-highlights', 'aria-labelledby': idFor('red-thread-highlights'), hidden: true });
   const heading = el('h2', { id: idFor('red-thread-evidence'), tabindex: -1 }, '證據工作台');
   const evidencePanel = el('div', { class: 'red-thread-results' });
   const structures = el('section', { class: 'paper red-thread-structures' });
   const workspace = el('div', { class: 'red-thread-workspace', hidden: true },
     el('section', { class: 'paper red-thread-atlas' }, el('h2', {}, '雙人紅線圖'),
-      el('p', {}, '選取體系查看證據。紅線表示索引，點線表示部分可用或資料不足。'), figure, overview),
+      el('p', {}, '選取體系查看證據。每束紅線依關係線型分股，點線表示資料不足。'), figure, bundleLegend(), overview),
     el('section', { class: 'paper red-thread-workbench', 'aria-labelledby': heading.id }, heading, evidencePanel));
   const root = el('div', { class: 'red-thread-lab' }, selector.node,
     el('div', { class: 'paper red-thread-toolbar' }, topicPicker.node, date.node, exportButton, motionControls),
     el('p', { class: 'red-thread-caption' }, '研究日期僅供週期使用。各體系的訊號沿用原始算法，沒有跨體系總分。'),
-    status, workspace, structures);
+    status, highlightSection, workspace, structures);
   let topic = 'all';
   let selected = '';
   let key = '';
@@ -214,13 +265,72 @@ export function mountBondApp({ store, bond, signal }) {
         showEvidence();
         heading.focus();
       }));
+    currentDiagram?.classList.toggle('is-filtered', topic !== 'all');
     for (const node of currentDiagram?.querySelectorAll('[data-system]') ?? []) {
       const id = node.getAttribute('data-system');
       node.setAttribute('aria-pressed', String(id === chosen.id));
-      const highlight = id === chosen.id || (topic !== 'all' && matching.some((item) => item.id === id));
-      currentDiagram?.querySelector(`[data-thread="${id}"]`)?.classList.toggle('is-highlighted', highlight);
+      const inTopic = topic !== 'all' && matching.some((item) => item.id === id);
+      node.classList.toggle('is-in-topic', inTopic);
+      const bundle = currentDiagram?.querySelector(`[data-thread="${id}"]`);
+      bundle?.classList.toggle('is-highlighted', id === chosen.id);
+      bundle?.classList.toggle('is-in-topic', inTopic);
     }
     evidencePanel.replaceChildren(...systemDetail(chosen, evidence, topic));
+  }
+
+  /** @param {Study} result */
+  function renderHighlights(result) {
+    const summary = threadSummary(result);
+    const items = studyHighlights(result);
+    const title = el('h2', { id: highlightSection.getAttribute('aria-labelledby') ?? '' }, '紅線亮點');
+    const facts = [
+      summary.shared ? `${summary.shared} 個體系出現共有結構` : '',
+      summary.complement ? `${summary.complement} 個出現互補結構` : '',
+      summary.direction ? `${summary.direction} 個帶有方向性關係` : '',
+    ].filter(Boolean);
+    highlightSection.replaceChildren(title,
+      el('p', { class: 'red-thread-lede' },
+        el('strong', {}, `${summary.usable}／${summary.total}`), ` 個體系可以計算，共 ${summary.signals} 筆訊號${facts.length ? `。${facts.join('、')}` : ''}。`),
+      items.length ? el('ol', { class: 'red-thread-cards' }, ...items.map((item) => {
+        const system = result.systems.find(({ id }) => id === item.systemId);
+        const share = Math.max(item.rate, 1 / item.pairs);
+        return el('li', { class: 'red-thread-card' },
+          el('small', {}, system?.name ?? item.systemId),
+          el('h3', {}, item.name),
+          el('p', { class: 'red-thread-card-title' }, item.title),
+          el('p', { class: 'red-thread-rarity' }, rarityText(item)),
+          el('span', { class: 'red-thread-meter', 'aria-hidden': 'true' },
+            el('span', { style: `inline-size: ${Math.max(2, Math.min(100, Math.sqrt(share) * 100)).toFixed(1)}%` })),
+          button('查看證據', 'outline', () => showSignal(item.systemId, item.signalId, item.variant)));
+      })) : el('p', {}, '這組人物沒有抽樣比例低於 35% 的亮點結構，可以從下方的紅線圖逐一查看。'),
+      el('p', { class: 'red-thread-notes' },
+        `罕見度：偵測器 v${highlightVersion} 對 ${rarityTable.pairs.toLocaleString('en-US')} 對隨機生日的抽樣比例。${rarityTable.note}只描述結構出現的頻率，不代表吉凶或相合程度。`));
+    highlightSection.hidden = false;
+  }
+
+  /** @param {string} system @param {string} signalId @param {string} variant */
+  function showSignal(system, signalId, variant) {
+    topic = 'all';
+    topicPicker.setValue(topic);
+    selected = system;
+    showEvidence();
+    const row = [...evidencePanel.querySelectorAll('details[data-signal]')].find((node) =>
+      node.getAttribute('data-signal') === signalId && node.getAttribute('data-variant') === variant);
+    if (row instanceof HTMLDetailsElement) {
+      row.open = true;
+      row.classList.add('is-spotlight');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      row.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+      row.querySelector('summary')?.focus({ preventScroll: true });
+    } else heading.focus();
+  }
+
+  // 窄版的證據工作台排在紅線圖下方，選取體系後捲到工作台，焦點留在圖上。
+  function revealWorkbench() {
+    const box = heading.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= innerHeight) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    heading.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   }
 
   async function compute() {
@@ -235,6 +345,7 @@ export function mountBondApp({ store, bond, signal }) {
     currentDiagram = null;
     workspace.hidden = true;
     structures.hidden = true;
+    highlightSection.hidden = true;
     exportButton.disabled = true;
     motionControls.replaceChildren();
     if (!pair) {
@@ -251,7 +362,11 @@ export function mountBondApp({ store, bond, signal }) {
       if (controller.signal.aborted || signal.aborted) return;
       study = result;
       evidence = labEvidence(result);
-      const drawn = threadDiagram(result, (id) => { selected = id; showEvidence(); });
+      const drawn = threadDiagram(result, (id) => {
+        selected = id;
+        showEvidence();
+        revealWorkbench();
+      });
       currentDiagram = drawn.diagram;
       figure.replaceChildren(currentDiagram);
       workspace.hidden = false;
@@ -259,15 +374,31 @@ export function mountBondApp({ store, bond, signal }) {
       structures.replaceChildren(el('h2', {}, '本命結構對照'),
         el('p', {}, '以下保留各生辰引擎的盤面與候選，供兩張本命盤並列查閱。'),
         ...result.structures.map(structureDetail));
+      renderHighlights(result);
       showEvidence(true);
       exportButton.disabled = false;
       status.textContent = '';
       animation = new AbortController();
-      const motion = diagramMotion([...drawn.seals, drawn.hub, ...drawn.nodes, drawn.threads], animation.signal,
-        { replay: '重播紅線成形', skip: '跳過紅線成形' }, (layer, index) => layer.animate(
-          [{ opacity: 0, transform: index < 2 ? `translateX(${index ? 16 : -16}px)` : 'scale(.97)' },
-            { opacity: 1, transform: 'none' }],
-          { delay: index < 3 ? index * 190 : index === 12 ? 1040 : 510 + (index - 3) * 55, duration: 320, fill: 'backwards', easing: 'ease-out' }));
+      // 成形：A、B 先在研究中心落位，紅線束由內向外拉出，體系節點隨後點亮。
+      const layers = [...drawn.seals, drawn.hub, ...drawn.strands, ...drawn.nodes];
+      const strandStart = 3;
+      const nodeStart = strandStart + drawn.strands.length;
+      const motion = diagramMotion(layers, animation.signal, { replay: '重播紅線成形', skip: '跳過紅線成形' }, (layer, index) => {
+        if (index < 2) return layer.animate([{ opacity: 0, transform: `translateX(${index ? 22 : -22}px)` }, { opacity: 1, transform: 'none' }],
+          { delay: index * 160, duration: 420, fill: 'backwards', easing: 'cubic-bezier(.2, .9, .3, 1)' });
+        if (index < strandStart) return layer.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 0, duration: 260, fill: 'backwards' });
+        if (index < nodeStart) {
+          const order = index - strandStart;
+          // 線段長 1、間隔 3，起點偏移略大於 1，零長度時不留下圓頭端點。
+          return layer.classList.contains('is-blocked')
+            ? layer.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 520 + order * 90, duration: 420, fill: 'backwards' })
+            : layer.animate([{ strokeDasharray: '1 3', strokeDashoffset: 1.05 }, { strokeDasharray: '1 3', strokeDashoffset: 0 }],
+              { delay: 520 + order * 90, duration: 560, fill: 'backwards', easing: 'ease-out' });
+        }
+        const order = index - nodeStart;
+        return layer.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }],
+          { delay: 860 + order * 90, duration: 380, fill: 'backwards', easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
+      });
       motionControls.replaceChildren(motion.controls);
       if (nextPair !== pairKey && shouldPlay(`red-thread:${pair.a.id}:${pair.b.id}`)) motion.start();
       pairKey = nextPair;

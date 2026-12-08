@@ -13,8 +13,10 @@ import { aspectTypes, houses as houseTexts, planets, signs } from '../../astrolo
 import { planetPaths, zodiacPaths } from '../../astrology/symbols.js';
 import { openBondExport } from '../export.js';
 import { pairSelector } from '../pair-selector.js';
+import { pairHeadline } from '../pair-headline.js';
+import { pairHighlightStrip } from '../highlight-strip.js';
 import {
-  astrologyPairEngine, compositeHouseNote, contactsBetween, defaultOrb, housesOf, isAngle, midOf, oppositionMargin, orbCaps, pointName,
+  aspectKey, astrologyPairEngine, dayScan, tightestAspects, compositeHouseNote, contactsBetween, defaultOrb, housesOf, isAngle, midOf, oppositionMargin, orbCaps, pointName,
   signsOf, sources, techniques, zodiacs,
 } from './engine.js';
 
@@ -104,6 +106,12 @@ export function mountBondApp({ store, bond, signal, app }) {
   let motionScope = null;
   /** @type {SVGSVGElement | null} */
   let currentSvg = null;
+  /** 一日滑桿：掃描哪一方、目前在第幾個取樣時刻（null 為整天範圍）。 @type {Side} */
+  let scanSide = 'a';
+  /** @type {number | null} */
+  let scanIndex = null;
+  /** 一日掃描結果只放在記憶體。 @type {Map<string, ReturnType<typeof dayScan>>} */
+  const scanCache = new Map();
 
   const selector = pairSelector({ store, bond, signal, compact: true });
   const exportButton = button('匯出', 'outline', () => exportAstrology());
@@ -120,7 +128,9 @@ export function mountBondApp({ store, bond, signal, app }) {
   const panelBody = el('div', { class: 'zodiac-panel-body' });
   const panel = el('section', { class: 'zodiac-panel', 'aria-labelledby': panelHeading.id, 'aria-live': 'polite' }, panelHeading, panelBody);
   const matrixSlot = el('div', { class: 'as-matrix-slot' });
-  const root = el('div', { class: 'zodiac-app as-app' }, selector.node, toolbar, settingsSlot, filterSlot, note,
+  const summarySlot = el('div', { class: 'as-summary' });
+  const scanSlot = el('div', { class: 'as-scan-slot' });
+  const root = el('div', { class: 'zodiac-app as-app' }, selector.node, toolbar, settingsSlot, filterSlot, note, summarySlot, scanSlot,
     el('div', { class: 'zodiac-stage paper' }, stage, panel), matrixSlot, encyclopedia());
 
   function renderSettings() {
@@ -167,6 +177,8 @@ export function mountBondApp({ store, bond, signal, app }) {
         selection = null;
         inner = 'a';
         chartView = 'c';
+        scanIndex = null;
+        scanCache.clear();
       }
       pairKey = nextKey;
       render(newPeople && shouldPlay(`astrology:${pair.a.id}:${pair.b.id}`));
@@ -248,6 +260,7 @@ export function mountBondApp({ store, bond, signal, app }) {
       stage.replaceChildren(el('div', { class: 'as-empty' }, icon('stars'), el('p', {}, !pair ? '請先選擇人物 A 與 B。' : result ? '星盤無法計算。' : '計算中…')));
       matrixSlot.replaceChildren();
       renderPanel(pair, null);
+      renderSummary(pair);
       motionSlot.replaceChildren();
       return;
     }
@@ -370,6 +383,7 @@ export function mountBondApp({ store, bond, signal, app }) {
     currentSvg = wheel;
     matrixSlot.replaceChildren(technique === 'synastry' ? matrix(pair, lines) : '');
     renderPanel(pair, view);
+    renderSummary(pair);
     if (focusedKey) /** @type {HTMLElement | SVGElement | null} */ (root.querySelector(`[data-key="${CSS.escape(focusedKey)}"]`))?.focus();
 
     // 「雙重星軌」：黃道輪與宮位就位 → 各星由上升點沿軌道移到真實黃經 → 逐條建立相位線。
@@ -422,6 +436,134 @@ export function mountBondApp({ store, bond, signal, app }) {
         : next.owner === /** @type {{ owner: Owner }} */ (selection).owner && next.id === /** @type {{ id: PointId }} */ (selection).id);
     selection = same ? null : next;
     render(false);
+  }
+
+  /** 選取一個跨盤相位，必要時切回比較盤。 @param {PointId} a @param {PointId} b @param {string} type */
+  function showAspect(a, b, type) {
+    technique = 'synastry';
+    selection = { kind: 'aspect', key: lineKey('a', a, 'b', b, type) };
+    render(false);
+    panel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  /** 一句話抬頭（最緊密三相位）、宮位互落雙欄卡、亮點條與一日滑桿。 @param {{ a: Profile; b: Profile } | null} pair */
+  function renderSummary(pair) {
+    const synastry = result?.data.synastry;
+    if (!pair || !result || !synastry) {
+      summarySlot.replaceChildren();
+      scanSlot.replaceChildren();
+      return;
+    }
+    const data = result.data;
+    const tight = tightestAspects(synastry.aspects);
+    const ranged = (/** @type {const} */ (['a', 'b'])).some((side) => /** @type {ReadyNatal} */ (data.natal[side]).precision !== 'exact');
+    const phrase = (/** @type {typeof tight[number]} */ item) => `${pair.a.nickname}${pointName(item.a)} ${item.name} ${pair.b.nickname}${pointName(item.b)}`;
+    const lead = tight.length
+      ? el('span', {}, '最緊密的跨盤相位：', el('strong', {}, phrase(tight[0])), `，偏離 ${tight[0].deviation.toFixed(2)}°`)
+      : el('span', {}, `容許度上限 ${data.orb}° 內沒有整段成立的跨盤相位。`);
+    const headline = pairHeadline({ lead, className: 'as-headline', facts: tight.map((item, index) => ({
+      label: `第 ${index + 1} 緊密`, value: phrase(item), basis: /** @type {const} */ ('calc'),
+      note: `偏離 ${item.deviation.toFixed(2)}°（${item.angle}° 相位，容許度 ${item.orb}°）${item.certainty === 'certain' ? '，時間範圍內都成立' : ''}`,
+      action: () => showAspect(item.a, item.b, item.type),
+    })) });
+    if (ranged) headline.append(el('p', { class: 'zodiac-partial' }, icon('info'), '出生時間有範圍或未知：只列整段時間都成立的相位，偏離度數以範圍中點計算。'));
+    const isDefault = data.zodiac === 'tropical' && data.house === 'placidus' && data.orb === defaultOrb;
+    const strip = pairHighlightStrip({ systemId: 'astrology', result, isDefault, onShow: (signalId) => {
+      const [, , , a, b, type] = signalId.split(':');
+      if (a && b && type) showAspect(/** @type {PointId} */ (a), /** @type {PointId} */ (b), type);
+    } });
+    summarySlot.replaceChildren(headline, houseCard(pair), strip);
+    renderScan(pair);
+  }
+
+  /** 宮位互落雙欄卡：左欄 A 的點在 B 的宮，右欄 B 的點在 A 的宮；沒有宮位的一方只寫原因。 @param {{ a: Profile; b: Profile }} pair */
+  function houseCard(pair) {
+    const synastry = result?.data.synastry;
+    if (!result || !synastry || (!synastry.aInB && !synastry.bInA)) return '';
+    const natal = result.data.natal;
+    const heading = el('h2', { id: idFor('as-houses') }, '宮位互落');
+    /** @param {Side} guest */
+    const column = (guest) => {
+      const host = guest === 'a' ? 'b' : 'a';
+      const list = guest === 'a' ? synastry.aInB : synastry.bInA;
+      return el('div', { class: `as-house-column slot-${guest}` },
+        el('h3', {}, personMark(guest, pair[guest].nickname), ` → ${pair[host].nickname}的宮`),
+        list ? el('ol', { class: 'as-house-list' }, ...list.filter(({ id }) => !isAngle(id)).map(({ id, houses }) => {
+          const go = el('button', { type: 'button', class: 'as-house-row', 'data-key': `house-row:${guest}:${id}` },
+            el('span', {}, pointName(id)), el('strong', {}, houses.length ? `第 ${houses.join('/')} 宮` : '—'));
+          go.addEventListener('click', () => {
+            technique = 'synastry';
+            selection = { kind: 'point', owner: guest, id };
+            render(false);
+          });
+          return el('li', {}, go);
+        })) : el('p', { class: 'zodiac-symmetric' }, /** @type {ReadyNatal} */ (natal[host]).housesNote || '沒有宮位'));
+    };
+    return el('section', { class: 'paper as-house-card', 'aria-labelledby': heading.id }, heading,
+      el('div', { class: 'as-house-columns' }, column('a'), column('b')),
+      el('p', { class: 'zodiac-symmetric' }, `宮位疊加：以接收方的${houseLabels[/** @type {import('../../astrology/houses.js').HouseSystem} */ (result.data.house)]}宮頭判斷，兩個方向分開計算。`));
+  }
+
+  /** 出生時間未知的一方：一日滑桿在記憶體中逐時刻重算跨盤相位。 @param {{ a: Profile; b: Profile }} pair */
+  function renderScan(pair) {
+    const data = result?.data;
+    if (!data?.synastry) { scanSlot.replaceChildren(); return; }
+    const unknown = (/** @type {const} */ (['a', 'b'])).filter((side) => /** @type {ReadyNatal} */ (data.natal[side]).precision === 'day');
+    if (!unknown.length) { scanSlot.replaceChildren(); return; }
+    if (!unknown.includes(scanSide)) scanSide = unknown[0];
+    const side = scanSide;
+    const other = side === 'a' ? 'b' : 'a';
+    const key = `${pairKey}:${side}`;
+    let steps = scanCache.get(key);
+    if (!steps) {
+      try {
+        steps = dayScan(pair[side], side, /** @type {ReadyNatal} */ (data.natal[other]), /** @type {import('./engine.js').Zodiac} */ (data.zodiac), data.orb);
+      } catch {
+        scanSlot.replaceChildren();
+        return;
+      }
+      scanCache.set(key, steps);
+    }
+    const possible = data.synastry.aspects.filter(({ certainty }) => certainty === 'possible');
+    const scanned = steps;
+    const heading = el('h2', { id: idFor('as-scan') }, '一日滑桿');
+    const readout = el('div', { class: 'as-scan-readout', 'aria-live': 'polite' });
+    const update = () => {
+      const step = scanIndex === null ? null : scanned[scanIndex];
+      const present = new Set(step?.keys ?? []);
+      const lit = possible.filter((item) => present.has(aspectKey(item.a, item.b, item.type)));
+      readout.replaceChildren(
+        el('p', {}, step === null ? `拖動滑桿，看${pair[side].nickname}出生在一天中不同時刻時，哪些「可能」相位會成立。`
+          : step.keys === null ? `${step.clock} 這個時刻因時鐘撥快而不存在。`
+            : `${pair[side].nickname}若在 ${step.clock} 出生：可能相位 ${possible.length} 條中有 ${lit.length} 條成立。`),
+        possible.length ? el('ul', { class: 'as-scan-list' }, ...possible.map((item) => {
+          const on = step !== null && present.has(aspectKey(item.a, item.b, item.type));
+          return el('li', { class: `aspect-${item.type}${step === null ? '' : on ? ' is-on' : ' is-off'}` },
+            el('span', {}, `${pair.a.nickname}${pointName(item.a)} ${item.name} ${pair.b.nickname}${pointName(item.b)}`),
+            el('small', {}, step === null ? '可能' : on ? '此刻成立' : '此刻不成立'));
+        })) : el('p', { class: 'zodiac-symmetric' }, '目前沒有只在部分時間成立的相位。'));
+      // 盤面與矩陣：此刻不成立的可能相位淡出。
+      const off = new Set(step === null ? [] : possible.filter((item) => !present.has(aspectKey(item.a, item.b, item.type)))
+        .map((item) => lineKey('a', item.a, 'b', item.b, item.type)));
+      for (const node of root.querySelectorAll('.as-line.is-possible, .as-cell.is-possible')) {
+        const id = (node.getAttribute('data-key') ?? '').replace(/^(aspect|cell):/, '');
+        node.classList.toggle('is-scan-off', off.has(id));
+      }
+    };
+    const slider = daySlider(`${pair[side].nickname}的出生時刻`, scanned.map(({ clock }) => clock), scanIndex, (index) => {
+      scanIndex = index;
+      update();
+    });
+    const reset = button('顯示整天範圍', 'ghost', () => { scanIndex = null; renderScan(pair); });
+    reset.disabled = scanIndex === null;
+    const chooser = unknown.length > 1 ? segments('掃描對象', unknown.map((value) => ({ value, label: pair[value].nickname })), side, (value) => {
+      scanSide = value === 'b' ? 'b' : 'a';
+      scanIndex = null;
+      renderScan(pair);
+    }) : '';
+    scanSlot.replaceChildren(el('section', { class: 'paper as-scan', 'aria-labelledby': heading.id }, heading, chooser, slider, reset, readout,
+      el('p', { class: 'zodiac-symmetric' }, '每 30 分鐘取一個時刻重新計算，只在這一頁的記憶體中，不寫回生辰卡。這不是推算出生時間。')));
+    update();
   }
 
   /** @param {{ a: Profile; b: Profile } | null} pair */
@@ -656,6 +798,58 @@ export function mountBondApp({ store, bond, signal, app }) {
   render(false);
   void compute();
   return root;
+}
+
+/** 自製滑桿：滑鼠、觸控拖曳與方向鍵、Home／End 皆可操作，不用原生 range。
+ * @param {string} label @param {string[]} labels 每一格的文字 @param {number | null} value @param {(index: number) => void} onChange */
+export function daySlider(label, labels, value, onChange) {
+  const last = labels.length - 1;
+  let current = value;
+  const fill = el('span', { class: 'as-slider-fill' });
+  const thumb = el('span', { class: 'as-slider-thumb' });
+  const track = el('span', { class: 'as-slider-track' }, fill, thumb);
+  const ticks = el('span', { class: 'as-slider-ticks', 'aria-hidden': 'true' }, ...['00:00', '06:00', '12:00', '18:00', '24:00'].map((text) => el('span', {}, text)));
+  const node = el('div', { class: 'as-slider', role: 'slider', tabindex: 0, 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': last }, track, ticks);
+  const paint = () => {
+    const ratio = current === null ? 0 : current / Math.max(1, last);
+    node.style.setProperty('--ratio', String(ratio));
+    node.classList.toggle('is-unset', current === null);
+    node.setAttribute('aria-valuenow', String(current ?? 0));
+    node.setAttribute('aria-valuetext', current === null ? '未選時刻，顯示整天範圍' : labels[current]);
+  };
+  /** @param {number} next */
+  const set = (next) => {
+    const clamped = Math.max(0, Math.min(last, next));
+    if (clamped === current) return;
+    current = clamped;
+    paint();
+    onChange(clamped);
+  };
+  /** @param {PointerEvent} event */
+  const fromPointer = (event) => {
+    const box = track.getBoundingClientRect();
+    set(Math.round((event.clientX - box.left) / Math.max(1, box.width) * last));
+  };
+  node.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    node.setPointerCapture(event.pointerId);
+    node.focus();
+    fromPointer(event);
+    const move = (/** @type {PointerEvent} */ next) => fromPointer(next);
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerup', () => node.removeEventListener('pointermove', move), { once: true });
+    node.addEventListener('pointercancel', () => node.removeEventListener('pointermove', move), { once: true });
+  });
+  node.addEventListener('keydown', (event) => {
+    const base = current ?? 0;
+    const next = { ArrowRight: base + 1, ArrowUp: base + 1, ArrowLeft: base - 1, ArrowDown: base - 1, PageUp: base + 6, PageDown: base - 6, Home: 0, End: last }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    if (current === null && (event.key === 'ArrowRight' || event.key === 'ArrowUp')) set(0);
+    else set(next);
+  });
+  paint();
+  return node;
 }
 
 /** 技法與相位百科。 */

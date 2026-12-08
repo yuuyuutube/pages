@@ -22,11 +22,18 @@ function text(value, x, y, className) {
   return node;
 }
 
-/** @param {Pick<VedicChart, 'ascendant' | 'positions'>} chart @param {'sign' | 'navamsa' | import('./vargas.js').Varga} mode */
-export function southChart({ ascendant, positions }, mode) {
+/** 南印度盤某星座格的中心座標（449 × 449 盤面）。 @param {number} sign */
+export const cellCenter = (sign) => ({ x: cells[sign][0] * cellSize + 56.5, y: cells[sign][1] * cellSize + 56.5 });
+
+/** @param {Pick<VedicChart, 'ascendant' | 'positions'>} chart @param {'sign' | 'navamsa' | import('./vargas.js').Varga} mode
+ * @param {{ label?: string; heat?: number[] }} [options] heat：各星座的點數，畫成格子底色深淺 */
+export function southChart({ ascendant, positions }, mode, options = {}) {
   const division = mode === 'sign' ? 1 : mode === 'navamsa' ? 9 : mode;
   const title = vargas[division][0];
-  const node = graphic('svg', { viewBox: '0 0 449 449', class: 'vedic-map', role: 'img', 'aria-label': title });
+  const node = graphic('svg', { viewBox: '0 0 449 449', class: 'vedic-map', role: 'img', 'aria-label': options.label ?? title });
+  const heat = options.heat;
+  const low = heat ? Math.min(...heat) : 0;
+  const high = heat ? Math.max(...heat) : 1;
   const background = graphic('g', {});
   const labels = graphic('g', {});
   const planets = graphic('g', {});
@@ -40,6 +47,12 @@ export function southChart({ ascendant, positions }, mode) {
     const names = entries.map(({ id }) => grahas[id].name);
     background.append(graphic('rect', { x, y, width: cellSize, height: cellSize,
       class: isRising ? 'vedic-map-cell vedic-map-rising' : 'vedic-map-cell' }));
+    if (heat) {
+      // 深淺只依點數在本盤的相對多寡，不套用好壞分界。
+      background.append(graphic('rect', { x: x + 1, y: y + 1, width: cellSize - 2, height: cellSize - 2, class: 'west-heat-cell',
+        'fill-opacity': (0.08 + 0.62 * (heat[sign] - low) / Math.max(1, high - low)).toFixed(2) }));
+      labels.append(text(String(heat[sign]), x + 84, y + 102, 'west-heat-value'));
+    }
     labels.append(text(signs[sign], x + 8, y + 21, 'vedic-map-sign'));
     if (house != null) labels.append(text(String(house), x + 92, y + 21, 'vedic-map-house'));
     const glyphs = [...(isRising ? ['升'] : []), ...entries.map(({ id }) => grahas[id].short)];
@@ -49,7 +62,7 @@ export function southChart({ ascendant, positions }, mode) {
       planets.append(graphic('rect', { x: gx, y: gy, width: 22, height: 20, rx: 3, class: 'vedic-map-chip' }),
         text(glyph, gx + 4, gy + 15, 'vedic-map-body'));
     });
-    return `${signs[sign]}${house == null ? '' : `第 ${house} 宮`}${names.length ? `，${names.join('、')}` : ''}`;
+    return `${signs[sign]}${house == null ? '' : `第 ${house} 宮`}${names.length ? `，${names.join('、')}` : ''}${heat ? `，${heat[sign]} 點` : ''}`;
   });
   background.append(graphic('rect', { x: 112.5, y: 112.5, width: 224, height: 224, class: 'vedic-map-center' }));
   labels.append(text(title, 224, 218, 'vedic-map-title'),

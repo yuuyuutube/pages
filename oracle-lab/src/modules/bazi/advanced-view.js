@@ -141,11 +141,14 @@ export function analysisPanel(result) {
     el('p', {}, readingSource('《子平真詮》', schoolSources.ziping), ' · ', readingSource('《窮通寶鑑》原文', schoolSources.climate), ' · ', readingSource('Mingyu 調候規則', schoolSources.mingyu)));
   if (!strength) return panel('旺衰、格局與調候', el('p', {}, '需要確定的日柱才能判斷。請查看排盤警告。'), school);
   const parts = [notice,
+    // 主文只放子平的三項定性檢核；百分比是本站自訂權重，降到說明裡，避免讀成傳統分數。
     el('div', { class: 'bazi-tradition' }, el('h3', {}, `日主旺衰候選 · ${strength.verdict}`),
-      el('p', {}, `日主${strength.dayStem}，生扶（印、比劫）合計 ${strength.support} 分，占已確定部分 ${strength.total} 分的 ${strength.score}%。${strength.complete ? '' : '時柱或其他柱位未確定，分數只計已知部分。'}`),
-      el('p', {}, strength.season ? `月令${strength.season.branch}本氣${strength.season.main}，對日主屬${strength.season.category}，${strength.season.gained ? '得令' : '不得令'}。` : '月柱未確定，無法判斷得令。'),
+      el('p', {}, strength.season ? `得令：月令${strength.season.branch}本氣${strength.season.main}，對日主屬${strength.season.category}，${strength.season.gained ? '得令' : '不得令'}。` : '得令：月柱未確定，無法判斷。'),
       el('p', {}, `通根：${listText(strength.roots.map((root) => root.label))}。`),
-      el('p', {}, `天干生扶：${listText(strength.helpers.map((helper) => helper.label))}。`))];
+      el('p', {}, `天干生扶：${listText(strength.helpers.map((helper) => helper.label))}。`),
+      explanation('本站加權比例（不是傳統分數）',
+        el('p', {}, `候選「${strength.verdict}」來自本站自訂的權重：日主${strength.dayStem}的生扶（印、比劫）合計 ${strength.support} 分，占已確定部分 ${strength.total} 分的 ${strength.score}%，60 以上列偏強、40 以下列偏弱。${strength.complete ? '' : '時柱或其他柱位未確定，只計已知部分。'}`),
+        el('p', {}, '子平典籍只講得令、得地、得勢，沒有規定分數。這個比例方便比較，不宜當成量表解讀；其他流派的判法不同。')))];
   if (pattern) {
     parts.push(el('div', { class: 'bazi-tradition' }, el('h3', {}, `格局候選 · ${pattern.name}`),
       el('p', {}, pattern.basis),

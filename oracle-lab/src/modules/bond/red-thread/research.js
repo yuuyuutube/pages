@@ -1,5 +1,7 @@
 import { mansionContrast, labSystems } from './engine.js';
 import { mappingVersion, mapSignal, topics } from './topics.js';
+import { highlightVersion, pickHighlights } from './highlights.js';
+import { rarityTable } from './rarity.js';
 
 /** @typedef {import('./engine.js').Study} Study */
 
@@ -7,6 +9,41 @@ import { mappingVersion, mapSignal, topics } from './topics.js';
 export function labEvidence(study) {
   return study.systems.flatMap(({ id, variants }) => variants.flatMap(({ name, result }) =>
     result?.signals.map((signal) => ({ id, variant: name, signal, mappings: mapSignal(signal, result.sources) })) ?? []));
+}
+
+/** 紅線束：依引擎既有的關係線型分四類。只取第一個口徑，避免宿曜雙口徑重複計數。 */
+export const bundleKinds = /** @type {const} */ ([
+  { id: 'shared', label: '共有', lines: ['shared'] },
+  { id: 'complement', label: '互補', lines: ['complementary'] },
+  { id: 'direction', label: '方向', lines: ['one-way', 'two-way'] },
+  { id: 'mirror', label: '對稱與對照', lines: ['symmetric', 'different', 'multiple', 'unknown'] },
+]);
+/** @typedef {typeof bundleKinds[number]['id']} BundleKind */
+
+/** @param {Study} study */
+export function threadBundles(study) {
+  return study.systems.map(({ id, state, variants }) => {
+    const signals = variants[0]?.result?.signals.filter(({ completeness }) => completeness !== 'unavailable') ?? [];
+    const counts = /** @type {Record<BundleKind, number>} */ (Object.fromEntries(bundleKinds.map(({ id: kind, lines }) =>
+      [kind, signals.filter(({ line }) => /** @type {readonly string[]} */ (lines).includes(line)).length])));
+    return { id, state, counts, total: signals.length };
+  });
+}
+
+/** 開場摘要：只陳述各體系是否出現某類結構。 @param {Study} study */
+export function threadSummary(study) {
+  const bundles = threadBundles(study).filter(({ state }) => state !== 'blocked');
+  const having = (/** @type {BundleKind} */ kind) => bundles.filter(({ counts }) => counts[kind] > 0).length;
+  return { usable: bundles.length, total: study.systems.length, signals: bundles.reduce((sum, { total }) => sum + total, 0),
+    shared: having('shared'), complement: having('complement'), direction: having('direction') };
+}
+
+/** @param {Study} study */
+export function studyHighlights(study) {
+  return pickHighlights(study, rarityTable).map(({ detector, hit, rarity }) => ({
+    detector: detector.id, name: detector.name, systemId: hit.systemId, variant: hit.variant, signalId: hit.signalId,
+    title: hit.title, hits: rarity.hits, pairs: rarity.pairs, rate: rarity.rate,
+  }));
 }
 
 /** @param {ReturnType<typeof labEvidence>} evidence */
@@ -45,11 +82,17 @@ export function researchExport(study, evidence, topic, pairTopic) {
   const mansion = study.systems.find(({ id }) => id === 'sukuyodo');
   const data = {
     mappingVersion, referenceDate: study.referenceDate, selectedTopic: selected, pairTopic,
+    summary: threadSummary(study),
+    highlights: { version: highlightVersion, sample: { pairs: rarityTable.pairs, seed: rarityTable.seed, range: rarityTable.range, note: rarityTable.note },
+      items: studyHighlights(study).map(({ signalId, ...item }) => item) },
     topicIndex: topicIndex(evidence), mansionContrast: mansion ? mansionContrast(mansion) : 'unavailable',
     availability, systems, structures,
   };
   const markdown = ['', '## 跨體系研究', '',
     `研究日期 ${study.referenceDate} · ${selected.label} · 映射 v${mappingVersion}`, '',
+    ...(data.highlights.items.length ? ['### 紅線亮點', '',
+      ...data.highlights.items.map(({ name, title, hits, pairs }) => `- ${name} · ${title} · 隨機抽樣 ${pairs} 對中 ${hits} 對`),
+      '', `抽樣 v${highlightVersion}：${rarityTable.note}`, ''] : []),
     ...data.topicIndex.map(({ label, systems }) => `- ${label} · ${systems.join('、')}`),
     ...systems.flatMap(({ name, note, variants }) => ['', `### ${name}`, '', note, ...variants.flatMap((variant) => [
       ...(variant.name ? ['', `#### ${variant.name}`] : []),

@@ -14,6 +14,9 @@ import { openAstrologyExport } from './exports.js';
 import { aspectTypes, concepts, houses, planets, signs } from './knowledge.js';
 import { diagramMotion } from '../../ui/diagram-motion.js';
 import { wheel } from './wheel.js';
+import { planetPaths, symbolIcon, zodiacPaths } from './symbols.js';
+import { chartHeadline, highlightBlock, matrixSection, patternSection, yearCard } from './overview-view.js';
+import { localMomentFields, spotlight } from './view-tools.js';
 
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 /** @typedef {import('./engine.js').AstrologyResult} AstrologyResult */
@@ -32,37 +35,38 @@ function glossaryGroup(heading, content) {
     el('div', { class: 'astro-glossary-grid' }, ...content));
 }
 
-/** @param {string} title @param {string} text */
-function note(title, text) {
-  return el('article', {}, el('h3', {}, title), el('p', {}, text));
+/** @param {string} title @param {string} text @param {string} [symbol] */
+function note(title, text, symbol) {
+  return el('article', {}, el('h3', {}, symbol ? symbolIcon(symbol) : null, title), el('p', {}, text));
 }
 
 function astrologyGlossary() {
   return el('section', { class: 'paper astro-glossary', 'aria-label': '占星百科' },
     el('h2', {}, '占星百科'),
     glossaryGroup('排盤規則', Object.entries(concepts).map(([key, text]) => note(key, text))),
-    glossaryGroup('十二星座與元素', signs.map(({ name, glyph, element, mode, text }) => note(`${glyph} ${name} · ${element} · ${mode}`, text))),
-    glossaryGroup('十個星體', Object.values(planets).map(({ name, glyph, text }) => note(`${glyph} ${name}`, text))),
+    glossaryGroup('十二星座與元素', signs.map(({ name, element, mode, text }, index) => note(`${name} · ${element} · ${mode}`, text, zodiacPaths[index]))),
+    glossaryGroup('十個星體', Object.entries(planets).map(([id, { name, text }]) => note(name, text, planetPaths[/** @type {keyof typeof planetPaths} */ (id)]))),
     glossaryGroup('十二宮', houses.map((text, index) => note(`第 ${index + 1} 宮`, text))),
     glossaryGroup('主要相位', aspectTypes.map(({ name, angle, orb, text }) => note(`${name} ${angle}°（±${orb}°）`, text))));
 }
 
-/** @param {NatalChart} chart @param {(result: Transits | null) => void} update @param {AbortSignal} signal */
-function transitForm(chart, update, signal) {
-  const now = new Date().toISOString();
-  const date = datePicker('行運日期（UTC）', { value: now.slice(0, 10), minYear: firstYear, maxYear: lastYear, utc: true, signal });
-  const time = timePicker('行運時間（UTC）', { value: now.slice(11, 16), signal });
+/** @param {NatalChart} chart @param {(result: Transits | null) => void} update @param {AbortSignal} signal @param {string | null} zone */
+function transitForm(chart, update, signal, zone) {
+  const moment = localMomentFields('行運', { zone, signal });
   const status = el('p', { class: 'form-error', role: 'alert', hidden: true });
   const output = el('div', { class: 'astro-transit-output', 'aria-live': 'polite' });
-  const form = el('form', { class: 'astro-transit-form' }, date.node, time.node,
+  const form = el('form', { class: 'astro-transit-form' }, ...moment.nodes,
     el('button', { type: 'submit', class: 'button outline' }, '查看行運'));
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     status.hidden = true;
     try {
-      const result = transitsAt(date.value, time.value, chart);
+      const picked = moment.read();
+      if (!picked) throw new Error('這個時刻落在當地時鐘跳過的區間，或日期時分不完整。');
+      const utc = new Date(picked.instant).toISOString();
+      const result = transitsAt(utc.slice(0, 10), utc.slice(11, 16), chart);
       update(result);
-      output.replaceChildren(el('p', { class: 'astro-meta' }, `${result.utc.replace('T', ' ').slice(0, 16)} UTC · 行運星體對本命星體與軸點 · 容許度至多 3°`),
+      output.replaceChildren(el('p', { class: 'astro-meta' }, `${moment.describe(picked.instant)}${moment.zone === 'UTC' ? '' : ` · ${result.utc.replace('T', ' ').slice(0, 16)} UTC`}${picked.folded ? ' · 時鐘回撥取較早一次' : ''} · 行運星體對本命星體與軸點 · 容許度至多 3°`),
         el('ul', { class: 'astro-transit-positions' }, ...result.bodies.map(({ id, longitude, motion }) =>
           el('li', {}, el('strong', {}, actualName(id)), el('span', {}, longitudeLabel(longitude)), el('small', {}, motion)))),
         result.aspects.length ? el('ul', { class: 'astro-pairs' }, ...result.aspects.map(({ from, to, name, deviation }) =>
@@ -75,18 +79,21 @@ function transitForm(chart, update, signal) {
       status.hidden = false;
     }
   });
-  return el('details', { class: 'paper astro-transits' }, el('summary', {}, '行運探索'), form, status, output);
+  return el('details', { class: 'paper astro-transits' }, el('summary', {}, '行運探索'),
+    el('p', { class: 'astro-meta' }, '日期與時間以所選時區輸入，內部換算成 UTC 計算。'), form, status, output);
 }
 
-/** @param {NatalChart} chart @param {AbortSignal} signal */
-function fullChart(chart, signal) {
+/** @param {NatalChart} chart @param {AbortSignal} signal
+ * @param {{ birthDate: string; place: import('./engine.js').ChartPlace; exact: boolean; tropical: boolean }} context */
+function fullChart(chart, signal, context) {
   const selectedDetail = el('div', { class: 'astro-detail', 'aria-live': 'polite' });
   const aspectDetail = el('div', { class: 'astro-aspect-detail', 'aria-live': 'polite' });
+  const groupCaption = el('p', { class: 'astro-meta west-group-caption', 'aria-live': 'polite' });
   const view = wheel(chart, select);
   const motion = diagramMotion(view.layers, signal, { replay: '重播星盤', skip: '跳過星盤動畫' });
   const positions = chart.bodies.map(({ id, longitude, house, motion: direction }) => {
     const control = el('button', { type: 'button', class: 'astro-position', 'aria-pressed': 'false' },
-      el('span', { class: 'astro-glyph', 'aria-hidden': 'true' }, planets[id].glyph),
+      el('span', { class: 'astro-glyph', 'aria-hidden': 'true' }, symbolIcon(planetPaths[/** @type {keyof typeof planetPaths} */ (id)])),
       el('strong', {}, actualName(id)), el('span', {}, longitudeLabel(longitude)),
       el('small', {}, house ? `第 ${house} 宮 · ${direction}` : direction));
     control.addEventListener('click', () => select(id));
@@ -114,6 +121,7 @@ function fullChart(chart, signal) {
     positions.forEach((item) => item.control.setAttribute('aria-pressed', String(item.id === id)));
     pairButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
     aspectDetail.replaceChildren();
+    groupCaption.textContent = '';
     view.emphasize(id);
     selectedDetail.replaceChildren(el('h3', {}, `${actualName(id)} · ${longitudeLabel(body.longitude)}`),
       el('div', { class: 'astro-facts' },
@@ -135,24 +143,50 @@ function fullChart(chart, signal) {
   const distribution = (/** @type {string} */ title, /** @type {typeof chart.elements} */ entries) =>
     el('div', {}, el('h3', {}, title), el('ul', { class: 'astro-counts' }, ...entries.map(({ name, count }) =>
       el('li', { class: 'astro-tag', 'data-tone': name }, name, el('strong', {}, count)))));
+  const aspectsPanel = el('details', { class: 'paper astro-aspects' }, el('summary', {}, '本命相位'),
+    pairButtons.length ? el('ul', { class: 'astro-pairs' }, ...pairButtons.map((item) => el('li', {}, item)))
+      : el('p', { class: 'astro-meta' }, '沒有落入容許度的主要相位。'), aspectDetail);
+  /** @type {import('./overview-view.js').WheelApi} */
+  const api = {
+    select(id) {
+      select(id);
+      spotlight(positions.find((item) => item.id === id)?.control);
+    },
+    showAspect(index) {
+      aspectsPanel.open = true;
+      pairButtons[index]?.click();
+      spotlight(pairButtons[index]);
+    },
+    showGroup(ids, label) {
+      positions.forEach(({ control }) => control.setAttribute('aria-pressed', 'false'));
+      pairButtons.forEach((control) => control.setAttribute('aria-pressed', 'false'));
+      view.emphasizeGroup(ids);
+      groupCaption.textContent = `星盤標亮 · ${label}`;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      view.svg.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    },
+  };
   const node = el('div', { class: 'astro-result' },
+    yearCard(chart, context.birthDate, context.place, api),
     el('dl', { class: 'paper astro-highlights' }, ...highlights.map(([title, value]) => el('div', {}, el('dt', {}, title), el('dd', {}, value)))),
     el('div', { class: 'astro-chart-grid' },
       el('div', { class: 'paper astro-wheel-panel' }, el('div', { class: 'astro-wheel-tools' },
-        el('span', { class: 'astro-meta' }, chart.angles ? '外圈星座 · 內圈宮位' : '熱帶黃道'), motion.controls), view.svg),
+        el('span', { class: 'astro-meta' }, chart.angles ? '外圈星座 · 內圈宮位' : '熱帶黃道'), motion.controls), view.svg, groupCaption),
       el('section', { class: 'paper astro-star-panel', 'aria-label': '星體位置' },
         el('h2', {}, '星體位置'), el('ul', { class: 'astro-positions' }, ...positions.map(({ control }) => el('li', {}, control))), selectedDetail)),
+    chartHeadline(chart, api),
+    el('div', { class: 'west-pair-grid' }, patternSection(chart, api), matrixSection(chart, api)),
     el('section', { class: 'paper astro-distribution', 'aria-label': '元素與模式分布' },
       distribution('元素分布', chart.elements), distribution('模式分布', chart.modes)),
-    el('details', { class: 'paper astro-aspects' }, el('summary', {}, '本命相位'),
-      pairButtons.length ? el('ul', { class: 'astro-pairs' }, ...pairButtons.map((item) => el('li', {}, item)))
-        : el('p', { class: 'astro-meta' }, '沒有落入容許度的主要相位。'), aspectDetail),
+    aspectsPanel,
     chart.cusps.length ? el('details', { class: 'paper astro-aspects' },
       el('summary', {}, '十二宮位'),
       el('ol', { class: 'astro-house-list' }, ...chart.cusps.map(({ number, longitude, span }) =>
         el('li', {}, el('strong', {}, `第 ${number} 宮　`), longitudeLabel(longitude),
           el('p', { class: 'astro-meta' }, `宮寬 ${Number(span.toFixed(2))}° · ${houses[number - 1]}`))))) : null,
   );
+  // 亮點放在要點卡之後；「查看依據」需要整個結果節點。
+  node.querySelector('.west-headline')?.after(highlightBlock(chart, node, context));
   return { node, play: motion.start };
 }
 
@@ -161,7 +195,7 @@ function windowChart(result) {
   return el('section', { class: 'paper astro-window', 'aria-label': '星座取樣' },
     el('p', { class: 'astro-meta' }, `出生地時間 ${result.range.start}–${result.range.end} · ${result.sampleCount} 個時點 · 上升、天頂、宮位與相位暫缺`),
     el('ul', {}, ...result.placements.map(({ id, signs: positions }) => el('li', {},
-      el('span', { class: 'astro-glyph', 'aria-hidden': 'true' }, planets[id].glyph),
+      el('span', { class: 'astro-glyph', 'aria-hidden': 'true' }, symbolIcon(planetPaths[/** @type {keyof typeof planetPaths} */ (id)])),
       el('strong', {}, actualName(id)), el('span', {}, positions.map((index) => signs[index].name).join('／'))))));
 }
 
@@ -254,6 +288,8 @@ export function mount({ store, signal }) {
     }),
     el('p', { class: 'astro-meta' }, '恆星黃道以歲差值（ayanamsa）把星座起點對齊恆星，常見 Lahiri 與 Fagan-Bradley 兩種定義，目前相差約 0.9°，和熱帶黃道相差約 24°。'),
     ...(window ? [window] : []), error);
+    // 生辰卡有出生時間與時區時，進頁直接排盤，不搶焦點也不播動畫。
+    if (timed && profile.birth.place.timeZone) calculate(false);
   }
 
   /** @param {AstrologyResult} result @param {Profile} profile @param {AbortSignal} run @param {boolean} animate */
@@ -295,9 +331,10 @@ export function mount({ store, signal }) {
         viewRun.abort();
         viewRun = new AbortController();
         keys.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-        const full = fullChart(charts[index], viewRun.signal);
         const { latitude, longitude } = profile.birth.place;
-        surface.replaceChildren(full.node, transitForm(charts[index], (value) => { transits = value; }, viewRun.signal),
+        const full = fullChart(charts[index], viewRun.signal, { birthDate: result.normalized.solar, place: { latitude, longitude },
+          exact: profile.birth.time.precision === 'exact' && charts.length === 1, tropical: currentZodiac === 'tropical' });
+        surface.replaceChildren(full.node, transitForm(charts[index], (value) => { transits = value; }, viewRun.signal, profile.birth.place.timeZone ?? null),
           extraPanels({ chart: charts[index], place: { latitude, longitude }, system: currentSystem, zodiac: currentZodiac, profile,
             birthDate: result.normalized.solar, approximate: profile.birth.time.precision === 'approximate',
             profiles: store.current.profiles, signal: viewRun.signal,
