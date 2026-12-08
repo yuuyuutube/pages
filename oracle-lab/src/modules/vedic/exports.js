@@ -1,4 +1,4 @@
-import { download } from '../../core/result-export.js';
+import { saveExport } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -129,7 +129,7 @@ export function openVedicExport(result, index, profile, signal) {
           const blob = format === 'png' ? await png(share) : new Blob([format === 'md' ? markdown(share) : JSON.stringify(share, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
           if (!dialog.open || signal.aborted) return;
-          download(blob, `oracle-lab-vedic.${format}`);
+          await saveExport(blob, `oracle-lab-vedic.${format}`);
         }
         if (dialog.open) {
           dialog.close();

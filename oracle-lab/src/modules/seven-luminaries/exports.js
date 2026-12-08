@@ -1,4 +1,4 @@
-import { download, paintSvg } from '../../core/result-export.js';
+import { saveExport, paintSvg } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -121,7 +121,7 @@ export function openSevenExport(result, index, transits, profile, signal) {
           : new Blob([format === 'md' ? markdown(share) : JSON.stringify(share, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
         if (signal.aborted || !dialog.open) return;
-        download(blob, `oracle-lab-seven-luminaries.${format}`);
+        await saveExport(blob, `oracle-lab-seven-luminaries.${format}`);
       }
       if (dialog.open) {
         dialog.close();

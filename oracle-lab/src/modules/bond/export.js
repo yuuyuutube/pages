@@ -1,6 +1,6 @@
 import { bondTopics, relationKinds } from '../../core/bond-model.js';
 import { displayDate } from '../../core/profiles-model.js';
-import { download, paintSvg } from '../../core/result-export.js';
+import { saveExport, paintSvg } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -39,10 +39,30 @@ function person(profile, side, privacy, summary) {
   };
 }
 
+/** 這些欄位直接記錄出生時刻（或可由它反推），未勾選「包含出生日期與時間」時不匯出。 */
+const birthMomentKeys = new Set(['utc', 'designEpoch', 'birthEpoch']);
+const clockText = /^\d{2}:\d{2}$/;
+const clockRange = /\s?\d{2}:\d{2}[–-]\d{2}:\d{2}/g;
+
+/** 移除結果中的出生時刻與鐘點範圍；時辰名稱、命盤結構保留（它們本身就是計算結果）。
+ * @template T @param {T} value @returns {T} */
+export function withoutBirthMoments(value) {
+  if (Array.isArray(value)) return /** @type {T} */ (value.map(withoutBirthMoments));
+  if (value && typeof value === 'object') {
+    return /** @type {T} */ (Object.fromEntries(Object.entries(value)
+      .filter(([key, item]) => !birthMomentKeys.has(key) && !((key === 'from' || key === 'to') && typeof item === 'string' && clockText.test(item)))
+      .map(([key, item]) => [key, withoutBirthMoments(item)])));
+  }
+  return typeof value === 'string' ? /** @type {T} */ (value.replace(clockRange, '')) : value;
+}
+
 /** 結構化匯出資料。結果與訊號原樣保留，不另外摘要或合併體系。
  * @param {BondSnapshot} snapshot @param {BondPrivacy} privacy @param {string} [exportedAt] */
 export function makeBondPacket(snapshot, privacy, exportedAt = new Date().toISOString()) {
-  const { system, a, b, topic, relation = '', result = null, availability, limitations = [], summaries } = snapshot;
+  const { system, a, b, topic, relation = '', availability, limitations = [] } = snapshot;
+  const hideMoments = !privacy.showBirthDate || privacy.resultsOnly;
+  const result = snapshot.result && hideMoments ? withoutBirthMoments(snapshot.result) : snapshot.result ?? null;
+  const summaries = snapshot.summaries && hideMoments ? withoutBirthMoments(snapshot.summaries) : snapshot.summaries;
   return {
     format: 'oracle-lab.bond', schemaVersion: 1, exportedAt, system,
     topic: { id: topic, label: bondTopics.find(({ value }) => value === topic)?.label ?? topic },
@@ -60,6 +80,12 @@ export function makeBondPacket(snapshot, privacy, exportedAt = new Date().toISOS
 }
 
 /** @typedef {ReturnType<typeof makeBondPacket>} BondPacket */
+
+/** @type {Record<string, string>} */
+const directionLabel = { 'a-to-b': 'A → B', 'b-to-a': 'B → A', mutual: '雙向', shared: '共有', none: '無方向' };
+
+/** 只在部分候選中成立的訊號標「（候選）」；名稱已說明時不重複。 @param {{ type: string; completeness?: string }} signal */
+const candidateMark = (signal) => signal.completeness === 'candidates' && !/候選|部分/.test(signal.type) ? '（候選）' : '';
 
 /** @param {BondPacket} packet */
 export function bondMarkdown(packet) {
@@ -80,7 +106,7 @@ export function bondMarkdown(packet) {
       ...missing.map((item) => `  - 人物 ${item.participant.toUpperCase()} 缺${fieldLabel[item.field]}：${item.effect}`)]),
     ...(packet.result ? ['', '## 合盤結果', '',
       `- 引擎 ${packet.result.engine.id} ${packet.result.engine.version}・規則 ${packet.result.ruleset.id} ${packet.result.ruleset.version}`,
-      ...packet.result.signals.map((signal) => `- ${signal.type}（${signal.symmetric ? '對稱' : signal.direction}）・${signal.basis}`),
+      ...packet.result.signals.map((signal) => `- ${signal.type}${candidateMark(signal)}（${signal.symmetric ? '對稱' : directionLabel[signal.direction] ?? signal.direction}）・${signal.basis}`),
       '', '## 來源', '', ...packet.result.sources.map((source) => `- ${source}`)] : []),
     '', '## 限制', '', ...packet.limitations.map((item) => `- ${item}`)].join('\n');
 }
@@ -94,18 +120,52 @@ export function bondAiContext(packet, question) {
     '4. 明確區分傳統象徵解讀與可客觀核對的計算事實。',
     '5. 不做絕對的命運預言；資料不足或標示不可用的部分請直接說明不足。',
     `探索主題：${packet.topic.label}`, ...(question ? [`我的問題：${question}`] : []),
-    '', '```json', JSON.stringify(packet, null, 2), '```'].join('\n');
+    '', '```json', JSON.stringify(packet, compactNumber), '```'].join('\n');
+}
+
+/** AI 貼上用：不縮排、小數取到 0.01，內容與 JSON 檔相同但約小一半。 @param {string} _key @param {unknown} value */
+function compactNumber(_key, value) {
+  return typeof value === 'number' && !Number.isInteger(value) ? Math.round(value * 100) / 100 : value;
 }
 
 /** 可獨立閱讀的 PNG：體系、雙方識別、主圖（若有）、可用性與限制。
  * @param {BondPacket} packet @param {SVGSVGElement | null} [diagram] */
 export async function bondPng(packet, diagram = null) {
   const width = 1200;
-  const rows = packet.availability.length;
-  const diagramHeight = diagram ? 620 : 0;
   const signals = packet.result?.signals ?? [];
-  const signalHeight = packet.result ? 60 + Math.max(1, signals.length) * 40 : 0;
-  const height = 330 + diagramHeight + signalHeight + rows * 46 + packet.limitations.length * 34 + 60;
+  const measure = document.createElement('canvas').getContext('2d');
+  if (!measure) throw new Error('這個瀏覽器無法產生圖片。');
+  /** @param {string} font @param {string} text @param {number} max */
+  const wrap = (font, text, max) => {
+    measure.font = font;
+    /** @type {string[]} */
+    const lines = [];
+    let line = '';
+    for (const char of text) {
+      if (line && measure.measureText(line + char).width > max) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+    return line ? [...lines, line] : lines;
+  };
+  const people = /** @type {const} */ (['a', 'b']).map((side) => {
+    const item = packet.people[side];
+    return wrap('27px sans-serif', item.label + (item.fictional ? '（虛構）' : '') + ('summary' in item && item.summary ? '・' + item.summary : ''), 470);
+  });
+  const headHeight = Math.max(...people.map((lines) => lines.length)) * 36;
+  const topicLines = wrap('23px sans-serif', `觀察視角 A → B・主題 ${packet.topic.label}${packet.relation ? '・' + packet.relation : ''}`, 1056);
+  const signalLines = signals.map((signal) => wrap('22px sans-serif', `${signal.type}${candidateMark(signal)}`, 1056));
+  const availabilityLines = packet.availability.map((item) => wrap('22px sans-serif',
+    `${item.name}　${stateLabel[item.state]}${item.missing.length ? '・' + item.missing.map((entry) => `${entry.participant.toUpperCase()} 缺${fieldLabel[entry.field]}`).join('、') : ''}`, 1056));
+  const limitationLines = packet.limitations.map((item) => wrap('19px sans-serif', item, 1056));
+  const count = (/** @type {string[][]} */ groups) => groups.reduce((sum, lines) => sum + lines.length, 0);
+  const diagramHeight = diagram ? 620 : 0;
+  const signalHeight = packet.result ? 44 + (signals.length ? count(signalLines) * 32 + signals.length * 8 + 16 : 56) : 0;
+  const top = 224 + headHeight + topicLines.length * 30;
+  const height = top + diagramHeight + signalHeight + 44 + count(availabilityLines) * 32 + availabilityLines.length * 14
+    + 10 + count(limitationLines) * 27 + limitationLines.length * 7 + 60;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -121,7 +181,6 @@ export async function bondPng(packet, diagram = null) {
   ctx.font = 'bold 22px sans-serif';
   ctx.fillText('ORACLE LAB', 980, 104);
   const mark = (/** @type {'a' | 'b'} */ side, /** @type {number} */ x) => {
-    const item = packet.people[side];
     ctx.lineWidth = 3;
     ctx.strokeStyle = side === 'a' ? '#3b3a8f' : '#a8326d';
     ctx.fillStyle = side === 'a' ? '#3b3a8f' : '#fbfaf6';
@@ -137,14 +196,14 @@ export async function bondPng(packet, diagram = null) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#24221f';
     ctx.font = '27px sans-serif';
-    ctx.fillText(item.label + (item.fictional ? '（虛構）' : '') + ('summary' in item && item.summary ? '・' + item.summary : ''), x + 50, 178, 470);
+    people[side === 'a' ? 0 : 1].forEach((line, index) => ctx.fillText(line, x + 50, 178 + index * 36));
   };
   mark('a', 72);
   mark('b', 620);
   ctx.font = '23px sans-serif';
   ctx.fillStyle = '#6b6760';
-  ctx.fillText(`觀察視角 A → B・主題 ${packet.topic.label}${packet.relation ? '・' + packet.relation : ''}`, 72, 240, 1050);
-  let y = 290;
+  topicLines.forEach((line, index) => ctx.fillText(line, 72, 204 + headHeight + index * 30));
+  let y = top;
   if (diagram) {
     // 依 viewBox 等比縮放置中，避免圖形被拉伸或裁切。
     const box = diagram.viewBox.baseVal;
@@ -159,10 +218,13 @@ export async function bondPng(packet, diagram = null) {
     ctx.fillText('計算出的關係', 72, y);
     y += 44;
     ctx.font = '22px sans-serif';
-    if (!signals.length) ctx.fillText('沒有成立的傳統關係。', 72, y, 1056);
-    for (const signal of signals) {
-      ctx.fillText(`${signal.type}${signal.completeness === 'candidates' ? '（候選）' : ''}`, 72, y, 1056);
-      y += 40;
+    if (!signals.length) ctx.fillText('沒有成立的傳統關係。', 72, y);
+    for (const lines of signalLines) {
+      for (const line of lines) {
+        ctx.fillText(line, 72, y);
+        y += 32;
+      }
+      y += 8;
     }
     y += signals.length ? 16 : 56;
   }
@@ -171,20 +233,40 @@ export async function bondPng(packet, diagram = null) {
   ctx.fillText('資料可用性', 72, y);
   y += 44;
   ctx.font = '22px sans-serif';
-  for (const item of packet.availability) {
+  packet.availability.forEach((item, index) => {
     ctx.fillStyle = item.state === 'ready' ? '#24221f' : item.state === 'partial' ? '#8a5a00' : '#a8326d';
-    const missing = item.missing.map((entry) => `${entry.participant.toUpperCase()} 缺${fieldLabel[entry.field]}`).join('、');
-    ctx.fillText(`${item.name}　${stateLabel[item.state]}${missing ? '・' + missing : ''}`, 72, y, 1056);
-    y += 46;
-  }
+    for (const line of availabilityLines[index]) {
+      ctx.fillText(line, 72, y);
+      y += 32;
+    }
+    y += 14;
+  });
+  y += 10;
   ctx.fillStyle = '#6b6760';
   ctx.font = '19px sans-serif';
-  for (const line of packet.limitations) {
-    ctx.fillText(line, 72, y + 10, 1056);
-    y += 34;
+  for (const lines of limitationLines) {
+    for (const line of lines) {
+      ctx.fillText(line, 72, y);
+      y += 27;
+    }
+    y += 7;
   }
   return /** @type {Promise<Blob>} */ (new Promise((resolve, reject) =>
     canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('分享圖片產生失敗。')), 'image/png')));
+}
+
+/** 未勾選「包含人物暱稱」時，把圖上的暱稱換成 A／B（文字、標題與無障礙標籤都換）。
+ * @param {SVGSVGElement} svg @param {BondSnapshot} snapshot */
+export function maskNames(svg, { a, b }) {
+  const names = /** @type {[string, string][]} */ ([[a.nickname, 'A'], [b.nickname, 'B']]).filter(([name]) => name).sort((x, y) => y[0].length - x[0].length);
+  /** @param {string} text */
+  const mask = (text) => names.reduce((value, [name, side]) => value.split(name).join(side), text);
+  const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) node.nodeValue = mask(node.nodeValue ?? '');
+  for (const node of [svg, ...svg.querySelectorAll('[aria-label]')]) {
+    const label = node.getAttribute('aria-label');
+    if (label) node.setAttribute('aria-label', mask(label));
+  }
 }
 
 /** 緣分篇共用匯出對話框。所有隱私選項預設關閉，並提醒他人資料需取得同意。
@@ -208,11 +290,14 @@ export function openBondExport({ title, filename, snapshot, diagram, signal, ret
         const packet = makeBondPacket(snapshot(), privacy);
         if (format === 'ai') await navigator.clipboard.writeText(bondAiContext(packet, question.input.value.trim()));
         else {
-          const payload = format === 'png' ? await bondPng(packet, diagram?.() ?? null) : new Blob(
+          const shot = format === 'png' ? snapshot() : null;
+          const picture = shot && diagram ? diagram() : null;
+          if (picture && shot && !privacy.showNames) maskNames(picture, shot);
+          const payload = format === 'png' ? await bondPng(packet, picture) : new Blob(
             [format === 'md' ? bondMarkdown(packet) : JSON.stringify(packet, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
           if (signal.aborted || !dialog.open) return;
-          download(payload, `${filename}.${format}`);
+          await saveExport(payload, `${filename}.${format}`);
         }
         if (!dialog.open) return;
         dialog.close();

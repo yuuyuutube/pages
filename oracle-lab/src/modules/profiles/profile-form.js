@@ -39,10 +39,12 @@ export function editProfile(store, signal, profile, returnFocus) {
   }
 
   const nickname = field('暱稱', { type: 'text', name: 'nickname', required: true, maxlength: 36, value: profile?.nickname });
-  const date = datePicker('出生日期', { signal: setup.signal, value: birth?.date.calendar === 'gregorian' ? birth.date.date : '' });
+  // 生日不會在未來：年份只列到今年。
+  const thisYear = new Date().getFullYear();
+  const date = datePicker('出生日期', { signal: setup.signal, maxYear: thisYear, value: birth?.date.calendar === 'gregorian' ? birth.date.date : '' });
   /** @param {number} year @param {number} month */
   const lunarMonthLength = (year, month) => library.LunarYear.fromYear(year).getMonth(leap ? -month : month)?.getDayCount() ?? 0;
-  const lunarDate = datePicker('農曆出生日期', { signal: setup.signal, lunarMonthLength, value: savedLunar
+  const lunarDate = datePicker('農曆出生日期', { signal: setup.signal, lunarMonthLength, maxYear: thisYear, value: savedLunar
     ? `${padded(savedLunar.year, 4)}-${padded(savedLunar.month)}-${padded(savedLunar.day)}` : '' });
   const leapMonth = checkbox('閏月', leap, (next) => {
     leap = next;

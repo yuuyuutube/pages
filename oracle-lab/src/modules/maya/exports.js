@@ -1,4 +1,4 @@
-import { download, paintSvg } from '../../core/result-export.js';
+import { saveExport, paintSvg } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -107,7 +107,7 @@ export function openMayaExport(day, profile, signal) {
             [format === 'md' ? markdown(share) : JSON.stringify(share, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
           if (signal.aborted || !dialog.open) return;
-          download(payload, `oracle-lab-maya.${format}`);
+          await saveExport(payload, `oracle-lab-maya.${format}`);
         }
         if (!dialog.open) return;
         dialog.close();

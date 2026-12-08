@@ -1,5 +1,5 @@
 import { placeLabel } from '../../core/places.js';
-import { download } from '../../core/result-export.js';
+import { saveExport } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -110,7 +110,7 @@ export function openSukuyodoExport(result, selected, profile, signal) {
             [format === 'md' ? markdown(share) : JSON.stringify(share, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
           if (signal.aborted || !dialog.open) return;
-          download(blob, `oracle-lab-sukuyodo.${format}`);
+          await saveExport(blob, `oracle-lab-sukuyodo.${format}`);
         }
         if (dialog.open) {
           dialog.close();

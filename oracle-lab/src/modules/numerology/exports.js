@@ -1,4 +1,4 @@
-import { download } from '../../core/result-export.js';
+import { saveExport } from '../../core/result-export.js';
 import { button } from '../../ui/buttons.js';
 import { openDialog } from '../../ui/dialog.js';
 import { el } from '../../ui/dom.js';
@@ -88,7 +88,7 @@ export function openNumerologyExport(result, profile, signal) {
           new Blob([format === 'md' ? markdown(share) : JSON.stringify(share, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
         if (signal.aborted || !dialog.open) return;
-        download(blob, format === 'grid' ? 'oracle-lab-numerology-grid.png' : `oracle-lab-numerology.${format}`);
+        await saveExport(blob, format === 'grid' ? 'oracle-lab-numerology-grid.png' : `oracle-lab-numerology.${format}`);
       }
       if (dialog.open) {
         dialog.close();
