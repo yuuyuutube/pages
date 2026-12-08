@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Light Paint｜漫畫沾水筆版</title>
+<meta name="theme-color" content="#15191e">
+<meta name="description" content="漫畫沾水筆風格的繪圖工具：觸控筆筆壓、G 筆頭尾自動漸尖、抖動補正、圖層與觸控手勢，作品自動存在瀏覽器。">
+<link rel="icon" type="image/svg+xml" href="light-paint-icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="light-paint-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="light-paint-apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="Light Paint｜Manga Ink Pen">
+<meta property="og:description" content="筆壓、收尖，一筆一筆勾線。漫畫沾水筆的筆壓與頭尾漸尖，支援圖層、抖動補正與觸控手勢。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/light-paint/">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/light-paint/light-paint-og.png?v=c75e100fca1b">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Light Paint：用漫畫沾水筆畫的試筆紙滿版背景（淡藍方格上的波浪、圓圈、排線色階、筆壓長線與沾水筆墨水瓶），中央深色方塊寫著 Manga Ink Pen、Light Paint 與『筆壓、收尖，一筆一筆勾線』">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Light Paint｜Manga Ink Pen">
+<meta name="twitter:description" content="筆壓、收尖，一筆一筆勾線。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/light-paint/light-paint-og.png?v=c75e100fca1b">
+<meta name="twitter:image:alt" content="Light Paint：Manga Ink Pen，筆壓、收尖，一筆一筆勾線。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <strong>✦ Light Paint</strong>
+  <button id="newBtn">新畫布</button>
+  <button id="importBtn">匯入圖層</button>
+  <button id="loadBtn">載入專案</button>
+  <button id="saveBtn">保存專案</button>
+  <button id="exportBtn">輸出 PNG</button>
+  <button id="draftBtn">上一件作品</button>
+  <button id="helpBtn">說明</button>
+</header>
+
+<div id="mTop">
+  <button id="mMenuBtn" data-panel="mMenu" aria-label="選單"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button id="mUndo" aria-label="復原"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button id="mRedo" aria-label="重做"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  <button id="mZoom" aria-label="適合視窗"></button>
+  <button id="mLayersBtn" data-panel="layerPanel" aria-label="圖層"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4L4 8l8 4 8-4-8-4"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></button>
+  <button id="mBrushBtn" data-panel="brushPanel" aria-label="筆刷設定"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></button>
+</div>
+
+<main>
+  <aside class="left" id="brushPanel">
+    <section>
+      <h3 class="desktop-only">工具</h3>
+      <div class="tools desktop-only">
+        <button data-tool="brush" class="active">筆刷 B</button>
+        <button data-tool="eraser">橡皮擦 E</button>
+        <button data-tool="picker">吸色 I</button>
+        <button data-tool="fill">填色 G</button>
+        <button data-tool="move">移動 H</button>
+      </div>
+      <div class="row desktop-only">
+        <button id="undoBtn">復原</button>
+        <button id="redoBtn">重做</button>
+      </div>
+      <div id="penOnlyRow" hidden>
+        <label>
+          <input id="penOnly" type="checkbox" checked>
+          只用觸控筆畫，手指調整視圖
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h3>筆刷</h3>
+      <select id="preset" style="width:100%">
+        <option value="manga" selected>漫畫沾水筆｜G 筆風格</option>
+        <option value="hard">硬圓筆／線稿</option>
+        <option value="soft">柔圓筆／上色</option>
+      </select>
+
+      <div class="setting" id="sizeSetting">
+        <label>大小
+          <input id="sizeNumber" type="number" min="1" max="300" value="12">
+        </label>
+        <input id="size" type="range" min="1" max="300" value="12">
+      </div>
+
+      <div class="setting">
+        <label>筆畫不透明度 <span id="opacityLabel">100%</span></label>
+        <input id="opacity" type="range" min="1" max="100" value="100">
+      </div>
+
+      <div class="setting">
+        <label>硬度 <span id="hardnessLabel">100%</span></label>
+        <input id="hardness" type="range" min="0" max="100" value="100">
+      </div>
+
+      <label>
+        <input id="pressureSize" type="checkbox" checked>
+        筆壓控制大小
+      </label>
+
+      <div class="setting">
+        <label>最小筆徑 <span id="minimumLabel">8%</span></label>
+        <input id="minimum" type="range" min="1" max="100" value="8">
+      </div>
+
+      <div class="setting">
+        <label>筆壓曲線 <span id="curveLabel">1.00</span></label>
+        <input id="curve" type="range" min="30" max="250" value="100">
+      </div>
+
+      <div class="small">
+        滑鼠使用固定中段筆徑。<br>
+        漫畫筆固定硬邊，仍保留抗鋸齒。
+      </div>
+
+      <div id="taperPanel" class="taper-panel">
+        <h3>漫畫筆頭尾漸尖</h3>
+        <label>
+          <input id="autoTaper" type="checkbox" checked>
+          自動起筆／收筆漸尖
+        </label>
+
+        <div class="setting">
+          <label>起筆長度 <span id="headLabel">24 px</span></label>
+          <input id="headLength" type="range" min="0" max="150" value="24">
+        </div>
+
+        <div class="setting">
+          <label>收筆長度 <span id="tailLabel">40 px</span></label>
+          <input id="tailLength" type="range" min="0" max="200" value="40">
+        </div>
+
+        <div class="small">
+          長度以畫布像素計算，不隨縮放改變。<br>
+          短線自動縮短漸尖區；單點保留墨點。<br>
+          起筆或收筆設為 0，可停用該端漸尖。<br>
+          尾端會在繪製中動態預覽，放開後定稿。
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>抖動補正</h3>
+      <select id="stabilizer" style="width:100%">
+        <option value="smooth" selected>平滑｜速度自適應</option>
+        <option value="rope">穩線｜牽引跟隨</option>
+        <option value="none">即時｜無位置補正</option>
+      </select>
+
+      <div class="setting">
+        <label>補正強度 <span id="stabilityLabel">40</span></label>
+        <input id="stability" type="range" min="0" max="100" value="40">
+      </div>
+
+      <div class="small">
+        平滑適合日常線稿；牽引適合慢畫長弧線。<br>
+        收筆不強制追上游標，避免多餘長尾。
+      </div>
+    </section>
+
+    <section>
+      <h3>填色</h3>
+      <div class="setting">
+        <label>容差 <span id="toleranceLabel">20</span></label>
+        <input id="tolerance" type="range" min="0" max="100" value="20">
+      </div>
+      <div class="row">
+        <label>擴張
+          <select id="expand">
+            <option value="0">0 px</option>
+            <option value="1" selected>1 px</option>
+            <option value="2">2 px</option>
+          </select>
+        </label>
+      </div>
+      <div class="small">
+        依目前圖層判斷區域並填色，不跨圖層參照。
+      </div>
+    </section>
+  </aside>
+
+  <div class="workspace">
+    <div class="viewbar">
+      <button id="zoomOut">−</button>
+      <span id="zoomLabel">100%</span>
+      <button id="zoomIn">＋</button>
+      <button id="fitBtn">適合視窗</button>
+      <button id="rotateLeft">↶ 15°</button>
+      <button id="rotateRight">↷ 15°</button>
+      <button id="flipBtn">水平翻轉</button>
+      <button id="resetView">重設視圖</button>
+      <span id="viewInfo" class="small"></span>
+    </div>
+
+    <div id="work">
+      <div id="scene"><canvas id="display"></canvas></div>
+      <svg id="guide">
+        <line id="ropeLine" visibility="hidden"></line>
+        <circle id="tipDot" r="3" visibility="hidden"></circle>
+      </svg>
+      <div id="cursor"></div>
+    </div>
+  </div>
+
+  <aside class="right" id="layerPanel">
+    <section id="colorSection">
+      <h3>顏色</h3>
+      <div class="row">
+        <input id="color" type="color" value="#263b46" aria-label="筆刷色">
+        <input id="hex" type="text" value="#263b46" maxlength="7"
+               aria-label="HEX 色碼">
+      </div>
+      <div id="swatches"></div>
+      <div class="row"><button id="addSwatch">加入色票</button></div>
+      <label class="small">
+        <input id="pickerReturn" type="checkbox" checked>
+        吸色後返回上一工具
+      </label>
+    </section>
+
+    <section>
+      <h3>圖層 <span id="layerCount"></span></h3>
+      <div class="row">
+        <button id="addLayer">＋</button>
+        <button id="duplicateLayer">複製</button>
+        <button id="deleteLayer">刪除</button>
+        <button id="renameLayer">改名</button>
+      </div>
+      <div class="row">
+        <button id="layerUp">上移</button>
+        <button id="layerDown">下移</button>
+        <button id="mergeLayer">合併下層</button>
+      </div>
+
+      <div class="setting">
+        <label>圖層不透明度 <span id="layerOpacityLabel">100%</span></label>
+        <input id="layerOpacity" type="range" min="0" max="100" value="100">
+      </div>
+
+      <label><input id="alphaLock" type="checkbox"> 鎖定透明像素</label>
+      <div id="layers"></div>
+    </section>
+
+    <section id="pressureSection">
+      <h3>筆壓測試</h3>
+      <canvas id="testPad" width="190" height="62"></canvas>
+      <div id="pressureMeter"><div id="pressureBar"></div></div>
+      <div id="pressureInfo" class="small">在測試區用觸控筆畫一下。</div>
+      <button id="clearTest">清除測試</button>
+    </section>
+
+    <section class="small desktop-only">
+      <h3>保存狀態</h3>
+      <div id="draftStatus">草稿尚未保存。</div>
+      <p>本機草稿不等於備份。請定期下載 JSON 專案。</p>
+    </section>
+  </aside>
+</main>
+
+<div id="mBottom">
+  <div id="mSizeBar"></div>
+  <div id="mPaletteBar">
+    <button id="mColorBtn" data-panel="colorSheet" aria-label="目前顏色"
+            style="background:#263b46"></button>
+  </div>
+  <div id="mTools">
+    <button data-tool="brush" class="active"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21v-4a4 4 0 1 1 4 4H3"/><path d="M21 3a16 16 0 0 0-12.8 10.2"/><path d="M21 3a16 16 0 0 1-10.2 12.8"/><path d="M10.6 9a9 9 0 0 1 4.4 4.4"/></svg>筆刷</button>
+    <button data-tool="eraser"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20"/><path d="M18 13.3L11.7 7"/></svg>橡皮</button>
+    <button data-tool="picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7l6 6"/><path d="M4 16L15.7 4.3a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4L8 20H4v-4z"/></svg>吸色</button>
+    <button data-tool="fill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5L11 6l7.5 7.5L11 21z"/><path d="M11 6V3"/><path d="M20 16.5c0 1.5-1 2.3-1 3a1 1 0 0 0 2 0c0-.7-1-1.5-1-3z"/></svg>填色</button>
+    <button data-tool="move"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>移動</button>
+  </div>
+</div>
+
+<div id="status" role="status">準備就緒。</div>
+<div id="mScrim"></div>
+<div id="mMenu">
+  <div id="mInfo"></div>
+  <button data-proxy="newBtn">新畫布</button>
+  <button data-proxy="importBtn">匯入圖層</button>
+  <button data-proxy="loadBtn">載入專案</button>
+  <button data-proxy="saveBtn">保存專案</button>
+  <button data-proxy="exportBtn">輸出 PNG</button>
+  <button data-proxy="draftBtn">上一件作品</button>
+  <button data-proxy="flipBtn">水平翻轉</button>
+  <button data-proxy="helpBtn">說明</button>
+</div>
+<div id="colorSheet"></div>
+<div id="toast" role="status"></div>
+<div id="pickRing"></div>
+<div id="busy">正在處理檔案，請稍候…</div>
+
+<input id="imageFile" type="file" accept="image/*" hidden>
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+
+<dialog id="newDialog">
+  <h2>新畫布</h2>
+  <div class="row">
+    <label>寬
+      <input id="newW" type="number" min="16" max="2048" value="1000">
+    </label>
+    <label>高
+      <input id="newH" type="number" min="16" max="2048" value="700">
+    </label>
+  </div>
+  <label>
+    <input id="whiteBackground" type="checkbox" checked>
+    建立白色背景圖層
+  </label>
+  <p class="small">
+    長寬各最多 2048 px，最多 16 個圖層（手機 8 個）。
+    低階電腦建議先使用 1000×700 或更小畫布。<br>
+    新建會清除復原歷史，請先保存作品。
+  </p>
+  <div class="dialog-actions">
+    <button id="cancelNew">取消</button>
+    <button id="confirmNew" class="primary">建立</button>
+  </div>
+</dialog>
+
+<dialog id="askDialog">
+  <form method="dialog">
+    <h2 id="askTitle"></h2>
+    <p id="askMessage"></p>
+    <input id="askInput" type="text" maxlength="80" hidden>
+    <div class="dialog-actions">
+      <button id="askCancel" type="button">取消</button>
+      <button id="askOk" value="ok" class="primary">確定</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="helpDialog" class="full">
+  <h2>Light Paint｜漫畫筆版</h2>
+  <p>
+    B 筆刷、E 橡皮擦、I 吸色、G 填色、H 移動。<br>
+    Alt＋點擊暫時吸色。空白＋拖曳或中鍵拖曳平移。<br>
+    滾輪縮放；[ / ] 調整筆刷大小。<br>
+    Ctrl／⌘ Z 復原；Ctrl／⌘ Shift Z 重做；Ctrl／⌘ S 保存。
+  </p>
+  <p>
+    觸控：單指使用目前工具，在畫布外拖曳平移。
+    兩指捏合縮放、拖曳平移、轉動旋轉（接近直角時自動吸附）。
+    兩指輕點復原、三指輕點重做；長按吸色，按住拖曳可換色。
+    用過觸控筆後，可設定只有筆能畫、手指調整視圖。
+  </p>
+  <p>
+    漫畫沾水筆使用硬邊墨線，可結合真實筆壓與自動頭尾漸尖。
+    滑鼠也可使用自動漸尖。起筆或收筆長度設為 0，
+    可以只保留另一端的效果。
+  </p>
+  <p>
+    漫畫筆會保存補正後的路徑，依路徑長度重建頭尾。
+    預覽時末端粗細會隨筆畫延長而調整；放開後定稿。
+    不會為了收筆而延伸到游標位置。
+  </p>
+  <p>
+    短筆畫會縮短漸尖區域；幾乎沒有移動的單點保留墨點。
+    開啟漫畫筆時，硬度固定為 100%；橡皮擦不套用頭尾漸尖。
+  </p>
+  <p>
+    旋轉與水平翻轉只修改檢視。
+    吸色取得可見合成結果，繪製及填色修改目前圖層。
+    鎖定透明像素時不能擦除。
+  </p>
+  <p>
+    筆壓取決於數位板、驅動、系統及瀏覽器。
+    曲線小於 1 會較容易畫粗；大於 1 則需要較大筆壓。
+    滑鼠使用固定筆徑。
+  </p>
+  <p>
+    草稿儲存於本機 IndexedDB，開啟頁面時會自動恢復。
+    建立新畫布、載入專案前，原本的作品會留在「上一件作品」，可以換回來。
+    私密模式、file URL 儲存政策、更換檔案位置或清除網站資料可能影響草稿。
+    請另存 JSON 備份。
+  </p>
+  <p>
+    漫畫筆目前每個更新畫面會重建當次筆畫。
+    很長的連續筆畫、大筆徑及大畫布可能增加負擔。
+    尚未包含選取變形、PSD／SAI 相容或水彩混色。
+  </p>
+  <div class="dialog-actions"><button id="closeHelp">關閉</button></div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
