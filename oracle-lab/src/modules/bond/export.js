@@ -13,7 +13,7 @@ import { checkbox, field } from '../../ui/fields.js';
 /** @typedef {{ showNames: boolean; showBirthDate: boolean; showBirthPlace: boolean; resultsOnly: boolean }} BondPrivacy */
 /** @typedef {{ id: string; name: string; state: 'ready' | 'partial' | 'blocked'; missing: MissingInput[]; built: boolean }} AppAvailability */
 /** @typedef {{ system: string; a: Profile; b: Profile; topic: string; relation?: string; result?: RelationshipResult | null;
- * availability: AppAvailability[]; limitations?: string[]; summaries?: { a: string; b: string } }} BondSnapshot */
+ * research?: { data: object; markdown: string[] }; availability: AppAvailability[]; limitations?: string[]; summaries?: { a: string; b: string } }} BondSnapshot */
 
 /** 預設最保守：不含暱稱、日期與地點。 @type {BondPrivacy} */
 export const defaultPrivacy = { showNames: false, showBirthDate: false, showBirthPlace: false, resultsOnly: false };
@@ -72,9 +72,10 @@ export function makeBondPacket(snapshot, privacy, exportedAt = new Date().toISOS
     availability: availability.map(({ id, name, state, missing, built }) => ({ id, name, built, state, missing })),
     result: result ? { engine: result.engine, ruleset: result.ruleset, data: result.data, signals: result.signals,
       missing: result.missing, warnings: result.warnings, sources: result.sources } : null,
+    ...(snapshot.research ? { research: snapshot.research.data } : {}),
     limitations: [...limitations,
       '資料完整度只描述輸入與計算狀態，不是預測準確率。',
-      ...(result ? [] : ['此資料包不含任何合盤計算結果。']),
+      ...(result || snapshot.research ? [] : ['此資料包不含任何合盤計算結果。']),
       ...(privacy.showNames && privacy.showBirthDate ? [] : ['即使隱藏姓名與日期，命盤結構仍可能透露出生資訊，此資料不是完全匿名。'])],
   };
 }
@@ -87,8 +88,8 @@ const directionLabel = { 'a-to-b': 'A → B', 'b-to-a': 'B → A', mutual: '雙�
 /** 只在部分候選中成立的訊號標「（候選）」；名稱已說明時不重複。 @param {{ type: string; completeness?: string }} signal */
 const candidateMark = (signal) => signal.completeness === 'candidates' && !/候選|部分/.test(signal.type) ? '（候選）' : '';
 
-/** @param {BondPacket} packet */
-export function bondMarkdown(packet) {
+/** @param {BondPacket} packet @param {string[]} [research] */
+export function bondMarkdown(packet, research = []) {
   const { a, b } = packet.people;
   /** @param {ReturnType<typeof person>} item */
   const birth = (item) => 'birth' in item && item.birth ? [
@@ -108,7 +109,7 @@ export function bondMarkdown(packet) {
       `- 引擎 ${packet.result.engine.id} ${packet.result.engine.version}・規則 ${packet.result.ruleset.id} ${packet.result.ruleset.version}`,
       ...packet.result.signals.map((signal) => `- ${signal.type}${candidateMark(signal)}（${signal.symmetric ? '對稱' : directionLabel[signal.direction] ?? signal.direction}）・${signal.basis}`),
       '', '## 來源', '', ...packet.result.sources.map((source) => `- ${source}`)] : []),
-    '', '## 限制', '', ...packet.limitations.map((item) => `- ${item}`)].join('\n');
+    ...research, '', '## 限制', '', ...packet.limitations.map((item) => `- ${item}`)].join('\n');
 }
 
 /** 給使用者自己的 AI 助手：要求保留原始結構、不虛構命盤、不作絕對預言。 @param {BondPacket} packet @param {string} question */
@@ -119,6 +120,7 @@ export function bondAiContext(packet, question) {
     '3. 每個推論都說明依據的是哪一筆結構化訊號或原始資料。',
     '4. 明確區分傳統象徵解讀與可客觀核對的計算事實。',
     '5. 不做絕對的命運預言；資料不足或標示不可用的部分請直接說明不足。',
+    ...(packet.research ? ['6. 跨體系主題映射僅用於並列研究，保留各自的規則版本、不同口徑、候選與方向。'] : []),
     `探索主題：${packet.topic.label}`, ...(question ? [`我的問題：${question}`] : []),
     '', '```json', JSON.stringify(packet, compactNumber), '```'].join('\n');
 }
@@ -287,14 +289,15 @@ export function openBondExport({ title, filename, snapshot, diagram, signal, ret
       error.hidden = true;
       control.disabled = true;
       try {
-        const packet = makeBondPacket(snapshot(), privacy);
+        const source = snapshot();
+        const packet = makeBondPacket(source, privacy);
         if (format === 'ai') await navigator.clipboard.writeText(bondAiContext(packet, question.input.value.trim()));
         else {
-          const shot = format === 'png' ? snapshot() : null;
+          const shot = format === 'png' ? source : null;
           const picture = shot && diagram ? diagram() : null;
           if (picture && shot && !privacy.showNames) maskNames(picture, shot);
           const payload = format === 'png' ? await bondPng(packet, picture) : new Blob(
-            [format === 'md' ? bondMarkdown(packet) : JSON.stringify(packet, null, 2)],
+            [format === 'md' ? bondMarkdown(packet, source.research?.markdown) : JSON.stringify(packet, null, 2)],
             { type: format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json' });
           if (signal.aborted || !dialog.open) return;
           await saveExport(payload, `${filename}.${format}`);

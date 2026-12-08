@@ -1,4 +1,4 @@
-/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字、B03 紫微、B04 宿曜、B05 西洋占星、B06 人類圖、B07 印度占星、B08 生命靈數、B09 銀河印記）。
+/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上。
  * 篇目選單、首頁進度與緣分篇應用列都由 load 判斷是否開放，不另外維護清單。
  * requires 描述該體系所需的出生資料精確度，用於可用性提示，不代表已有合盤計算。 */
 
@@ -49,7 +49,8 @@ export const bondApps = [
     note: 'Dreamspell 是現代系統，不是古代瑪雅曆法。只需日期；2 月 29 日出生與生辰篇相同，以當地正午為界取替代日，時間跨過正午時保留兩個候選。',
     load: () => import('../modules/bond/galactic/view.js') },
   { id: 'red-thread', stage: 'B10', name: '紅線研究所', system: '跨體系', icon: 'thread', scope: 'pair',
-    requires: { time: 'none', place: 'none' }, note: '彙整已完成的雙人體系，各體系各自標示可用性。' },
+    requires: { time: 'none', place: 'none' }, note: '彙整已完成的雙人體系，各體系各自標示可用性。',
+    load: () => import('../modules/bond/red-thread/view.js') },
   { id: 'timeline', stage: 'B11', name: '關係時光機', system: '跨體系', icon: 'timeline', scope: 'pair',
     requires: { time: 'none', place: 'none' }, note: '在共同時間軸上並列各體系的時間週期。' },
   { id: 'matrix', stage: 'B12', name: '多人關係矩陣', system: '多人', icon: 'gallery', scope: 'group',

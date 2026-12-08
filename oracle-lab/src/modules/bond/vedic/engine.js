@@ -159,7 +159,7 @@ export const vedicPairEngine = registerPairEngine({
       });
     }
     /** @type {MissingInput[]} */
-    const missing = /** @type {const} */ (['a', 'b']).flatMap((side) => {
+    const missing = /** @type {const} */ (['a', 'b']).flatMap(/** @returns {MissingInput[]} */ (side) => {
       const person = data.natal[side];
       if (person.status === 'unavailable') return [{ participant: side, field: /** @type {const} */ ('place'), effect: person.note }];
       if (person.status === 'candidates') return [{ participant: side, field: /** @type {const} */ ('time'), effect: person.note }];

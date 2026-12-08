@@ -21,8 +21,7 @@ export const kinds = /** @type {const} */ ([
   { kind: 'compromise', name: '妥協', rule: '一人已有完整通道，另一人只啟動其中一端。' },
   { kind: 'dominance', name: '支配', rule: '一人已有完整通道，另一人兩端都沒有啟動。' },
 ]);
-/** @type {Record<Kind, string>} */
-export const kindNames = Object.fromEntries(kinds.map(({ kind, name }) => [kind, name]));
+export const kindNames = /** @type {Record<Kind, string>} */ (Object.fromEntries(kinds.map(({ kind, name }) => [kind, name])));
 /** @type {Record<Kind, RelationLine>} */
 export const kindLines = { electromagnetic: 'complementary', companionship: 'shared', compromise: 'one-way', dominance: 'one-way' };
 
@@ -240,7 +239,7 @@ export const humanDesignPairEngine = registerPairEngine({
       });
     }
     /** @type {MissingInput[]} */
-    const missing = /** @type {const} */ (['a', 'b']).flatMap((side) => {
+    const missing = /** @type {const} */ (['a', 'b']).flatMap(/** @returns {MissingInput[]} */ (side) => {
       const natal = data.natal[side];
       if (natal.status === 'unavailable') return [{ participant: side, field: /** @type {const} */ ('place'), effect: natal.note }];
       return precisionMissing(natal) ? [{ participant: side, field: /** @type {const} */ ('time'), effect: natal.note || '閘門以出生時間附近的範圍計算。' }] : [];
