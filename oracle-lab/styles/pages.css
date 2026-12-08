@@ -1849,7 +1849,26 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .bond-tool-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .bond-apps h2, .bond-switcher h2, .bond-groups h2 { margin: 0 0 10px; font-size: 15px; }
 .bond-app-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.bond-switcher .bond-app-list { grid-template-columns: 1fr; }
+.bond-chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bond-chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 4px 10px 4px 5px; border: 1px solid var(--line); background: var(--paper); color: inherit; font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.bond-chip:hover { border-color: var(--ink); }
+.bond-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bond-chip[aria-current="page"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.bond-chip-glyph { display: grid; place-items: center; width: 28px; height: 28px; background: #efe6dc; color: var(--ink); }
+.bond-app-group .bond-chip-glyph { background: #e4e6dc; }
+.bond-chip-glyph .icon { width: 17px; height: 17px; }
+.bond-chip-state { display: inline-grid; place-items: center; }
+.bond-chip-state .icon { width: 14px; height: 14px; }
+.bond-chip[aria-current="page"] .bond-chip-state { color: inherit; }
+.bond-chip-more { margin-top: 8px; }
+.bond-chip-more summary { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--mute); font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; user-select: none; }
+.bond-chip-more summary::-webkit-details-marker { display: none; }
+.bond-chip-more summary .icon { width: 15px; height: 15px; }
+.bond-chip-more summary .icon:last-child { transition: transform .2s var(--ease-out); }
+.bond-chip-more[open] summary .icon:last-child { transform: rotate(180deg); }
+.bond-chip-more p { margin: 0 0 8px; color: var(--mute); font-size: 13px; }
+.bond-chip-more .bond-chip { font-weight: 400; }
+@media (prefers-reduced-motion: reduce) { .bond-chip-more summary .icon:last-child { transition: none; } }
 .bond-app { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 9px; min-height: 56px; padding: 6px 10px; border: 1px solid var(--line); background: var(--paper); color: inherit; text-decoration: none; }
 .bond-app[aria-current="page"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
 .bond-app .chapter-glyph { width: 36px; height: 36px; background: #efe6dc; }
@@ -1935,9 +1954,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 @media (max-width: 860px) {
   .bond-layout { grid-template-columns: minmax(0, 1fr); }
   .bond-switcher { order: -1; min-width: 0; }
-  .bond-switcher .bond-app-name strong { white-space: nowrap; }
-  .bond-switcher .bond-app-list { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
-  .bond-switcher .bond-app { min-width: 236px; }
 }
 @media (max-width: 560px) {
   .pair-slots { grid-template-columns: 1fr; }
@@ -1950,9 +1966,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .bond-specimen { width: 100%; max-width: 360px; height: auto; }
 .bond-layout.is-built { grid-template-columns: minmax(0, 1fr); }
 .bond-layout.is-built .bond-switcher { min-width: 0; }
-.bond-layout.is-built .bond-switcher .bond-app-list { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
-.bond-layout.is-built .bond-switcher .bond-app { min-width: 236px; }
-.bond-layout.is-built .bond-switcher .bond-app-name strong { white-space: nowrap; }
 
 /* ── B01 生肖關係儀 ── */
 .zodiac-app { display: grid; gap: 14px; min-width: 0; --person-a: #3b3a8f; --person-b: #a8326d; }
@@ -2027,8 +2040,10 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .zodiac-facts dt { color: var(--mute); }
 .zodiac-facts dd { margin: 0; }
 .zodiac-panel-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.zodiac-reference { display: grid; gap: 10px; }
-.zodiac-encyclopedia { padding: 0 16px; }
+.zodiac-reference { display: grid; gap: 10px; min-width: 0; }
+/* 百科展開時表格只在自己的框內橫向捲動，不撐寬頁面。 */
+.zodiac-reference > *, .zodiac-encyclopedia > * { min-width: 0; max-width: 100%; }
+.zodiac-encyclopedia { padding: 0 16px; min-width: 0; }
 .zodiac-encyclopedia summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-weight: 700; cursor: pointer; list-style: none; user-select: none; }
 .zodiac-encyclopedia summary::-webkit-details-marker { display: none; }
 .zodiac-encyclopedia summary .icon { width: 18px; height: 18px; transition: transform .2s var(--ease-out); }
@@ -2151,6 +2166,77 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .sk-research-item .zodiac-explore { flex: 1; }
 .sk-research-item .zodiac-explore[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
 .sk-table td:last-child { white-space: normal; min-width: 220px; }
+/* ── B05 西洋占星合盤 ── */
+.as-app { --tone-fire: #e8775a; --tone-earth: #9a8a5a; --tone-air: #8fb7cf; --tone-water: #6d8fc2;
+  --aspect-conjunction: var(--ink); --aspect-sextile: #3f8a4e; --aspect-square: #c2531f; --aspect-trine: var(--blue); --aspect-opposition: #7a2f8f; }
+.as-slot { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.as-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.as-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.as-filters > .field { margin-inline-start: auto; }
+.as-empty { display: grid; place-items: center; gap: 8px; min-height: 260px; color: var(--mute); text-align: center; }
+.as-empty .icon { width: 40px; height: 40px; }
+.as-wheel { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; user-select: none; touch-action: manipulation; overflow: visible; }
+.as-sign path:first-child { fill: var(--tone); fill-opacity: .22; stroke: var(--ink); stroke-width: 1.2; }
+.as-sign.tone-fire { --tone: var(--tone-fire); } .as-sign.tone-earth { --tone: var(--tone-earth); }
+.as-sign.tone-air { --tone: var(--tone-air); } .as-sign.tone-water { --tone: var(--tone-water); }
+.as-sign-glyph { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.as-tick { stroke: var(--ink); stroke-width: 1; }
+.as-orbit { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
+.as-orbit-soft { fill: none; stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 3 4; }
+.as-cusp { stroke: var(--faint); stroke-width: 1.2; }
+.as-cusp.is-axis { stroke: var(--ink); stroke-width: 2; }
+.as-houses.owner-b .as-cusp { stroke-dasharray: 7 4; }
+.as-house-number { font: 700 10px/1 var(--font); fill: var(--mute); }
+.as-line { cursor: pointer; outline: none; }
+.as-line-hit { stroke: transparent; stroke-width: 12; }
+.as-line-stroke { stroke: var(--aspect); stroke-width: 1.6; stroke-opacity: .8; transition: stroke-width .15s var(--ease-out), opacity .15s; }
+.as-line.is-possible .as-line-stroke { stroke-dasharray: 4 4; }
+.as-line:hover .as-line-stroke, .as-line:focus-visible .as-line-stroke, .as-line.is-related .as-line-stroke { stroke-width: 3; stroke-opacity: 1; }
+.as-line.is-selected .as-line-stroke { stroke-width: 4.5; stroke-opacity: 1; }
+.as-line:focus-visible { filter: drop-shadow(0 0 2px var(--blue)); }
+.has-selection .as-line:not(.is-related):not(.is-selected) .as-line-stroke { opacity: .16; }
+.aspect-conjunction { --aspect: var(--aspect-conjunction); } .aspect-sextile { --aspect: var(--aspect-sextile); }
+.aspect-square { --aspect: var(--aspect-square); } .aspect-trine { --aspect: var(--aspect-trine); } .aspect-opposition { --aspect: var(--aspect-opposition); }
+.as-point { cursor: pointer; outline: none; }
+.as-point-shape { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; transition: fill .15s; }
+.as-point.owner-a .as-point-shape { stroke: var(--person-a); stroke-width: 2.4; }
+.as-point.owner-b .as-point-shape { stroke: var(--person-b); stroke-width: 2.4; stroke-dasharray: 5 3; }
+.as-point-glyph { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.as-point-text { font: 800 10px/1 var(--font); fill: var(--ink); }
+.as-point-range { fill: none; stroke: var(--mute); stroke-width: 1; stroke-dasharray: 2 3; }
+.as-point-tick { stroke: var(--ink); stroke-width: 1.4; }
+.as-point-dot { fill: var(--ink); }
+.as-point-span { fill: none; stroke: var(--ink); stroke-width: 4; stroke-opacity: .35; stroke-linecap: round; }
+.as-point.owner-a .as-point-span, .as-point.owner-a .as-point-dot { stroke: var(--person-a); fill: var(--person-a); }
+.as-point.owner-b .as-point-span, .as-point.owner-b .as-point-dot { stroke: var(--person-b); fill: var(--person-b); }
+.as-point-alternative { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 2 2; }
+.as-point:hover .as-point-shape, .as-point.is-related .as-point-shape { fill: var(--card); }
+.as-point.is-selected .as-point-shape { fill: #fff6b8; stroke-width: 3.2; }
+.as-point:focus-visible .as-point-shape { stroke: var(--blue); stroke-width: 3.2; }
+.as-point.is-ambiguous .as-point-shape { stroke-dasharray: 3 2; }
+.as-hub text { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+.as-hub-title { font: 800 15px/1 var(--font); fill: var(--ink); }
+.as-hub-sub { font: 600 10px/1 var(--font); fill: var(--mute); }
+.as-overlay { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.as-overlay li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 8px; background: var(--card); }
+.as-overlay span, .as-overlay small { color: var(--mute); }
+.as-balance { width: 100%; }
+.as-balance td, .as-balance th { text-align: center; }
+.as-matrix-slot, .as-matrix { min-width: 0; }
+.as-matrix { padding: 12px 16px; }
+.as-matrix > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 800; list-style: none; min-height: var(--tap); }
+.as-matrix > summary::-webkit-details-marker { display: none; }
+.as-matrix[open] > summary .icon { transform: rotate(180deg); }
+.as-matrix-table th, .as-matrix-table td { padding: 4px; text-align: center; white-space: nowrap; }
+.as-matrix-table th.is-selected { background: #fff6b8; }
+.as-corner { font-weight: 500; }
+.as-cell { display: inline-grid; min-width: 44px; min-height: 40px; place-items: center; padding: 2px 4px; border: 1.5px solid var(--aspect);
+  background: var(--paper); color: var(--ink); cursor: pointer; line-height: 1.1; }
+.as-cell strong { color: var(--aspect); font-size: 15px; }
+.as-cell small { font-size: 10px; color: var(--mute); }
+.as-cell.is-possible { border-style: dashed; }
+.as-cell.is-related { background: var(--card); }
+.as-cell.is-selected { background: #fff6b8; box-shadow: inset 0 0 0 1px var(--aspect); }
 @media (max-width: 860px) {
   .zodiac-stage { grid-template-columns: minmax(0, 1fr); }
 }
@@ -2159,3 +2245,248 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
   .zodiac-toolbar { align-items: stretch; }
   .zodiac-toolbar > .field { width: 100%; }
 }
+
+/* ── B06 人類圖合圖 ── */
+.bdhd-app { --kind-electromagnetic: #d39a2c; --kind-companionship: #4f938b; --kind-compromise: #8a8a3c; --kind-dominance: #6b7a92; }
+.bdhd-toolbar { align-items: end; }
+.bdhd-modes { min-width: 0; max-width: 100%; }
+.bdhd-modes .segments { flex-wrap: wrap; }
+.bdhd-modes .segments button { white-space: nowrap; flex: 1 0 auto; }
+.bdhd-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.bdhd-filters .field-label { width: 100%; }
+.bdhd-candidates:empty { display: none; }
+.bdhd-figure { display: grid; gap: 8px; min-width: 0; }
+.bdhd-graph { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto; overflow: visible; }
+.bdhd-empty { display: flex; gap: 8px; align-items: center; min-height: 220px; justify-content: center; color: var(--mute); text-align: center; }
+.bdhd-empty .icon { width: 16px; height: 16px; flex: none; }
+.bdhd-graph [role="button"] { cursor: pointer; outline: none; }
+.bdhd-graph [role="button"]:focus-visible .bdhd-link-band, .bdhd-graph .hd-center-box:focus-visible { stroke: var(--ink); }
+.bdhd-link-band { fill: none; stroke-width: 11; stroke-linecap: round; opacity: .5; stroke: var(--kind, #999); }
+.bdhd-link.is-selected .bdhd-link-band, .bdhd-link:hover .bdhd-link-band, .bdhd-link:focus-visible .bdhd-link-band { opacity: .75; }
+.bdhd-hit { fill: none; stroke: transparent; stroke-width: 16; }
+.kind-electromagnetic { --kind: var(--kind-electromagnetic); }
+.kind-companionship { --kind: var(--kind-companionship); }
+.kind-compromise { --kind: var(--kind-compromise); }
+.kind-dominance { --kind: var(--kind-dominance); }
+.bdhd-half { fill: none; stroke-width: 3.6; stroke-linecap: round; pointer-events: none; }
+.bdhd-half.side-a { stroke: var(--person-a); }
+.bdhd-half.side-b { stroke: var(--person-b); stroke-dasharray: 6 4; stroke-linecap: butt; }
+.bdhd-together { fill: url(#bdhd-hatch); stroke: var(--ink); stroke-width: 1.6; stroke-dasharray: 4 3; pointer-events: none; }
+.bdhd-hatch-line { stroke: var(--ink); stroke-width: 1.1; opacity: .35; }
+.bdhd-swatch .bdhd-together { fill: none; }
+.bdhd-gate-number { font: 600 10px var(--font); fill: #39312a; pointer-events: none; }
+.bdhd-gate.is-off .bdhd-gate-number { fill: #9c9183; }
+.bdhd-gate-a { fill: var(--person-a); }
+.bdhd-gate-b { fill: var(--paper); stroke: var(--person-b); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.bdhd-gate.owner-a .bdhd-gate-number { fill: var(--paper); }
+.bdhd-gate.owner-b .bdhd-gate-number { fill: var(--person-b); font-weight: 800; }
+.bdhd-gate.owner-both .bdhd-gate-b { fill: none; stroke-dasharray: none; stroke-width: 2; }
+.bdhd-gate.owner-both .bdhd-gate-number { fill: var(--paper); }
+.bdhd-gate.is-selected .bdhd-gate-a, .bdhd-gate.is-selected.owner-b .bdhd-gate-b { stroke: var(--ink); stroke-width: 2.4; stroke-dasharray: none; }
+.bdhd-gate[role="button"]:focus-visible .bdhd-gate-a, .bdhd-gate[role="button"]:focus-visible .bdhd-gate-b { stroke: var(--ink); stroke-width: 2.4; }
+.bdhd-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--mute); }
+.bdhd-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.bdhd-legend .bdhd-gate-b { fill: var(--paper); }
+.bdhd-legend .owner-both .bdhd-gate-b { fill: none; stroke-dasharray: none; stroke-width: 2; }
+.bdhd-kind { display: inline-block; padding: 0 7px; border-radius: 999px; color: #fff; background: var(--kind, #888); font-size: 12px; font-weight: 700; line-height: 1.7; }
+.bdhd-group { display: grid; gap: 6px; }
+.bdhd-group h3 { display: flex; align-items: center; gap: 6px; }
+.bdhd-channel { border-inline-start: 4px solid var(--kind, #888); }
+@media (max-width: 560px) {
+  .bdhd-graph { max-width: 100%; }
+  .bdhd-filters .checkbox { min-height: 40px; }
+}
+
+/* ── B07 印度占星配對 ── */
+.bdvd-app { --vedic-paper: #fcfaf3; --vedic-ink: #443753; --vedic-line: #cec1cf; --vedic-tint: #ede5ef; }
+.bdvd-usage { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--vedic-line); background: var(--vedic-tint); font-size: 14px; }
+.bdvd-usage .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.bdvd-stage { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 18px; padding: 16px; }
+.bdvd-figure { display: grid; gap: 14px; min-width: 0; }
+.bdvd-graph { display: block; width: 100%; height: auto; }
+.bdvd-graph .vedic-map { display: inline; margin: 0; overflow: visible; }
+.bdvd-person-name { font: 700 19px var(--font); fill: var(--ink); }
+.bdvd-mark-a { fill: var(--person-a, #3b3a8f); stroke: var(--person-a, #3b3a8f); stroke-width: 2; }
+.bdvd-mark-b { fill: var(--paper); stroke: var(--person-b, #a8326d); stroke-width: 2.4; stroke-dasharray: 4 2; }
+.bdvd-mark-a.is-possible, .bdvd-mark-b.is-possible { opacity: .38; }
+.bdvd-moon-cell { fill: transparent; stroke-width: 4; cursor: pointer; }
+.bdvd-moon-cell.side-a { stroke: var(--person-a, #3b3a8f); }
+.bdvd-moon-cell.side-b { stroke: var(--person-b, #a8326d); stroke-dasharray: 10 5; }
+.bdvd-moon-cell.is-selected { fill: rgba(232, 197, 54, .22); }
+.bdvd-moon-cell:focus-visible { outline: none; stroke-width: 7; }
+.bdvd-strip-title { font: 700 15px var(--font); fill: var(--mute); }
+.bdvd-star { cursor: pointer; }
+.bdvd-star-cell { fill: var(--vedic-paper); stroke: var(--vedic-line); }
+.bdvd-star.is-held .bdvd-star-cell { fill: var(--vedic-tint); stroke: var(--vedic-ink); }
+.bdvd-star.is-selected .bdvd-star-cell { fill: #f6e7a6; stroke: var(--ink); stroke-width: 2; }
+.bdvd-star:focus-visible { outline: none; }
+.bdvd-star:focus-visible .bdvd-star-cell { stroke: var(--ink); stroke-width: 3; }
+.bdvd-star-number { font: 700 12px var(--font); fill: var(--mute); }
+.bdvd-star-name { font: 600 13px var(--font); fill: var(--vedic-ink); }
+.bdvd-kootas { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.bdvd-koota { display: grid; grid-template-columns: minmax(120px, 11em) minmax(0, 1fr) 5.4em; align-items: center; gap: 10px; width: 100%; min-height: var(--tap); padding: 6px 10px; border: 1px solid var(--line); background: var(--paper); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.bdvd-koota:hover { border-color: var(--ink); }
+.bdvd-koota[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 4px 0 0 var(--yellow); }
+.bdvd-koota-name { display: grid; line-height: 1.25; }
+.bdvd-koota-name small { color: var(--mute); font-size: 12px; }
+.bdvd-bar { position: relative; height: 12px; background: var(--vedic-tint); border: 1px solid var(--vedic-line); }
+.bdvd-fill { position: absolute; inset: 0 auto 0 0; background: var(--vedic-ink); transform-origin: left center; }
+.bdvd-ghost { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(68, 55, 83, .35) 0 3px, transparent 3px 6px); }
+.bdvd-score { font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap; }
+.bdvd-total { display: flex; justify-content: space-between; padding: 8px 10px; border-top: 2px solid var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+.bdvd-big { display: grid; gap: 2px; margin: 0; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bdvd-big small { color: var(--mute); font-size: 13px; font-weight: 400; }
+.bdvd-person-card { display: grid; gap: 2px; padding: 8px 10px; background: var(--card); }
+.bdvd-person-card.side-a { border-inline-start: 4px solid var(--person-a, #3b3a8f); }
+.bdvd-person-card.side-b { border-inline-start: 4px dashed var(--person-b, #a8326d); }
+.bdvd-person-card small { color: var(--mute); }
+.bdvd-moon-list { margin: 0; padding-inline-start: 18px; display: grid; gap: 2px; font-size: 14px; }
+.bdvd-moon-list .is-current { font-weight: 700; }
+.bdvd-empty { display: flex; gap: 8px; align-items: center; padding: 30px 12px; color: var(--mute); }
+.bdvd-table td:nth-child(3), .bdvd-table td:nth-child(4) { white-space: normal; min-width: 14em; }
+.bdvd-roles .segments, .bdvd-views .segments { flex-wrap: wrap; }
+.bdvd-roles .segments button, .bdvd-views .segments button { flex: none; white-space: nowrap; }
+@media (max-width: 860px) {
+  .bdvd-stage { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}
+@media (max-width: 560px) {
+  .bdvd-koota { grid-template-columns: minmax(0, 1fr) 4.6em; }
+  .bdvd-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ── B08 生命靈數關係 ── */
+.bdnm-app { --num-paper: #fbfaf4; --num-ink: #2f4a46; --num-line: #c6d3cc; --num-tint: #e7f0ea; --num-echo: #f3dc74; }
+.bdnm-notice { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--num-line); background: var(--num-tint); font-size: 14px; }
+.bdnm-notice .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.bdnm-stage { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; padding: 16px; }
+.bdnm-figure { min-width: 0; }
+.bdnm-graph { display: block; width: 100%; height: auto; overflow: visible; }
+.bdnm-name { font: 700 19px var(--font); fill: var(--ink); }
+.bdnm-mark-a { fill: var(--person-a, #3b3a8f); }
+.bdnm-mark-b { fill: var(--paper); stroke: var(--person-b, #a8326d); stroke-width: 2.4; stroke-dasharray: 4 2; }
+.bdnm-caption { font: 600 13px var(--font); fill: var(--mute); }
+.bdnm-raw-box rect { fill: var(--num-paper); stroke: var(--num-line); }
+.bdnm-raw { font: 700 24px var(--font); fill: var(--num-ink); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.bdnm-connector { stroke: var(--num-line); stroke-width: 2; }
+.bdnm-chip, .bdnm-badge, .bdnm-cell, .bdnm-cycle { cursor: pointer; }
+.bdnm-chip rect { fill: var(--paper); stroke: var(--num-ink); stroke-width: 1.6; }
+.side-b .bdnm-chip rect { stroke-dasharray: 6 3; }
+.bdnm-chip.is-master rect { stroke-width: 3.2; }
+.bdnm-chip.is-echo rect { fill: var(--num-echo); }
+.bdnm-chip.is-selected rect, .bdnm-cell.is-selected .bdnm-cell-hit, .bdnm-cycle.is-selected .bdnm-cycle-col { stroke: var(--ink); stroke-width: 3.4; }
+.bdnm-value { font: 800 28px var(--font); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.bdnm-life rect, .bdnm-day rect { stroke-width: 2.4; }
+.bdnm-badge circle { fill: var(--paper); stroke: var(--num-ink); stroke-width: 2; }
+.bdnm-badge text { font: 800 22px var(--font); fill: var(--num-ink); }
+.bdnm-badge.relation-same circle { fill: var(--num-echo); stroke: var(--ink); }
+.bdnm-badge.relation-same-root circle { fill: var(--num-tint); }
+.bdnm-badge.relation-different text { fill: var(--mute); }
+.bdnm-badge.is-selected circle { stroke: var(--ink); stroke-width: 4; }
+.bdnm-bridge { stroke: var(--num-line); stroke-width: 2; stroke-dasharray: 3 4; }
+.bdnm-arc { fill: none; stroke: var(--num-ink); stroke-width: 2.4; }
+.bdnm-arc.relation-same-root { stroke-dasharray: 6 4; }
+.bdnm-board-paper { fill: var(--num-paper); stroke: var(--num-line); }
+.bdnm-board-rule { stroke: var(--num-line); stroke-width: 1.5; }
+.bdnm-line { stroke: var(--num-ink); stroke-width: 5; stroke-linecap: round; opacity: .22; }
+.bdnm-line.is-shared { stroke: #c79a16; opacity: .7; }
+.bdnm-cell-hit { fill: transparent; stroke: none; }
+.bdnm-cell.is-echo .bdnm-cell-hit { fill: rgba(243, 220, 116, .45); }
+.bdnm-cell.is-filled .bdnm-cell-hit { fill: rgba(231, 240, 234, .9); stroke: var(--num-ink); stroke-dasharray: 5 4; }
+.bdnm-ring { fill: none; stroke: var(--num-ink); stroke-width: 2.2; }
+.side-b .bdnm-ring { stroke: var(--person-b, #a8326d); stroke-dasharray: 5 3; }
+.side-a .bdnm-ring { stroke: var(--person-a, #3b3a8f); }
+.bdnm-digit { font: 800 26px var(--font); fill: var(--ink); }
+.bdnm-cell.is-missing .bdnm-digit { fill: #b4bdb8; font-weight: 500; }
+.bdnm-cell-note { font: 600 13px var(--font); fill: var(--num-ink); }
+.bdnm-mid-note { font: 700 15px var(--font); fill: var(--mute); }
+.bdnm-band-title { font: 700 15px var(--font); fill: var(--mute); }
+.bdnm-band-name { font: 700 14px var(--font); fill: var(--ink); }
+.bdnm-cycle-col { fill: transparent; stroke: none; }
+.bdnm-cycle.is-current .bdnm-cycle-col { fill: var(--num-tint); }
+.bdnm-cycle.is-echo .bdnm-cycle-col { fill: rgba(243, 220, 116, .5); }
+.bdnm-cycle-a { fill: var(--paper); stroke: var(--person-a, #3b3a8f); stroke-width: 2; }
+.bdnm-cycle-b { fill: var(--paper); stroke: var(--person-b, #a8326d); stroke-width: 2; stroke-dasharray: 4 2; }
+.bdnm-cycle-value { font: 800 16px var(--font); fill: var(--ink); }
+.bdnm-cycle-label { font: 600 13px var(--font); fill: var(--mute); }
+.bdnm-cycle.is-current .bdnm-cycle-label { fill: var(--ink); font-weight: 800; }
+.bdnm-chip:focus-visible, .bdnm-badge:focus-visible, .bdnm-cell:focus-visible, .bdnm-cycle:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bdnm-relation { margin: 0; font-size: 22px; font-weight: 800; }
+.bdnm-path { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.bdnm-row span { color: var(--mute); font-size: 14px; }
+.bdnm-row.relation-same { box-shadow: inset 4px 0 0 var(--num-echo); }
+.bdnm-row.relation-same-root { box-shadow: inset 4px 0 0 var(--num-ink); }
+.bdnm-empty { display: flex; gap: 8px; align-items: center; padding: 30px 12px; color: var(--mute); }
+.bdnm-toolbar { flex-wrap: wrap; }
+.bdnm-dates { display: flex; flex-wrap: wrap; gap: 8px; }
+.bdnm-levels .segments { flex-wrap: wrap; }
+.bdnm-levels .segments button { flex: none; white-space: nowrap; }
+@media (max-width: 860px) {
+  .bdnm-stage { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}
+
+/* ── B09 銀河印記合盤 ── */
+.bdgl-app { --gal-ink: #2e3550; --gal-line: #c9ccd9; --gal-tint: #eceef5; --gal-hit: #e8c536; }
+.bdgl-notice { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border: 1px solid var(--gal-line); background: var(--gal-tint); font-size: 14px; }
+.bdgl-notice .icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.bdgl-stage { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 18px; padding: 16px; }
+.bdgl-figure { min-width: 0; }
+.bdgl-graph { display: block; width: 100%; height: auto; overflow: visible; }
+.bdgl-toolbar { flex-wrap: wrap; }
+.bdgl-modes .segments, .bdgl-candidates { display: flex; flex-wrap: wrap; gap: 8px; }
+.bdgl-modes .segments button { flex: none; white-space: nowrap; }
+.bdgl-glyph { color: var(--seal-ink, var(--gal-ink)); }
+.bdgl-glyph .ds-seal-glyph { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bdgl-card, .bdgl-tile, .bdgl-cell, .bdgl-relations { cursor: pointer; }
+.bdgl-card-paper { fill: var(--seal-tint); stroke: var(--seal-ink); stroke-width: 1.6; }
+.bdgl-card.slot-merged .bdgl-card-paper { stroke-width: 3.4; }
+.bdgl-card.is-portal .bdgl-card-paper { stroke-dasharray: 8 3; }
+.bdgl-card.is-selected .bdgl-card-paper, .bdgl-tile.is-selected rect { stroke: var(--ink); stroke-width: 4; }
+.bdgl-caption { font: 700 14px var(--font); fill: var(--ink); }
+.bdgl-kin { font: 800 26px var(--font); fill: var(--seal-ink); font-variant-numeric: tabular-nums; }
+.bdgl-label { font: 700 15px var(--font); fill: var(--ink); }
+.bdgl-portal-tag { font: 700 12px var(--font); fill: var(--seal-ink); letter-spacing: .08em; }
+.bdgl-tone circle, .bdgl-tone rect { fill: var(--seal-ink); }
+.bdgl-mark-a { fill: var(--person-a, #3b3a8f); }
+.bdgl-mark-b { fill: var(--paper); stroke: var(--person-b, #a8326d); stroke-width: 2.4; stroke-dasharray: 4 2; }
+.bdgl-mark-merged { fill: none; stroke: var(--ink); stroke-width: 2.6; }
+.bdgl-mark-annual { fill: var(--paper); stroke-width: 1.6; }
+.bdgl-mark-annual.side-a { stroke: var(--person-a, #3b3a8f); }
+.bdgl-mark-annual.side-b { stroke: var(--person-b, #a8326d); }
+.bdgl-cross-title { font: 700 13px var(--font); fill: var(--mute); }
+.bdgl-tile rect { fill: var(--seal-tint); stroke: var(--gal-line); stroke-width: 1.2; }
+.bdgl-tile.role-destiny rect { stroke: var(--seal-ink); stroke-width: 2.4; }
+.bdgl-tile.is-hit rect { stroke: var(--gal-hit); stroke-width: 4; }
+.bdgl-tile-kin { font: 700 12px var(--font); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.bdgl-join-line { fill: none; stroke: var(--gal-ink); stroke-width: 2; stroke-dasharray: 5 4; }
+.bdgl-join-text { font: 700 14px var(--font); fill: var(--gal-ink); font-variant-numeric: tabular-nums; }
+.bdgl-relations text { font: 800 16px var(--font); fill: var(--gal-ink); }
+.bdgl-relations.is-none text { font-weight: 500; fill: var(--mute); }
+.bdgl-relations.is-selected text { text-decoration: underline; }
+.bdgl-row-name, .bdgl-col-name { font: 600 11px var(--font); fill: var(--mute); }
+.bdgl-cell-box { fill: var(--paper); stroke: var(--gal-line); stroke-width: .6; }
+.bdgl-cell.is-portal .bdgl-cell-box, .bdgl-legend-portal { fill: #d8dbe8; }
+.bdgl-cell-kin { font: 500 10px var(--font); fill: var(--mute); }
+.bdgl-cell.is-marked .bdgl-cell-kin { fill: var(--ink); font-weight: 800; }
+.bdgl-cell.is-selected .bdgl-cell-box { stroke: var(--ink); stroke-width: 2.4; }
+.bdgl-legend text { font: 600 12px var(--font); fill: var(--ink); }
+.bdgl-card:focus-visible, .bdgl-tile:focus-visible, .bdgl-cell:focus-visible, .bdgl-relations:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.bdgl-research { display: grid; gap: 12px; }
+.bdgl-research-inputs { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.bdgl-kin-input { width: 7em; min-height: var(--tap); padding: 6px 10px; border: 1px solid var(--line); background: var(--paper); font: inherit; font-size: 18px; }
+.bdgl-research-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.bdgl-research-tile { display: grid; justify-items: start; gap: 4px; padding: 10px 12px; border: 1px solid var(--seal-ink); background: var(--seal-tint); color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.bdgl-research-tile .ds-seal-glyph { width: 40px; height: 40px; color: var(--seal-ink); }
+.bdgl-research-tile strong { font-size: 20px; color: var(--seal-ink); }
+.bdgl-research-tile em { font-size: 12px; font-style: normal; font-weight: 700; color: var(--seal-ink); }
+.bdgl-research-sum { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bdgl-relation-list { display: grid; gap: 6px; margin: 0; padding-inline-start: 18px; }
+.bdgl-relation-list strong { margin-inline-end: 6px; }
+.bdgl-roles { margin: 0; font-weight: 700; }
+.bdgl-row span { color: var(--mute); font-size: 14px; }
+.bdgl-row.is-relation { box-shadow: inset 4px 0 0 var(--gal-hit); }
+.bdgl-empty { display: flex; gap: 8px; align-items: center; padding: 30px 12px; color: var(--mute); }
+@media (max-width: 860px) {
+  .bdgl-stage { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+}
+.bdgl-matrix .bdgl-mark-a { fill-opacity: .28; stroke: var(--person-a, #3b3a8f); stroke-width: 2; }
+.bdgl-matrix .bdgl-mark-b { fill: rgba(168, 50, 109, .14); }

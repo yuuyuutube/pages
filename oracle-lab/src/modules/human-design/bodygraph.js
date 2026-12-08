@@ -121,6 +121,9 @@ const curves = channels.map((channel) => {
   return { ...channel, base, left, right };
 });
 
+/** 九中心與通道的幾何，供緣分篇合圖沿用同一張版面（不另畫一套位置）。 */
+export const graphLayout = { width, height, gateRadius, centers, curves };
+
 /** @param {Pick<Chart, 'personality'|'design'>} chart @param {Layer} layer */
 export function layerGates(chart, layer) {
   const personal = new Set(chart.personality.map(({ gate }) => gate));

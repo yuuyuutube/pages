@@ -45,6 +45,33 @@ function appList(bond, active) {
   }));
 }
 
+/** 應用頁的切換列：已開放的應用排成會換行的小籤，一眼看完不必橫向捲動；未開放的收進「尚未開放」。
+ * @param {BondStore} bond @param {string} active @param {{ open: boolean }} memory 重新繪製時保留展開狀態 */
+function appSwitcher(bond, active, memory) {
+  const pair = bond.pairProfiles;
+  const chip = (/** @type {BondApp} */ app) => {
+    const availability = availabilityOf(app, pair);
+    const current = app.id === active;
+    return el('li', {}, el('a', { class: `bond-chip bond-app-${app.scope}`, href: `${href('bond')}/${app.id}`,
+      'aria-current': current ? 'page' : undefined },
+      el('span', { class: 'bond-chip-glyph' }, icon(app.icon)),
+      el('span', { class: 'bond-chip-name' }, app.name),
+      availability ? el('span', { class: `bond-chip-state availability-${availability.state}`, role: 'img',
+        'aria-label': stateText[availability.state], title: stateText[availability.state] },
+        // 資料不足用 ×，不用鎖：鎖在這裡代表「尚未開放」。
+        icon(availability.state === 'blocked' ? 'close' : stateIcon[availability.state])) : null));
+  };
+  const built = bondApps.filter((app) => app.load);
+  const locked = bondApps.filter((app) => !app.load);
+  const lockedList = el('details', { class: 'bond-chip-more' },
+    el('summary', {}, icon('lock'), `尚未開放（${locked.length}）`, icon('chevron')),
+    el('p', {}, '尚未開放的應用只檢查兩人的資料是否足夠。'),
+    el('ul', { class: 'bond-chip-list' }, ...locked.map(chip)));
+  lockedList.open = memory.open || locked.some((app) => app.id === active);
+  lockedList.addEventListener('toggle', () => { memory.open = lockedList.open; });
+  return [el('ul', { class: 'bond-chip-list' }, ...built.map(chip)), lockedList];
+}
+
 /** @param {BondApp} app @param {{ a: Profile; b: Profile } | null} pair */
 function availabilityPanel(app, pair) {
   const heading = el('h2', { id: idFor('availability') }, '資料可用性');
@@ -145,7 +172,8 @@ function mountApp(node, shared, app) {
   const { bond, signal } = shared;
   const main = el('div', { class: 'bond-app-main' });
   const switcherHeading = el('h2', { id: idFor('bond-apps') }, '緣分篇應用');
-  const switcher = el('nav', { class: 'bond-switcher', 'aria-labelledby': switcherHeading.id }, switcherHeading, appList(bond, app.id));
+  const switcherMemory = { open: false };
+  const switcher = el('nav', { class: 'bond-switcher', 'aria-labelledby': switcherHeading.id }, switcherHeading, ...appSwitcher(bond, app.id, switcherMemory));
   const notice = el('p', { class: 'bond-closed' }, icon('lock'),
     `${app.name}將在後續階段開放。目前只檢查資料是否足夠，不顯示任何合盤結果。`);
   const load = app.load;
@@ -157,7 +185,7 @@ function mountApp(node, shared, app) {
     }).catch(() => {
       if (!signal.aborted) loading.replaceWith(el('p', { class: 'form-error', role: 'alert' }, '這個應用沒有載入成功，請重新載入。'));
     });
-    bond.addEventListener('change', () => switcher.replaceChildren(switcherHeading, appList(bond, app.id)), { signal });
+    bond.addEventListener('change', () => switcher.replaceChildren(switcherHeading, ...appSwitcher(bond, app.id, switcherMemory)), { signal });
     node.append(el('div', { class: 'bond-layout is-built' }, switcher, main));
     return;
   }
@@ -172,7 +200,7 @@ function mountApp(node, shared, app) {
   } else {
     main.append(groupPanel(shared, app), notice);
   }
-  bond.addEventListener('change', () => switcher.replaceChildren(switcherHeading, appList(bond, app.id)), { signal });
+  bond.addEventListener('change', () => switcher.replaceChildren(switcherHeading, ...appSwitcher(bond, app.id, switcherMemory)), { signal });
   node.append(el('div', { class: 'bond-layout' }, main, switcher));
 }
 

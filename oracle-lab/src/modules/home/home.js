@@ -9,7 +9,11 @@ import { stageNpc } from '../../ui/npc.js';
 /** @param {import('../../app/config.js').PageContext} context */
 export function mount({ store, signal }) {
   const art = kioskArt();
-  const lines = store.active ? [copy.welcomeBack, ...copy.home.slice(2)] : [...copy.home];
+  // 邀請句每次說都換一個已開放的單元（生辰篇與緣分篇）。
+  const units = [...chapters.filter((route) => route.load).map(({ name }) => name), ...bondApps.filter((app) => app.load).map(({ name }) => name)];
+  const pick = (/** @type {string[]} */ list) => list[Math.floor(Math.random() * list.length)];
+  const invite = () => pick(copy.invites).replace('{unit}', pick(units));
+  const lines = store.active ? [copy.welcomeBack, invite, copy.home[2]] : [copy.home[0], copy.home[1], invite, copy.home[2]];
   const { bubble, clerk, books, bird, faces } = stageNpc(lines, art, signal, { tidbits: copy.tidbits, bird: copy.bird });
   const action = el('a', { class: 'button primary desk-action' });
   const updateAction = () => {

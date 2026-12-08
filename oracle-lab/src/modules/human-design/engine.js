@@ -137,13 +137,25 @@ export function chartAt(instant) {
 /** @param {Chart} chart */
 const signature = ({ personality, design }) => [...personality, ...design].map(({ gate, line }) => `${gate}.${line}`).join(',');
 
-/** @param {BirthInput} input @param {TimeWindow | null} [window] */
+/** 約略時間的預設取樣範圍：填寫時刻前後 30 分鐘（同一天內）。生辰篇與緣分篇共用。
+ * @param {BirthInput['time']} time @returns {TimeWindow | null} */
+export function approximateWindow(time) {
+  if (time.precision !== 'approximate' || !time.value) return null;
+  const shift = (/** @type {number} */ minutes) => {
+    const value = Math.min(23 * 60 + 59, Math.max(0, Number(time.value.slice(0, 2)) * 60 + Number(time.value.slice(3)) + minutes));
+    return `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
+  };
+  return { start: shift(-30), end: shift(30) };
+}
+
+/** 精確時間直接排；約略時間未指定範圍時取前後 30 分鐘；時間未知未指定範圍時取整天。
+ * @param {BirthInput} input @param {TimeWindow | null} [window] */
 export function calculateHumanDesign(input, window = null) {
   const { solar } = convertDate(input.date);
   if (!input.place.timeZone) throw new Error('請先在生辰卡填寫出生地時區，以便換算出生時刻。');
   const civil = resolveCivilDate(solar, input.place.timeZone);
   const birthClock = input.time.precision === 'exact' ? input.time.value : null;
-  const range = birthClock === null ? window ?? { start: '00:00', end: '23:59' } : null;
+  const range = birthClock === null ? window ?? approximateWindow(input.time) ?? { start: '00:00', end: '23:59' } : null;
   const samples = range ? sampleCivilWindow(civil, range, 30)
     : [...new Set([...civil.at(birthClock ?? ''), ...civil.at(birthClock ?? '', 59)])].sort((a, b) => a - b);
   if (!samples.length) throw new Error('這個民用時分因出生地的時鐘跳時而不存在。請核對生辰卡。');

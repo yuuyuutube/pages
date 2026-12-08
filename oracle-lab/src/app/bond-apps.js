@@ -1,4 +1,4 @@
-/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字、B03 紫微、B04 宿曜）。
+/** 緣分篇應用登錄。stage 對應開發階段；load 只有在該階段驗收後才會加上（目前已開放 B01 生肖、B02 八字、B03 紫微、B04 宿曜、B05 西洋占星、B06 人類圖、B07 印度占星、B08 生命靈數、B09 銀河印記）。
  * 篇目選單、首頁進度與緣分篇應用列都由 load 判斷是否開放，不另外維護清單。
  * requires 描述該體系所需的出生資料精確度，用於可用性提示，不代表已有合盤計算。 */
 
@@ -29,18 +29,25 @@ export const bondApps = [
   { id: 'astrology', stage: 'B05', name: '西洋占星合盤', system: '西洋占星', icon: 'stars', scope: 'pair',
     requires: { time: 'preferred', place: 'preferred',
       effects: { time: '上升、宮位與宮位疊加不可用；月亮位置可能有候選', coordinates: '宮位需要出生地經緯度' } },
-    note: '行星相位只需日期與時區；宮位疊加需要時間與地點。' },
+    note: '行星相位只需日期與時區；時間未知時行星以整天範圍表示、不計宮位；宮位疊加與組合盤宮位需要時間與經緯度。',
+    load: () => import('../modules/bond/astrology/view.js') },
   { id: 'human-design', stage: 'B06', name: '人類圖合圖', system: '人類圖', icon: 'bodygraph', scope: 'pair',
     requires: { time: 'preferred', place: 'none', effects: { time: '閘門可能隨時間改變，只能列出候選合圖' } },
-    note: '時間未知時以候選圖呈現，不挑一張冒充確定結果。' },
+    note: '需要出生地時區。約略時間取前後 30 分鐘、時間未知整天取樣，閘門不同時分成候選合圖，不挑一張冒充確定結果。',
+    load: () => import('../modules/bond/human-design/view.js') },
   { id: 'vedic', stage: 'B07', name: '印度占星配對', system: '印度占星', icon: 'stars', scope: 'pair',
     requires: { time: 'preferred', place: 'preferred',
       effects: { time: '月宿可能有候選；上升與宮位不可用', coordinates: '上升與宮位需要出生地經緯度' } },
-    note: 'Ashta Koota 以雙方月亮月宿為準。' },
+    note: 'Ashtakoota 以雙方月亮月宿為準，是傳統婚配評估，不直接套用到友情或工作。約略或未知時間與生辰篇相同，以整個出生日列出月亮候選，分數以範圍表示。',
+    load: () => import('../modules/bond/vedic/view.js') },
   { id: 'numerology', stage: 'B08', name: '生命靈數關係', system: '生命靈數', icon: 'pillars', scope: 'pair',
-    requires: { time: 'none', place: 'none' }, note: '只需國曆生日。' },
+    requires: { time: 'none', place: 'none' },
+    note: '只需公曆生日；農曆生辰換算方式與生辰篇相同。生命靈數沒有可靠的雙人配對規則，只比較可核對的數字結構，不評合不合。',
+    load: () => import('../modules/bond/numerology/view.js') },
   { id: 'galactic', stage: 'B09', name: '銀河印記合盤', system: 'Dreamspell', icon: 'globe', scope: 'pair',
-    requires: { time: 'none', place: 'none' }, note: '只需日期；2 月 29 日出生保留兩個候選。' },
+    requires: { time: 'none', place: 'none' },
+    note: 'Dreamspell 是現代系統，不是古代瑪雅曆法。只需日期；2 月 29 日出生與生辰篇相同，以當地正午為界取替代日，時間跨過正午時保留兩個候選。',
+    load: () => import('../modules/bond/galactic/view.js') },
   { id: 'red-thread', stage: 'B10', name: '紅線研究所', system: '跨體系', icon: 'thread', scope: 'pair',
     requires: { time: 'none', place: 'none' }, note: '彙整已完成的雙人體系，各體系各自標示可用性。' },
   { id: 'timeline', stage: 'B11', name: '關係時光機', system: '跨體系', icon: 'timeline', scope: 'pair',

@@ -29,14 +29,15 @@ function deck(items) {
 }
 
 /**
- * @param {string[]} lines
+ * @param {(string | (() => string))[]} lines 函式會在每次說話時重新產生台詞。
  * @param {SVGSVGElement} art
  * @param {AbortSignal} signal
  * @param {{ tidbits?: { tag: string, text: string }[], bird?: string[] }} [extras]
  */
 export function stageNpc(lines, art, signal, extras = {}) {
   const tag = el('span', { class: 'bubble-tag', hidden: true });
-  const words = el('span', {}, lines[0]);
+  const line = (/** @type {number} */ at) => { const item = lines[at]; return typeof item === 'function' ? item() : item; };
+  const words = el('span', {}, line(0));
   const bubble = el('button', { class: 'bubble npc-speech', type: 'button', title: '下一句' }, tag, words);
   const clerk = el('button', { class: 'stage-clerk', type: 'button', 'aria-label': '和櫃台員說話' });
   // 對話框旁的頭像：誰說話就顯示誰。
@@ -76,7 +77,7 @@ export function stageNpc(lines, art, signal, extras = {}) {
   }
   const advance = () => {
     index = (index + 1) % lines.length;
-    say(lines[index]);
+    say(line(index));
   };
   function resetIdle() {
     clearTimeout(idle);

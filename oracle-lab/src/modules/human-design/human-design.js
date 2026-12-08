@@ -10,7 +10,7 @@ import { speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { bodygraph, layerGates } from './bodygraph.js';
 import { authorities, bodyNames, centerData, centerIds, channels, definitions, gateHexagrams, profileLines, streams, types } from './data.js';
-import { calculateHumanDesign } from './engine.js';
+import { approximateWindow, calculateHumanDesign } from './engine.js';
 import { openHumanDesignExport } from './exports.js';
 import { channelMeanings, gateMeanings, knowledgeSources } from './knowledge.js';
 
@@ -288,7 +288,7 @@ export function mount({ store, signal }) {
       `${displayDate(profile.birth.date)} · ${clock.precision === 'unknown' ? '時間不詳' : clock.value}`));
     const tools = el('div', { class: 'inline-tools hd-edit' }, edit, button);
     const timeWindow = el('details', { class: 'hd-window' }, el('summary', {}, '限定出生時間範圍'),
-      el('p', { class: 'hd-meta' }, '可填同一天的起訖。留空時取樣出生地的整天。'),
+      el('p', { class: 'hd-meta' }, profile.birth.time.precision === 'approximate' ? `可填同一天的起訖。留空時取樣約略時間前後 30 分鐘（${approximateWindow(profile.birth.time)?.start}–${approximateWindow(profile.birth.time)?.end}），與緣分篇相同。` : '可填同一天的起訖。留空時取樣出生地的整天。'),
       el('div', { class: 'inline-tools' }, start.node, end.node));
     setup.replaceChildren(el('div', { class: 'hd-setup-top' }, description, tools), ...(exact ? [] : [timeWindow]), error);
   }

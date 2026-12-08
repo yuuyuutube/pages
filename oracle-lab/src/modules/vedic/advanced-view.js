@@ -5,7 +5,7 @@ import { datePicker, timePicker } from '../../ui/date-time-picker.js';
 import { el } from '../../ui/dom.js';
 import { picker, segments } from '../../ui/fields.js';
 import { atInstant, ayanamsas, calculateVedic } from './engine.js';
-import { ashtaKoota } from './koota.js';
+import { ashtaKoota, kootaCombos, moonOptions } from './koota.js';
 import { grahas, houses, nakshatras, signs } from './knowledge.js';
 import { panchangAt } from './panchang.js';
 import { ashtakavarga, equalHouse, gochara, yogaNotes, yogaPatterns } from './techniques.js';
@@ -158,7 +158,7 @@ export function kootaPanel(chart, first, profiles, signal) {
   const show = el('div', {});
   /** @type {import('./koota.js').KootaDirection} */
   let direction = 'symmetric';
-  /** @type {Chart[]} */
+  /** @type {import('./koota.js').MoonOption[]} */
   let candidates = [];
   let index = 0;
   const person = picker('第二張生辰卡', others.map(({ id, nickname }) => ({ value: id, label: nickname })), '',
@@ -177,11 +177,10 @@ export function kootaPanel(chart, first, profiles, signal) {
     candidates = [];
     index = 0;
     try {
-      const result = calculateVedic(partner.birth);
-      if (result.kind !== 'chart') throw new Error('請替第二人填寫確切生時，以定位月亮的星座、月宿和足。');
-      candidates = result.charts;
-      if (candidates.length > 1) show.append(picker('第二人出生候選', candidates.map((item, i) =>
-        ({ label: `候選 ${i + 1} · ${nakshatras[item.positions[1].nakshatra].name}第 ${item.positions[1].pada} 足`, value: String(i) })),
+      // 與緣分篇相同：確切時間用本命盤的月亮；約略或未知時間列出當天可能的每一足，分數以範圍呈現。
+      candidates = moonOptions(calculateVedic(partner.birth));
+      if (candidates.length > 1) show.append(picker('第二人可能的月亮', candidates.map((item, i) =>
+        ({ label: `候選 ${i + 1} · ${nakshatras[item.nakshatra].name}第 ${item.pada} 足`, value: String(i) })),
       '0', (value) => { index = Number(value); render(); }, signal).node);
       render();
     } catch (error) {
@@ -191,12 +190,14 @@ export function kootaPanel(chart, first, profiles, signal) {
   }
   function render() {
     const moonA = chart.positions[1];
-    const moonB = candidates[index].positions[1];
+    const moonB = candidates[index];
     const { points, total, maximum } = ashtaKoota(moonA, moonB, direction);
+    const spread = candidates.length > 1 ? kootaCombos([{ ...moonA, range: null }], candidates, direction).total : null;
     output.replaceChildren(el('p', {}, `月宿 ${nakshatras[moonA.nakshatra].name}／${nakshatras[moonB.nakshatra].name}`),
-      el('p', {}, el('strong', {}, `${total}／${maximum} 分`)),
+      el('p', {}, el('strong', {}, `${total}／${maximum} 分`),
+        spread && spread.min !== spread.max ? `（第二人出生時間不確定，${candidates.length} 個候選的總分在 ${spread.min}–${spread.max} 之間）` : ''),
       el('dl', { class: 'vedic-tiles' }, ...points.map(({ label, score, max, detail }) => definition(label, `${score}／${max}`, detail))));
   }
-  return panel('Ashta Koota · 八項合盤', el('p', { class: 'vedic-muted' }, `第一張生辰卡為${first.nickname}。依兩人的本命月亮比較八項傳統條件。`), person.node, roles,
+  return panel('Ashta Koota · 八項合盤', el('p', { class: 'vedic-muted' }, `第一張生辰卡為${first.nickname}。依兩人的本命月亮比較八項傳統條件。原為傳統婚配評估，不適用於友情或工作。緣分篇的「印度占星配對」有完整的分數構成。`), person.node, roles,
     show, output);
 }
