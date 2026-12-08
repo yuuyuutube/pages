@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Workshop｜像素精修工具</title>
+<meta name="theme-color" content="#14181b">
+<meta name="description" content="匯入 AI 半成品或像素圖，每格取眾數色對齊網格，減色、轉 Game Boy／GBC／GBA 風格，再一格一格精修。">
+<link rel="icon" type="image/svg+xml" href="pixel-editor-icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="pixel-editor-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pixel-editor-apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="Pixel Workshop｜Pixel Art Editor">
+<meta property="og:description" content="匯入、減色，一格一格精修。支援每格眾數色匯入、Game Boy 色盤與掌機風格轉換。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/pixel-editor/">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/pixel-editor/pixel-editor-og.png?v=b211689cb935">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Pixel Workshop：大地色像素風景滿版背景，中央深色方塊寫著 Pixel Art Editor、Pixel Workshop 與『匯入、減色，一格一格精修』">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pixel Workshop｜Pixel Art Editor">
+<meta name="twitter:description" content="匯入、減色，一格一格精修。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/pixel-editor/pixel-editor-og.png?v=b211689cb935">
+<meta name="twitter:image:alt" content="Pixel Workshop：Pixel Art Editor，匯入、減色，一格一格精修。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <strong>▦ Pixel Workshop</strong>
+  <div class="actions">
+    <button id="newBtn">新畫布</button>
+    <button id="importBtn">匯入圖片</button>
+    <button id="loadBtn">載入專案</button>
+    <button id="saveBtn">儲存專案</button>
+    <button id="pngBtn">原尺寸 PNG</button>
+    <button id="largeBtn">放大 PNG</button>
+    <button id="viewBtn">畫面 PNG（含網格）</button>
+  </div>
+</header>
+
+<div id="mTop">
+  <button id="mMenuBtn" data-panel="mMenu" aria-label="檔案選單"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button id="mUndo" aria-label="復原"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button id="mRedo" aria-label="重做"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  <button id="mZoom" aria-label="符合畫面"></button>
+  <button id="mAdjustBtn" data-panel="sidebar" aria-label="調整"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M16 6h4M4 12h2M10 12h10M4 18h11M19 18h1"/><path d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg></button>
+</div>
+
+<main>
+  <aside id="sidebar">
+    <section>
+      <h3>工具</h3>
+      <div class="tools desktop-only">
+        <button data-tool="pencil" class="active">鉛筆 B</button>
+        <button data-tool="eraser">橡皮擦 E</button>
+        <button data-tool="picker">吸色 I</button>
+        <button data-tool="fill">填色 G</button>
+        <button data-tool="line">直線 L</button>
+        <button data-tool="pan">移動 M</button>
+      </div>
+      <div class="row">
+        <label for="brush">筆刷</label>
+        <select id="brush">
+          <option value="1">1 px</option>
+          <option value="2">2 px</option>
+          <option value="3">3 px</option>
+          <option value="4">4 px</option>
+          <option value="8">8 px</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>
+          <input type="checkbox" id="pickerReturn" checked>
+          吸色後返回上一工具
+        </label>
+      </div>
+      <div class="row" id="penOnlyRow" hidden>
+        <label>
+          <input type="checkbox" id="penOnly" checked>
+          只用觸控筆畫，手指平移縮放
+        </label>
+      </div>
+      <div class="row" id="mGridSlot"></div>
+      <div class="row desktop-only">
+        <button id="undoBtn">復原</button>
+        <button id="redoBtn">重做</button>
+      </div>
+      <div class="small desktop-only">
+        填色採四方向、精確 RGBA 比對。<br>
+        橡皮擦產生完全透明像素，不產生柔邊。<br>
+        Alt＋點擊（觸控：長按）：暫時吸色，不切換工具。
+      </div>
+    </section>
+
+    <section id="colorSection">
+      <h3>目前顏色</h3>
+      <div class="row">
+        <input id="color" type="color" value="#264f49" aria-label="目前顏色">
+        <input id="hex" type="text" value="#264f49" maxlength="7"
+               aria-label="十六進位色碼">
+      </div>
+      <button id="addColorBtn">加入色盤</button>
+    </section>
+
+    <section>
+      <h3>工作色盤</h3>
+      <div id="palette"></div>
+      <div class="row">
+        <button id="mergeBtn" class="primary">整理／手動合併顏色</button>
+        <button id="extractBtn">擷取常用色</button>
+      </div>
+      <div class="small">
+        快速色票最多 32 色。<br>
+        「整理／合併」會列出全圖所有可見 RGB 色，
+        並實際替換圖片中的顏色。
+      </div>
+    </section>
+
+    <section>
+      <h3>像素整理</h3>
+      <div class="row">
+        <select id="colorLimit">
+          <option value="4">4 色</option>
+          <option value="8" selected>8 色</option>
+          <option value="12">12 色</option>
+          <option value="16">16 色</option>
+        </select>
+        <button id="quantizeBtn">量化色盤</button>
+      </div>
+      <div class="row">
+        <button id="gbBtn">轉 Game Boy 4 色</button>
+      </div>
+      <div class="row">
+        <button id="hhBtn">掌機風格（GBC／GBA）</button>
+      </div>
+      <div class="row">
+        <button id="binaryBtn">硬化透明度</button>
+      </div>
+      <div class="small">
+        量化採 weighted median-cut，不加 dithering。<br>
+        Game Boy 轉換依亮度分 4 階，可調門檻與 Bayer 抖色。<br>
+        掌機風格只追求 GBC／GBA 氛圍，不套用主機的 8×8 格色盤限制。<br>
+        硬化透明度：Alpha ≥ 128 變不透明，其餘變透明。
+        皆可復原。
+      </div>
+    </section>
+
+    <section id="exportSection">
+      <h3>輸出預覽</h3>
+      <div class="row">
+        <label for="exportScale">放大倍數</label>
+        <select id="exportScale">
+          <option value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8" selected>8×</option>
+          <option value="16">16×</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>
+          <input type="checkbox" id="viewChecker" checked>
+          畫面 PNG 透明處畫棋盤格
+        </label>
+      </div>
+      <div class="row">
+        <label>
+          <input type="checkbox" id="viewLcd">
+          畫面 PNG 加 LCD 網點
+        </label>
+      </div>
+      <div class="small">
+        原尺寸／放大 PNG 不含編輯網格。<br>
+        「畫面 PNG」照目前倍率輸出整張畫布，網格與畫面顯示一致。<br>
+        LCD 網點：每格右、下緣加一道同色壓暗的細縫，模擬掌機螢幕；
+        3× 以上才有效，建議關閉網格搭配使用。<br>
+        放大採 nearest-neighbor。<br>
+        畫布、色盤與設定會自動存到此瀏覽器，重新開啟時自動還原；
+        復原紀錄不保存。換瀏覽器、清除網站資料前，請另存 JSON 專案。<br>
+        復原保留最近操作，受記憶體上限限制。
+      </div>
+    </section>
+
+    <section class="small desktop-only">
+      <h3>快捷鍵</h3>
+      <kbd>B</kbd> 鉛筆 · <kbd>E</kbd> 橡皮擦<br>
+      <kbd>I</kbd> 吸色 · <kbd>G</kbd> 填色<br>
+      <kbd>L</kbd> 直線 · <kbd>M</kbd> 移動<br>
+      <kbd>H</kbd> 網格 · <kbd>0</kbd> 符合畫面<br>
+      <kbd>Ctrl / ⌘ Z</kbd> 復原<br>
+      <kbd>Ctrl / ⌘ Shift Z</kbd> 重做<br>
+      <kbd>Ctrl / ⌘ S</kbd> 儲存專案<br>
+      空白＋拖曳／中鍵拖曳：平移<br>
+      Ctrl / ⌘＋滾輪：縮放<br>
+      觸控：兩指捏合縮放、拖曳平移<br>
+      兩指輕點復原 · 三指輕點重做<br>
+      長按吸色，按住拖曳可換色
+    </section>
+  </aside>
+
+  <div class="workspace">
+    <div class="viewbar">
+      <button id="zoomOut">−</button>
+      <span id="zoomLabel">8×</span>
+      <button id="zoomIn">＋</button>
+      <button id="zoomFit">符合畫面</button>
+      <label id="gridLabel"><input type="checkbox" id="gridToggle" checked> 網格</label>
+      <span id="dimensions" class="small"></span>
+      <span id="autosaveState" class="small" role="status"></span>
+    </div>
+    <div id="viewport">
+      <div id="wrap">
+        <div id="stage">
+          <canvas id="canvas" width="128" height="80"></canvas>
+          <div id="grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="mBottom">
+  <div id="mPaletteBar">
+    <button id="mColorBtn" data-panel="colorSheet" aria-label="目前顏色"
+            style="background:#264f49"></button>
+  </div>
+  <div id="mTools">
+    <button data-tool="pencil" class="active"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.83 2.83 0 1 0-4-4L4 16v4"/><path d="M13.5 6.5l4 4"/></svg>鉛筆</button>
+    <button data-tool="eraser"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20"/><path d="M18 13.3L11.7 7"/></svg>橡皮</button>
+    <button data-tool="picker"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 7l6 6"/><path d="M4 16L15.7 4.3a1 1 0 0 1 1.4 0l2.6 2.6a1 1 0 0 1 0 1.4L8 20H4v-4z"/></svg>吸色</button>
+    <button data-tool="fill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13.5L11 6l7.5 7.5L11 21z"/><path d="M11 6V3"/><path d="M20 16.5c0 1.5-1 2.3-1 3a1 1 0 0 0 2 0c0-.7-1-1.5-1-3z"/></svg>填色</button>
+    <button data-tool="line"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7"/><path d="M3 17h4v4H3zM17 3h4v4h-4z"/></svg>直線</button>
+    <button data-tool="pan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg>移動</button>
+  </div>
+</div>
+
+<div id="status" role="status">準備就緒。</div>
+<div id="mScrim"></div>
+<div id="mMenu">
+  <div id="mInfo"><span id="mStats"></span></div>
+  <button data-proxy="newBtn">新畫布</button>
+  <button data-proxy="importBtn">匯入圖片</button>
+  <button data-proxy="loadBtn">載入專案</button>
+  <button data-proxy="saveBtn">儲存專案</button>
+  <button id="mExport">匯出 PNG…</button>
+  <button id="mHelp">手勢說明</button>
+</div>
+<div id="colorSheet"></div>
+<div id="toast" role="status"></div>
+<div id="pickLoupe" hidden><canvas width="72" height="72"></canvas><span></span></div>
+
+<input id="imageFile" type="file" accept="image/*" hidden>
+<input id="projectFile" type="file" accept=".json,application/json" hidden>
+
+<dialog id="importDialog" class="full">
+  <h2>匯入到低解析度畫布</h2>
+  <div id="sourceInfo" class="small"></div>
+  <div class="import-previews">
+    <figure>
+      <figcaption class="small">原圖＋取樣網格</figcaption>
+      <canvas id="thumb" class="preview checker"
+              aria-label="待匯入圖片預覽"></canvas>
+    </figure>
+    <figure>
+      <figcaption class="small">匯入結果</figcaption>
+      <canvas id="importResult" class="preview checker"
+              aria-label="匯入結果預覽"></canvas>
+    </figure>
+  </div>
+  <div class="row">
+    <label>寬 <input id="importW" type="number" min="1" max="512"></label>
+    <label>高 <input id="importH" type="number" min="1" max="512"></label>
+    <label for="importMode">取樣</label>
+    <select id="importMode">
+      <option value="mode" selected>每格眾數色</option>
+      <option value="center">每格中心點</option>
+    </select>
+  </div>
+  <div class="row">
+    <span>網格偏移</span>
+    <label>X <input id="importOffsetX" type="number" step="0.5" value="0"></label>
+    <label>Y <input id="importOffsetY" type="number" step="0.5" value="0"></label>
+    <span class="small">原圖 px；正值＝網格往右／下移</span>
+  </div>
+  <div id="importInfo" class="small"></div>
+  <p>
+    請填「原始邏輯像素數」，不是放大圖片的尺寸。
+    「眾數色」取每格中出現最多的顏色（近似色先歸為一組再投票），
+    可濾掉 AI 圖格線邊緣的雜色與漸層；結果只使用原圖中真實存在的顏色。
+    若結果出現雙線或鋸齒，通常是網格偏移或寬高不對。
+  </p>
+  <p class="small">
+    每個方向最多 512 px。匯入會替換目前畫布，但可復原。
+    預填尺寸只是起始建議，不是自動辨識結果。
+  </p>
+  <div class="dialog-actions">
+    <button id="cancelImport">取消</button>
+    <button id="confirmImport" class="primary">匯入</button>
+  </div>
+</dialog>
+
+<dialog id="mergeDialog" class="full">
+  <h2>整理工作色盤／手動合併</h2>
+  <div id="mergeInfo" class="small"></div>
+
+  <div class="target-panel">
+    <strong>① 指定最後要保留的顏色</strong>
+    <div class="row">
+      <input id="mergeTargetColor" type="color" value="#264f49"
+             aria-label="合併保留色">
+      <input id="mergeTargetHex" type="text" value="#264f49"
+             maxlength="7" aria-label="保留色色碼">
+      <button id="useCurrentColor">使用目前筆刷色</button>
+    </div>
+    <div class="small">
+      可輸入新色碼，或點下方任一色的「保留此色」。
+      指定保留色本身不會立刻修改圖片。
+    </div>
+  </div>
+
+  <strong>② 勾選要被替換的來源顏色</strong>
+
+  <div class="row">
+    <input id="mergeSearch" type="text" placeholder="搜尋 HEX，例如 264f"
+           aria-label="搜尋色碼">
+    <select id="mergeSort" aria-label="顏色排序">
+      <option value="near">接近保留色優先</option>
+      <option value="count">使用像素多到少</option>
+      <option value="hue">依色相排列</option>
+      <option value="hex">依 HEX 排列</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <button id="selectPage">勾選本頁</button>
+    <button id="clearSelection">清除全部勾選</button>
+    <span class="small">換頁／搜尋不會清除已勾選的來源色。</span>
+  </div>
+
+  <div id="mergeList"></div>
+
+  <div class="row">
+    <button id="previousPage">上一頁</button>
+    <span id="mergePageInfo" class="small"></span>
+    <button id="nextPage">下一頁</button>
+  </div>
+
+  <div id="mergeSummary" class="merge-summary" role="status"></div>
+  <p class="small">
+    精確比對來源 RGB，不會自動包含其他近似色。
+    「接近」排序使用加權 RGB 距離，僅供人工判斷。<br>
+    合併保留原本 Alpha，忽略完全透明像素。
+    一次合併算一次復原；成功後可繼續整理下一組。
+  </p>
+
+  <div class="dialog-actions">
+    <button id="mergeUndo">復原上一操作</button>
+    <button id="closeMerge">完成／關閉</button>
+    <button id="applyMerge" class="primary">合併所選顏色</button>
+  </div>
+</dialog>
+
+<dialog id="gbDialog" class="full">
+  <h2>轉換為 Game Boy 4 色</h2>
+  <div class="import-previews">
+    <figure>
+      <figcaption class="small">目前畫布</figcaption>
+      <canvas id="gbBefore" class="preview checker"
+              aria-label="轉換前預覽"></canvas>
+    </figure>
+    <figure>
+      <figcaption class="small">轉換後</figcaption>
+      <canvas id="gbAfter" class="preview checker"
+              aria-label="轉換後預覽"></canvas>
+    </figure>
+  </div>
+
+  <div class="row">
+    <label for="gbPreset">色盤</label>
+    <select id="gbPreset"></select>
+    <input id="gbC0" type="color" aria-label="最暗色">
+    <input id="gbC1" type="color" aria-label="次暗色">
+    <input id="gbC2" type="color" aria-label="次亮色">
+    <input id="gbC3" type="color" aria-label="最亮色">
+  </div>
+  <div class="row">
+    <textarea id="gbHexInput" rows="2"
+              placeholder="貼上 4 個色碼，例如 Lospec 的 .hex 內容（一行一個）"
+              aria-label="貼上自訂色盤 HEX"></textarea>
+    <button id="gbHexApply">套用色碼</button>
+  </div>
+  <div id="gbHexHint" class="small"></div>
+
+  <div class="slider-grid">
+    <label for="gbT1">最暗｜次暗</label>
+    <input id="gbT1" type="range" min="1" max="255">
+    <span id="gbT1Value" class="small"></span>
+    <label for="gbT2">次暗｜次亮</label>
+    <input id="gbT2" type="range" min="1" max="255">
+    <span id="gbT2Value" class="small"></span>
+    <label for="gbT3">次亮｜最亮</label>
+    <input id="gbT3" type="range" min="1" max="255">
+    <span id="gbT3Value" class="small"></span>
+  </div>
+  <div class="row">
+    <button id="gbAuto">自動門檻（依亮度四等分）</button>
+  </div>
+
+  <div class="row">
+    <label for="gbDither">抖色</label>
+    <select id="gbDither">
+      <option value="0" selected>無</option>
+      <option value="2">Bayer 2×2</option>
+      <option value="4">Bayer 4×4</option>
+      <option value="8">Bayer 8×8</option>
+    </select>
+    <label>強度 <input id="gbStrength" type="range" min="0" max="100" value="50"></label>
+    <span id="gbStrengthValue" class="small"></span>
+  </div>
+
+  <div id="gbInfo" class="small"></div>
+  <p class="small">
+    亮度 = 0.299R＋0.587G＋0.114B，低於門檻歸入較暗一階。
+    透明度維持原樣，可復原。Pocket 灰沒有官方色碼，此為近似值；
+    其餘色盤取自 Lospec。所有色盤套用時依亮度由暗到亮排序，可直接改色。
+  </p>
+  <div class="dialog-actions">
+    <button id="cancelGb">取消</button>
+    <button id="applyGb" class="primary">轉換</button>
+  </div>
+</dialog>
+
+<dialog id="hhDialog" class="full">
+  <h2>掌機風格（GBC／GBA 氛圍）</h2>
+  <div class="import-previews">
+    <figure>
+      <figcaption class="small">目前畫布</figcaption>
+      <canvas id="hhBefore" class="preview checker"
+              aria-label="轉換前預覽"></canvas>
+    </figure>
+    <figure>
+      <figcaption class="small">轉換後</figcaption>
+      <canvas id="hhAfter" class="preview checker"
+              aria-label="轉換後預覽"></canvas>
+    </figure>
+  </div>
+
+  <div class="row">
+    <label for="hhPreset">風格</label>
+    <select id="hhPreset">
+      <option value="gbc">GBC 風：色少、偏淡</option>
+      <option value="gba">GBA 風：色多、明亮飽和</option>
+    </select>
+    <span class="small">切換風格會重設下方數值</span>
+  </div>
+
+  <div class="slider-grid">
+    <label for="hhColors">色數</label>
+    <input id="hhColors" type="range" min="2" max="128">
+    <span id="hhColorsValue" class="small"></span>
+    <label for="hhTone">LCD 色調</label>
+    <input id="hhTone" type="range" min="0" max="100">
+    <span id="hhToneValue" class="small"></span>
+  </div>
+
+  <div class="row">
+    <label for="hhDither">抖色</label>
+    <select id="hhDither">
+      <option value="0">無</option>
+      <option value="2">Bayer 2×2</option>
+      <option value="4">Bayer 4×4</option>
+      <option value="8">Bayer 8×8</option>
+    </select>
+    <label>強度 <input id="hhStrength" type="range" min="0" max="100"></label>
+    <span id="hhStrengthValue" class="small"></span>
+  </div>
+
+  <div id="hhInfo" class="small"></div>
+  <p class="small">
+    流程：LCD 色調 → median-cut 減色 → 對齊 15-bit 色（每色版 32 階）→ 抖色。
+    LCD 色調參考模擬器的螢幕色彩校正（近似值）：GBC 偏淡、略降飽和；
+    GBA 模擬初代無背光螢幕，偏暗。只追求氛圍，不套用 8×8 格色盤限制。
+    透明度維持原樣，可復原。
+  </p>
+  <div class="dialog-actions">
+    <button id="cancelHh">取消</button>
+    <button id="applyHh" class="primary">轉換</button>
+  </div>
+</dialog>
+
+<dialog id="newDialog">
+  <h2>新畫布</h2>
+  <div class="row">
+    <label>寬 <input id="newW" type="number" min="1" max="512"></label>
+    <label>高 <input id="newH" type="number" min="1" max="512"></label>
+  </div>
+  <div class="row">
+    <label for="newPalette">色盤</label>
+    <select id="newPalette">
+      <option value="default" selected>預設色盤</option>
+      <option value="keep">保留目前色盤</option>
+      <option value="empty">空白色盤</option>
+    </select>
+  </div>
+  <p class="small">
+    每個方向 1～512 px。會替換目前畫布，但可復原。<br>
+    同系列作品要沿用同一組顏色時，選「保留目前色盤」；選擇會記住。
+  </p>
+  <div class="dialog-actions">
+    <button id="cancelNew">取消</button>
+    <button id="confirmNew" class="primary">建立</button>
+  </div>
+</dialog>
+
+<dialog id="exportDialog">
+  <h2>匯出 PNG</h2>
+  <div id="exportSlot"></div>
+  <div class="row">
+    <button data-proxy="pngBtn">原尺寸 PNG</button>
+    <button data-proxy="largeBtn">放大 PNG</button>
+    <button data-proxy="viewBtn">畫面 PNG（含網格）</button>
+  </div>
+  <div class="dialog-actions">
+    <button id="closeExport">關閉</button>
+  </div>
+</dialog>
+
+<dialog id="messageDialog">
+  <p id="messageText"></p>
+  <div class="dialog-actions">
+    <button id="messageCancel">取消</button>
+    <button id="messageOk" class="primary">確定</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
