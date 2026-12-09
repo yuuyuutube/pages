@@ -143,7 +143,6 @@ function highlightsView(result) {
   const items = pickChartHighlights(result, detectors, rarityTable, highlightVersion).map(({ detector, found, rarity }) =>
     ({ name: detector.name, title: found.title, rarity }));
   return highlightSection({ title: '九星亮點', items, className: 'ki-highlights',
-    empty: '這張盤沒有抽樣比例低於 35% 的重合結構。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, samplingNote) });
 }
 

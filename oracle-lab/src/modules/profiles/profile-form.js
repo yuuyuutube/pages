@@ -23,6 +23,7 @@ export function editProfile(store, signal, profile, returnFocus) {
   const savedLunar = birth?.date.calendar === 'lunar' ? birth.date : null;
   let calendar = birth?.date.calendar ?? 'gregorian';
   let precision = birth?.time.precision ?? 'exact';
+  let dst = birth?.time.precision !== 'unknown' && birth?.time.dst === 'clock' ? 'clock' : 'standard';
   let traditionalParameter = birth?.traditionalParameter ?? '';
   let leap = savedLunar?.leap ?? false;
 
@@ -68,8 +69,13 @@ export function editProfile(store, signal, profile, returnFocus) {
   function updatePrecision(next) {
     precision = next === 'exact' || next === 'approximate' ? next : 'unknown';
     time.node.hidden = precision === 'unknown';
+    dstField.hidden = precision === 'unknown';
   }
 
+  const dstField = el('div', { class: 'dst-field' },
+    segments('夏令時間', [{ value: 'standard', label: '扣回標準時間' }, { value: 'clock', label: '依鐘錶時間' }], dst,
+      (next) => { dst = next === 'clock' ? 'clock' : 'standard'; }),
+    el('p', { class: 'field-hint' }, '出生在夏令時間時，八字、紫微、河洛、奇門預設扣回標準時間再取日柱與時辰，這是中文命理排盤的通行作法。不在夏令時間出生則沒有差別。'));
   const dateType = segments('曆別', [{ value: 'gregorian', label: '公曆' }, { value: 'lunar', label: '農曆' }], calendar, updateCalendar);
   const clockType = segments('時間精確度', [
     { value: 'unknown', label: '不知道' }, { value: 'approximate', label: '約略' }, { value: 'exact', label: '確切' },
@@ -166,7 +172,7 @@ export function editProfile(store, signal, profile, returnFocus) {
   const save = el('button', { class: 'button primary', type: 'submit' }, '儲存');
   const cancel = button('取消', 'outline', () => dialog.close());
   const form = el('form', { class: 'dialog-body profile-form' }, nickname.node, tagGroup, dateType, date.node, lunar,
-    clockType, time.node, place, error, el('div', { class: 'dialog-actions' }, cancel, save));
+    clockType, time.node, dstField, place, error, el('div', { class: 'dialog-actions' }, cancel, save));
 
   const dialog = openDialog({ title: profile ? '編輯生辰卡' : '新增生辰卡', content: form, wide: true, signal, returnFocus });
   dialog.addEventListener('close', () => setup.abort(), { once: true });
@@ -184,7 +190,7 @@ export function editProfile(store, signal, profile, returnFocus) {
       const preset = countryById(region);
       const input = validateBirth({
         date: calendar === 'gregorian' ? { calendar, date: date.value } : { calendar, year, month, day, leap },
-        time: precision === 'unknown' ? { precision } : { precision, value: time.value },
+        time: precision === 'unknown' ? { precision } : { precision, value: time.value, ...(dst === 'clock' ? { dst } : {}) },
         place: {
           country: preset ? (preset.id === 'tw' && birth?.place.country === '臺灣' ? '臺灣' : preset.name)
             : region === 'other' ? otherCountry.input.value.trim() : '',

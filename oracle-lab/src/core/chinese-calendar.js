@@ -124,3 +124,70 @@ export function sampleCivilWindow(civil, { start, end }, stepMinutes) {
   });
   return [...samples].sort((a, b) => a - b);
 }
+
+/** @typedef {import('./contracts.js').BirthInput} BirthInputForClock */
+
+/** 時區在某年的標準時間偏移（毫秒）：取 1 月與 7 月中旬的較小值，南北半球皆適用。
+ * @param {string} zone @param {number} year */
+export function standardOffset(zone, year) {
+  const formatter = new Intl.DateTimeFormat('en-US', { ...formatterOptions, timeZone: zone });
+  const probe = (/** @type {number} */ month) => { const instant = Date.UTC(year, month, 15, 12); return localWall(formatter, instant) - instant; };
+  return Math.min(probe(0), probe(6));
+}
+
+/** @param {number} offset */
+function fixedZone(offset) {
+  if (offset % hourMs === 0) {
+    const hours = offset / hourMs;
+    return hours === 0 ? 'Etc/GMT' : `Etc/GMT${hours > 0 ? '-' : '+'}${Math.abs(hours)}`;
+  }
+  const minutes = Math.abs(offset) / 60_000;
+  const label = `${offset > 0 ? '+' : '-'}${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: label });
+    return label;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 夏令時間口徑。出生時刻落在夏令時間時，預設把生辰卡的鐘錶時間扣回當地標準時間，
+ * 並改用同一標準偏移的固定時區，絕對時點不變，只改變取日柱與時辰的鐘錶。
+ * 生辰卡的 time.dst 為 'clock' 時保留鐘錶時間，只加上提示。
+ * @param {BirthInputForClock} input
+ * @returns {{ input: BirthInputForClock; warning: import('./contracts.js').CalculationWarning | null; shiftMinutes: number }}
+ */
+export function standardTimeBirth(input) {
+  const none = { input, warning: null, shiftMinutes: 0 };
+  const { time, place } = input;
+  if (time.precision === 'unknown' || !place.timeZone) return none;
+  let solar;
+  try { solar = convertDate(input.date).solar; } catch { return none; }
+  const instants = resolveCivilDate(solar, place.timeZone).at(time.value);
+  if (instants.length !== 1) return none;
+  const [instant] = instants;
+  const formatter = new Intl.DateTimeFormat('en-US', { ...formatterOptions, timeZone: place.timeZone });
+  const offset = localWall(formatter, instant) - instant;
+  const standard = standardOffset(place.timeZone, Number(solar.slice(0, 4)));
+  if (offset <= standard) return none;
+  const shiftMinutes = Math.round((offset - standard) / 60_000);
+  const wall = new Date(instant + standard).toISOString();
+  const clock = wall.slice(11, 16);
+  if (time.dst === 'clock') {
+    return { input, shiftMinutes, warning: { kind: 'calendar', code: 'dst-clock',
+      message: `出生時刻在夏令時間內，鐘錶比標準時間快 ${shiftMinutes} 分鐘。依生辰卡設定，按鐘錶時間 ${time.value} 取日柱與時辰；扣回標準時間是 ${clock}。` } };
+  }
+  const zone = fixedZone(standard);
+  if (!zone) {
+    return { input, shiftMinutes, warning: { kind: 'calendar', code: 'dst-unsupported',
+      message: `出生時刻在夏令時間內，但這個瀏覽器無法表示標準時間偏移，暫按鐘錶時間 ${time.value} 排盤；扣回標準時間是 ${clock}。` } };
+  }
+  return {
+    shiftMinutes,
+    input: { ...input, date: { calendar: 'gregorian', date: wall.slice(0, 10) },
+      time: { precision: time.precision, value: clock }, place: { ...place, timeZone: zone } },
+    warning: { kind: 'calendar', code: 'dst-standard',
+      message: `出生時刻在夏令時間內，鐘錶比標準時間快 ${shiftMinutes} 分鐘。已扣回標準時間 ${clock} 取日柱與時辰；可在生辰卡改為依鐘錶時間。` },
+  };
+}

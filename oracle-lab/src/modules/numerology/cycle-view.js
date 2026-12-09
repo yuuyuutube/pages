@@ -26,7 +26,6 @@ export function numerologyHighlights(result) {
   const items = pickChartHighlights(result, detectors, rarityTable, highlightVersion).map(({ detector, found, rarity }) =>
     ({ name: detector.name, title: found.title, rarity }));
   return highlightSection({ title: '靈數亮點', items, className: 'num-highlights',
-    empty: '這組生日沒有抽樣比例低於 35% 的結構。九宮格與週期仍可在下方逐項查看。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}出生年代會改變數字出現的次數。`) });
 }
 

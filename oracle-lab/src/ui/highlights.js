@@ -28,20 +28,30 @@ export function headlineCard({ title = '命盤骨架', lead, facts, className = 
 /** 亮點卡：沿用紅線研究所的版面，罕見度以抽樣比例呈現。
  * @typedef {{ system?: string; name: string; title: string; rarity: { hits: number; pairs: number; rate: number }; onShow?: () => void }} HighlightItem */
 
-/** @param {{ title?: string; lead?: string | Node; items: HighlightItem[]; empty: string; footnote: string; unit?: string; className?: string }} options */
-export function highlightSection({ title = '亮點', lead, items, empty, footnote, unit = '張', className = '' }) {
+/** 沒有亮點時整段隱藏，不對使用者說「你的盤沒有罕見結構」。
+ * notice 只用在使用者自己切換設定、導致罕見度暫不提供的情況，讓亮點消失有理由可循。
+ * @param {{ title?: string; lead?: string | Node; items: HighlightItem[]; notice?: string; footnote: string; unit?: string; className?: string }} options */
+export function highlightSection({ title = '亮點', lead, items, notice, footnote, unit = '張', className = '' }) {
+  if (!items.length && !notice) {
+    const placeholder = el('section', { class: `highlight-section ${className}`.trim(), 'aria-hidden': 'true' });
+    placeholder.hidden = true;
+    return placeholder;
+  }
   const heading = el('h2', { id: idFor('highlights') }, title);
+  if (!items.length) {
+    return el('section', { class: `paper highlight-section is-notice ${className}`.trim(), 'aria-labelledby': heading.id },
+      heading, el('p', { class: 'highlight-notice' }, notice));
+  }
   return el('section', { class: `paper highlight-section ${className}`.trim(), 'aria-labelledby': heading.id },
     heading,
     lead ? el('p', { class: 'highlight-lead' }, lead) : null,
-    items.length ? el('ol', { class: 'highlight-cards' }, ...items.map((item) => el('li', { class: 'highlight-card' },
+    el('ol', { class: 'highlight-cards' }, ...items.map((item) => el('li', { class: 'highlight-card' },
       item.system ? el('small', {}, item.system) : null,
       el('h3', {}, item.name),
       item.title && item.title !== item.name ? el('p', { class: 'highlight-title' }, item.title) : null,
       el('p', { class: 'highlight-rarity' }, rarityText(item.rarity, unit)),
       el('span', { class: 'highlight-meter', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${meterWidth(item.rarity).toFixed(1)}%` })),
-      item.onShow ? button('查看依據', 'outline', item.onShow) : null)))
-      : el('p', {}, empty),
+      item.onShow ? button('查看依據', 'outline', item.onShow) : null))),
     el('p', { class: 'highlight-footnote' }, footnote));
 }
 

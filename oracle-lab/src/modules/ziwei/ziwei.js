@@ -136,7 +136,6 @@ function highlights(result, show) {
       name: detector.name, title: found.title, rarity,
       onShow: found.target ? () => show(/** @type {string} */ (found.target)) : undefined,
     })),
-    empty: '這張盤沒有抽樣比例低於 35% 的亮點結構，可以從下方的格局對照逐條查看。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}${school}`, '張'),
   });
 }

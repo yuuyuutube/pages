@@ -33,6 +33,7 @@
 .highlight-meter span { display: block; block-size: 100%; background: var(--accent-thread); }
 .highlight-card button { justify-self: start; }
 .highlight-footnote { margin: 0; color: var(--mute); font-size: .8125rem; }
+.highlight-notice { margin: 0; color: var(--mute); font-size: .875rem; }
 
 .life-timeline { display: grid; gap: 6px; min-width: 0; }
 .life-timeline h3 { margin: 0; font-size: 1rem; }

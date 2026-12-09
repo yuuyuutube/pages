@@ -143,3 +143,74 @@ p.ki-cell-marks { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
 @media (prefers-reduced-motion: no-preference) {
   .num-ring-node, .symbol-card { transition: border-color .15s ease; }
 }
+
+/* Stage 06 個人命理總覽 */
+.oracle-page { display: grid; gap: 18px; }
+.oracle-setup { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; }
+.oracle-meta { margin: 0; color: var(--mute); font-size: .875rem; }
+.oracle-result { display: grid; gap: 18px; }
+.oracle-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 18px; border-inline-start: 4px solid var(--orange); }
+.oracle-notice p { margin: 0; }
+.oracle-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.oracle-heading h2, .oracle-section-title { margin: 0; font-size: 1.125rem; }
+.oracle-map-card { display: grid; gap: 10px; padding: clamp(12px, 2.4vw, 24px); }
+.oracle-map { position: relative; inline-size: min(100%, 620px); aspect-ratio: 1; margin-inline: auto; }
+.oracle-orbit { position: absolute; left: 50%; top: 50%; inline-size: var(--r); block-size: var(--r); transform: translate(-50%, -50%); border: 1px dashed var(--line); border-radius: 50%; pointer-events: none; }
+.oracle-core { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; padding: 10px 14px; background: var(--ink); color: var(--paper); text-align: center; max-inline-size: 30%; }
+.oracle-core span { font-size: .75rem; opacity: .8; }
+.oracle-node { position: absolute; transform: translate(-50%, -50%); padding: 6px 9px; min-block-size: 32px; display: inline-flex; align-items: center; background: var(--card); border: 1px solid var(--ink); color: var(--ink); text-decoration: none; font-size: .8125rem; font-weight: 650; white-space: nowrap; }
+.oracle-node:hover, .oracle-node:focus-visible { background: var(--yellow); }
+.oracle-node[data-status="candidates"], .oracle-node[data-status="partial"] { border-style: dashed; }
+.oracle-node[data-status="unavailable"] { border-style: dotted; color: var(--mute); opacity: .55; }
+.oracle-ring-label { display: none; }
+.oracle-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; color: var(--mute); font-size: .8125rem; }
+.oracle-topics, .oracle-lineage, .oracle-gaps, .oracle-sources { display: grid; gap: 10px; padding: clamp(12px, 2.4vw, 22px); }
+.oracle-topics h2, .oracle-lineage h2 { margin: 0; font-size: 1.125rem; }
+.oracle-topics .segments { flex-wrap: wrap; }
+.oracle-coverage { margin: 0; font-weight: 700; }
+.oracle-coverage[data-coverage="multi"] { color: var(--blue); }
+.oracle-topic-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.oracle-topic-items li { display: grid; gap: 4px; align-content: start; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--blue); min-width: 0; }
+.oracle-topic-items small { color: var(--mute); }
+.oracle-topic-items p { margin: 0; font-size: .875rem; }
+.oracle-topic-items a { font-size: .8125rem; overflow-wrap: anywhere; }
+.oracle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 10px; }
+.oracle-system { display: grid; gap: 10px; align-content: start; padding: 14px; min-width: 0; scroll-margin-top: 80px; }
+.oracle-system[data-status="unavailable"] { border-style: dashed; background: var(--card); }
+.oracle-system header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.oracle-system h3 { margin: 0 auto 0 0; font-size: 1.0625rem; }
+.oracle-system .headline-card { padding: 0; border: 0; box-shadow: none; background: none; }
+.oracle-system .headline-card h2 { font-size: .875rem; color: var(--mute); }
+.oracle-chip { padding: 2px 7px; font-size: .75rem; border: 1px solid var(--line); background: var(--card); }
+.oracle-chip.status-ready { border-color: var(--ink); }
+.oracle-chip.status-candidates, .oracle-chip.status-partial { border-style: dashed; border-color: var(--ink); }
+.oracle-chip.status-unavailable { color: var(--mute); }
+.oracle-chip.audit-partial, .oracle-chip.audit-record { background: #fff6cf; }
+.oracle-note { margin: 0; padding: 6px 10px; background: var(--card); border-inline-start: 3px solid var(--orange); font-size: .875rem; }
+.oracle-lineage ul, .oracle-sensitivity ul, .oracle-sources ul { margin: 0; padding-inline-start: 1.2em; display: grid; gap: 6px; }
+.oracle-lineage li strong { margin-inline-end: 8px; }
+.oracle-lineage li p { margin: 2px 0 0; color: var(--mute); font-size: .875rem; }
+.oracle-gaps summary, .oracle-sources summary { cursor: pointer; font-weight: 700; }
+.oracle-gap-body { display: grid; gap: 10px; }
+.oracle-gap-scroll { overflow-x: auto; }
+.oracle-gap-table { border-collapse: collapse; inline-size: 100%; min-inline-size: 560px; font-size: .8125rem; }
+.oracle-gap-table th, .oracle-gap-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+.oracle-gap-table td[data-effect="none"] { color: var(--mute); }
+.oracle-gap-table td[data-effect="unavailable"], .oracle-gap-table td[data-effect="lost"] { font-weight: 650; }
+.oracle-sensitivity h3, .oracle-sources h3 { margin: 6px 0 4px; font-size: .9375rem; }
+.oracle-sensitivity li span { margin-inline-start: 8px; }
+.oracle-sources a { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .oracle-map { aspect-ratio: auto; display: flex; flex-wrap: wrap; gap: 6px; inline-size: 100%; }
+  .oracle-orbit { display: none; }
+  .oracle-core { position: static; transform: none; flex: 1 0 100%; max-inline-size: none; grid-auto-flow: column; justify-content: start; gap: 8px; order: 0; }
+  .oracle-node { position: static; transform: none; font-size: .8125rem; }
+  .oracle-node[data-ring="date"] { order: 1; }
+  .oracle-node[data-ring="time"] { order: 2; }
+  .oracle-node[data-ring="place"] { order: 3; }
+  .oracle-legend li:not(.is-dashed) { display: none; }
+  .oracle-ring-label { display: block; flex: 1 0 100%; margin-top: 4px; color: var(--mute); font-size: .75rem; }
+  .oracle-ring-label[data-ring="date"] { order: 1; }
+  .oracle-ring-label[data-ring="time"] { order: 2; }
+  .oracle-ring-label[data-ring="place"] { order: 3; }
+}

@@ -106,7 +106,6 @@ export function baziHighlights(result, jump) {
         else jump.section(target);
       } : undefined,
     })),
-    empty: '這張盤沒有抽樣比例低於 35% 的亮點結構，可以從下方各區逐項查看。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}抽樣用午夜換日，四柱未全部確定的樣本不計。`, '張'),
   });
 }

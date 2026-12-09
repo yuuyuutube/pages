@@ -12,7 +12,7 @@ export function pairHighlightStrip({ systemId, result, isDefault, onShow, limit 
   const footnote = rarityFootnote(highlightVersion, rarityTable.pairs, rarityTable.note, '對');
   if (!isDefault) {
     return highlightSection({ title: '這對組合的亮點', items: [], footnote,
-      empty: '罕見度只依預設口徑抽樣。目前切換到其他口徑，暫不顯示罕見度。', className: 'pair-highlights' });
+      notice: '罕見度只依預設口徑抽樣。切回預設口徑即可查看亮點。', className: 'pair-highlights' });
   }
   const study = /** @type {any} */ ({ systems: [{ id: systemId, variants: [{ name: '', result }] }] });
   const items = rarityTable.version !== highlightVersion || !result ? [] : detectors
@@ -26,6 +26,5 @@ export function pairHighlightStrip({ systemId, result, isDefault, onShow, limit 
     .slice(0, limit)
     .map(({ detector, hit, rarity }) => ({ name: detector.name, title: hit.title, rarity,
       onShow: onShow ? () => onShow(hit.signalId) : undefined }));
-  return highlightSection({ title: '這對組合的亮點', items, footnote, unit: '對', className: 'pair-highlights',
-    empty: '這對組合沒有抽樣比例低於 35% 的結構。' });
+  return highlightSection({ title: '這對組合的亮點', items, footnote, unit: '對', className: 'pair-highlights' });
 }

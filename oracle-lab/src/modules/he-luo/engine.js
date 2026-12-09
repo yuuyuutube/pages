@@ -1,4 +1,4 @@
-import { beijingSolar, civilSolar, convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { beijingSolar, civilSolar, convertDate, resolveCivilDate, standardTimeBirth } from '../../core/chinese-calendar.js';
 import { directions } from '../../core/directions.js';
 import { sexagenaryName } from '../bazi/knowledge.js';
 import { describeHexagram, isYang } from './hexagrams.js';
@@ -14,6 +14,7 @@ export const references = [
   { title: '中國國家圖書館藏《河洛理數》影印本', url: 'https://commons.wikimedia.org/wiki/File:NLC416-13jh000625-42999_河洛理數.pdf' },
   { title: '《河洛真數》· 大象與小象遊變', url: 'https://vr-d.com/pdf-file/%E5%91%A8%E6%98%93%2F%E6%B2%B3%E6%B4%9B%E7%9C%9F%E6%95%B0-%E9%82%B5%E9%9B%8D.pdf#page=59' },
   { title: '《河洛理數推命術》· 取數及三元對照', url: 'https://lelehehe.oss-cn-shenzhen.aliyuncs.com/user_files/1/publish/file/file-2020-02-08-04-52-40.pdf#page=6' },
+  { title: '《河洛理數推命術》· 寄宮詩訣與寄宮表', url: 'https://lelehehe.oss-cn-shenzhen.aliyuncs.com/user_files/1/publish/file/file-2020-02-08-04-52-40.pdf#page=8' },
   { title: '《周易》· 六十四卦', url: 'https://ctext.org/book-of-changes/zh' },
   { title: '《河洛真數》· 起月卦及起日卦例', url: 'https://vr-d.com/pdf-file/%E5%91%A8%E6%98%93%2F%E6%B2%B3%E6%B4%9B%E7%9C%9F%E6%95%B0-%E9%82%B5%E9%9B%8D.pdf#page=62' },
 ];
@@ -21,7 +22,7 @@ export const references = [
 export const ruleset = {
   id: 'heluo-volume-one-general', version: '1.1.0',
   calendar: '出生地鐘錶時間取日柱與時柱，立春換年及十二節換月使用 UTC+8 的節氣時刻。',
-  numbers: '天干取配數、地支取河圖成數，奇數合為天數，偶數合為地數。天數以 25、地數以 30 化簡，五依三元寄宮。',
+  numbers: '天干取配數、地支取河圖成數，奇數合為天數，偶數合為地數。天數以 25、地數以 30 化簡，五依三元寄宮：上元男艮女坤，中元陽男陰女艮、陰男陽女坤，下元男離女兌。',
   change: '以上、下卦合成先天卦，按出生時支定元堂。採卷一通例，變元堂一爻再互換上、下卦。',
   cycles: '先天、後天各由元堂起，往上循行六爻，陽爻九年、陰爻六年。出生節年為虛歲一歲。',
   sources: references.map(({ url }) => url),
@@ -159,8 +160,10 @@ export function solarYearAt(instant) {
   return yearForPillar(beijing, beijing.getLunar().getYearInGanZhiExact());
 }
 
-/** @param {BirthInput} input @param {ZiRule} [zi] @param {boolean} [supreme] */
-export function calculateHeLuo(input, zi = 'same', supreme = false) {
+/** @param {BirthInput} birth @param {ZiRule} [zi] @param {boolean} [supreme] */
+export function calculateHeLuo(birth, zi = 'same', supreme = false) {
+  const dst = standardTimeBirth(birth);
+  const input = dst.input;
   const { solar, lunar } = convertDate(input.date);
   if (!input.place.timeZone) throw new Error('請在生辰卡補上出生地時區，以便確認節氣交界。');
   const civil = resolveCivilDate(solar, input.place.timeZone);
@@ -209,7 +212,7 @@ export function calculateHeLuo(input, zi = 'same', supreme = false) {
   const timeBasis = time.precision === 'exact' ? '出生分鐘' : time.precision === 'unknown'
     ? '出生地整個民用日' : '約略時分前後 30 分鐘（限出生當日）';
   /** @type {CalculationWarning[]} */
-  const warnings = [];
+  const warnings = dst.warning ? [dst.warning] : [];
   if (time.precision !== 'exact') warnings.push({ kind: 'input', code: 'time-range', message: `依${timeBasis}列出可成立的時柱和命卦。` });
   if (candidates.length > parameters.length && time.precision === 'exact') warnings.push({ kind: 'calendar', code: 'term-candidates', message: '出生分鐘可能跨過交節，請比較候選盤。' });
   if (fold) warnings.push({ kind: 'calendar', code: 'civil-fold', message: '出生地時鐘曾回撥，已比對可成立的時點。' });
@@ -217,7 +220,7 @@ export function calculateHeLuo(input, zi = 'same', supreme = false) {
   return {
     schemaVersion: 1, engine: { id: 'oracle-lab.he-luo', version: '1.1.0' }, ruleset,
     calendar: { calendarId: 'chinese-lunisolar', dataVersion: 'lunar-javascript 1.7.8', timeZoneDataVersion: 'Intl / 瀏覽器時區資料', validatedRange: null },
-    original: input, normalized: { solarDate: solar, lunarDate: lunar, timeBasis, zi, supreme },
+    original: birth, normalized: { solarDate: solar, lunarDate: lunar, timeBasis, zi, supreme },
     warnings, completeness: candidates.length === 1 ? /** @type {const} */ ('complete') : /** @type {const} */ ('candidates'),
     data: { candidates },
   };

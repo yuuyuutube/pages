@@ -44,7 +44,6 @@ export function directionsHighlights(chart, show) {
       name: detector.name, title: found.title, rarity,
       onShow: found.target ? () => show(/** @type {DirectionId} */ (found.target)) : undefined,
     })),
-    empty: '這張命卦沒有抽樣比例低於 35% 的結構。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, rarityTable.note) + ' 理論上男女混合時，坤、艮各約 1/6，其餘六卦各約 1/9。',
   });
 }

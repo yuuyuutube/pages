@@ -55,7 +55,7 @@ export function vedicHighlights(certain, root) {
   if (!certain) return highlightUnavailable('命盤亮點', '出生時間不是確切值，或出生分鐘兩端的 D1／D9 不同，亮點只用確定的命盤計算。');
   const picked = pickChartHighlights(certain, detectors, rarityTable, highlightVersion, 3);
   const targets = { yoga: '.west-vedic-yoga', grahas: '.west-vedic-grahas', pair: '.west-vedic-pair' };
-  return highlightSection({ title: '命盤亮點', unit: '張', empty: '這張盤沒有抽樣比例低於 35% 的結構。許多格局其實很常見，可在格局面板看到各自的命中率。',
+  return highlightSection({ title: '命盤亮點', unit: '張',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, samplingNote, '張'),
     items: picked.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity,
       onShow: () => spotlight(root.querySelector(targets[/** @type {keyof typeof targets} */ (found.target)] ?? '.west-headline')) })) });

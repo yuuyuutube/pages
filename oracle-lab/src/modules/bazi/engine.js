@@ -1,4 +1,4 @@
-import { beijingSolar, civilSolar, convertDate, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { beijingSolar, civilSolar, convertDate, resolveCivilDate, standardTimeBirth } from '../../core/chinese-calendar.js';
 import { describePillar, elements, relationships, sexagenaryName, symbolicStars } from './knowledge.js';
 import { analyzeChart } from './analysis.js';
 import { minorCycles } from './periods.js';
@@ -15,8 +15,10 @@ const sources = [
   'https://github.com/jinchenma94/bazi-skill/tree/112a5d84cd1a001a0038cafca3be68d93e4c0cc9',
 ];
 
-/** @param {BirthInput} input @param {ZiRule} [zi] */
-export function calculateBazi(input, zi = 'same') {
+/** @param {BirthInput} birth @param {ZiRule} [zi] */
+export function calculateBazi(birth, zi = 'same') {
+  const dst = standardTimeBirth(birth);
+  const input = dst.input;
   const { solar, lunar } = convertDate(input.date);
   const time = input.time;
   const exact = time.precision === 'exact';
@@ -26,7 +28,7 @@ export function calculateBazi(input, zi = 'same') {
   const sampled = clock && dateResolution ? [...absolute, ...dateResolution.at(clock, 59)] : absolute;
   const beijing = [...new Set(sampled)].sort((a, b) => a - b).map((value) => beijingSolar(value).getLunar());
   /** @type {CalculationWarning[]} */
-  const warnings = [];
+  const warnings = dst.warning ? [dst.warning] : [];
   if (!clock) warnings.push({ kind: 'input', code: 'uncertain-time', message: '出生時間沒有可驗證的精確範圍，依整個民用日比對年、月柱。時柱與交運留空。' });
   if (!dateResolution) warnings.push({ kind: 'input', code: 'missing-zone', message: '請補出生地時區，以確認年、月柱的交節位置與交運。' });
   if (dateResolution && !absolute.length) warnings.push({ kind: 'calendar', code: 'civil-gap', message: '指定的民用時間在該時區沒有對應時點。請確認出生日期、時間與時區。' });
@@ -75,14 +77,14 @@ export function calculateBazi(input, zi = 'same') {
       id: zi === 'same' ? 'lichun-local-same-day' : 'lichun-local-next-day',
       version: '1.0.0', sources, year: '立春交節', month: '十二節交節',
       day: zi === 'same' ? '午夜換日，晚子時時柱以次日日干起算' : '23:00 換日',
-      clock: '出生地民用時間取日、時柱。以 UTC+8 交節資料判斷年、月柱。',
+      clock: '出生地民用時間取日、時柱，出生在夏令時間時預設扣回標準時間。以 UTC+8 交節資料判斷年、月柱。',
       dayun: '年干陰陽與傳統排盤參數定順逆，三日折一年，按分鐘換算。',
       minor: '小運從時柱起，一歲一柱，順逆與大運相同，排到交大運前一年。',
       analysis: '旺衰、格局、調候與喜用神只列候選：旺衰用本站的得令、通根、生扶加權，格局取子平月令透干，調候查《窮通寶鑑》表。其他流派的判法不同。',
     },
     calendar: { calendarId: 'chinese-lunisolar', dataVersion: 'lunar-javascript 1.7.8', timeZoneDataVersion: 'Intl / 瀏覽器時區資料', validatedRange: null },
-    original: input,
-    normalized: { solarDate: solar, lunarDate: lunar, civilTime: clock, timeZone: input.place.timeZone || null, utcCandidates: clock ? absolute.map((value) => new Date(value).toISOString()) : [] },
+    original: birth,
+    normalized: { solarDate: solar, lunarDate: lunar, civilTime: clock, timeZone: birth.place.timeZone || null, clockShiftMinutes: dst.input === birth ? 0 : dst.shiftMinutes, utcCandidates: clock ? absolute.map((value) => new Date(value).toISOString()) : [] },
     warnings, completeness,
     data: { pillars, candidates, dayMaster: dayStem ?? null, counts, relations: relationships(pillars),
       stars: symbolicStars(pillars), direction, cycles, minorCycles: minor,

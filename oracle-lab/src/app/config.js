@@ -58,7 +58,8 @@ export const routes = [
     load: () => import('../modules/qimen-lifetime/qimen-lifetime.js') },
   { id: 'timeline', name: '人生時光機', icon: 'timeline' },
   { id: 'lab', name: '命理實驗室', icon: 'flask' },
-  { id: 'personal-oracle', name: '個人命理總覽', icon: 'card' },
+  { id: 'personal-oracle', name: '個人命理總覽', icon: 'card', summary: '並列各體系的本命結構，資料越完整並列越多。', requires: ['date'],
+    load: () => import('../modules/personal-oracle/personal-oracle.js') },
 ];
 
 export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery', 'gallery-dev', 'bond'].includes(route.id));

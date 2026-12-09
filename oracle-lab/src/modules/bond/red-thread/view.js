@@ -291,7 +291,7 @@ export function mountBondApp({ store, bond, signal }) {
     highlightSection.replaceChildren(title,
       el('p', { class: 'red-thread-lede' },
         el('strong', {}, `${summary.usable}／${summary.total}`), ` 個體系可以計算，共 ${summary.signals} 筆訊號${facts.length ? `。${facts.join('、')}` : ''}。`),
-      items.length ? el('ol', { class: 'red-thread-cards' }, ...items.map((item) => {
+      ...(items.length ? [el('ol', { class: 'red-thread-cards' }, ...items.map((item) => {
         const system = result.systems.find(({ id }) => id === item.systemId);
         const share = Math.max(item.rate, 1 / item.pairs);
         return el('li', { class: 'red-thread-card' },
@@ -302,9 +302,8 @@ export function mountBondApp({ store, bond, signal }) {
           el('span', { class: 'red-thread-meter', 'aria-hidden': 'true' },
             el('span', { style: `inline-size: ${Math.max(2, Math.min(100, Math.sqrt(share) * 100)).toFixed(1)}%` })),
           button('查看證據', 'outline', () => showSignal(item.systemId, item.signalId, item.variant)));
-      })) : el('p', {}, '這組人物沒有抽樣比例低於 35% 的亮點結構，可以從下方的紅線圖逐一查看。'),
-      el('p', { class: 'red-thread-notes' },
-        `罕見度：偵測器 v${highlightVersion} 對 ${rarityTable.pairs.toLocaleString('en-US')} 對隨機生日的抽樣比例。${rarityTable.note}只描述結構出現的頻率，不代表吉凶或相合程度。`));
+      })), el('p', { class: 'red-thread-notes' },
+        `罕見度：偵測器 v${highlightVersion} 對 ${rarityTable.pairs.toLocaleString('en-US')} 對隨機生日的抽樣比例。${rarityTable.note}只描述結構出現的頻率，不代表吉凶或相合程度。`)] : []));
     highlightSection.hidden = false;
   }
 

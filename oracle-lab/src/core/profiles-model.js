@@ -68,7 +68,8 @@ function birthTime(value) {
   if (data.precision === 'unknown') return { precision: 'unknown' };
   if ((data.precision === 'exact' || data.precision === 'approximate')
     && typeof data.value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(data.value)) {
-    return { precision: data.precision, value: data.value };
+    // 夏令時間口徑：預設扣回標準時間，只有選「依鐘錶時間」時才存 dst: 'clock'。
+    return data.dst === 'clock' ? { precision: data.precision, value: data.value, dst: 'clock' } : { precision: data.precision, value: data.value };
   }
   throw new Error('出生時間需要再看一眼喔。');
 }

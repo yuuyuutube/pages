@@ -56,7 +56,7 @@ export function sevenHighlights(certain, root) {
   if (!certain) return highlightUnavailable('命盤亮點', '出生時間不是確切值、出生分鐘內跨宮跨宿，或缺少命宮，亮點只用確定的命盤計算。');
   const picked = pickChartHighlights(certain, detectors, rarityTable, highlightVersion, 3);
   const targets = { tradition: '.west-transforms', positions: '.west-seven-positions', widths: '.west-widths' };
-  return highlightSection({ title: '命盤亮點', unit: '張', empty: '這張盤沒有抽樣比例低於 35% 的結構。',
+  return highlightSection({ title: '命盤亮點', unit: '張', 
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}抽樣採羅睺為升交點。`, '張'),
     items: picked.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity,
       onShow: () => spotlight(root.querySelector(targets[/** @type {keyof typeof targets} */ (found.target)] ?? '.west-headline')) })) });

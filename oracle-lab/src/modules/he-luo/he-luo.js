@@ -325,7 +325,6 @@ function resultView(result, person, signal, animate = true) {
     const highlights = highlightSection({
       title: '河洛亮點',
       items: picks.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity, onShow: () => reveal(found.target) })),
-      empty: '這張盤沒有抽樣比例低於 35% 的結構。',
       footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${rarityTable.note}抽樣採午夜換日、不套至尊卦另法。`),
       className: 'heluo-highlights',
     });

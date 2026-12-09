@@ -49,7 +49,6 @@ export function qimenHighlights(chart, show) {
       system: '奇門終身局', name: detector.name, title: found.title, rarity,
       onShow: found.target ? () => show(Number(found.target)) : undefined,
     })),
-    empty: '這張盤沒有抽樣比例低於 35% 的亮點結構，可以從下方的全盤格局清單逐宮查看。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}每張取第一張候選盤，口徑為轉盤、拆補。`),
     className: 'qimen-highlights',
   });

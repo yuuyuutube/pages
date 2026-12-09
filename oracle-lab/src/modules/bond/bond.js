@@ -293,6 +293,7 @@ function mountHub(node, shared) {
       if (scope.aborted) return;
       preview.tags = resultTags(study, detectors);
       renderApps();
+      if (rarityTable.version !== highlightVersion) console.warn(`紅線抽樣表 v${rarityTable.version} 與偵測器 v${highlightVersion} 不同，暫不顯示罕見度。`);
       const picked = pickHighlights(study, rarityTable, 3);
       const names = new Map(study.systems.map(({ id, name }) => [id, name]));
       const more = el('a', { class: 'button outline bond-glance-link', href: `${href('bond')}/red-thread` }, '看完整的紅線比對', icon('arrow'));
@@ -300,7 +301,6 @@ function mountHub(node, shared) {
         title: '紅線速覽', unit: '對', className: 'bond-glance-section',
         items: picked.map(({ detector, hit, rarity }) => ({ system: names.get(detector.systemId), name: detector.name,
           title: hit.title, rarity, onShow: () => { location.hash = `#/bond/${detector.systemId}`; } })),
-        empty: rarityTable.version !== highlightVersion ? '抽樣表與偵測器版本不同，暫不顯示罕見度。' : '這對組合沒有抽樣比例低於 35% 的結構。',
         footnote: rarityFootnote(highlightVersion, rarityTable.pairs, rarityTable.note, '對'),
       }), more);
     } catch {

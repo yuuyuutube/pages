@@ -1,4 +1,4 @@
-import { beijingSolar, civilSolar, convertDate, resolveCivilDate, sampleCivilWindow } from '../../core/chinese-calendar.js';
+import { beijingSolar, civilSolar, convertDate, resolveCivilDate, sampleCivilWindow, standardTimeBirth } from '../../core/chinese-calendar.js';
 import { calculateBazi } from '../bazi/engine.js';
 import { sexagenaryName } from '../bazi/knowledge.js';
 import { arrangePlate, ganzhiIndex, locatePillar, temporalMarks } from './plate.js';
@@ -196,8 +196,10 @@ export function chartReader(solar, timeZone, zi, options, longitude = null) {
   } };
 }
 
-/** @param {BirthInput} input @param {ZiRule} [zi] @param {QimenOptions} [options] */
-export function calculateQimen(input, zi = 'same', options = {}) {
+/** @param {BirthInput} birth @param {ZiRule} [zi] @param {QimenOptions} [options] */
+export function calculateQimen(birth, zi = 'same', options = {}) {
+  const dst = standardTimeBirth(birth);
+  const input = dst.input;
   const { solar, lunar } = convertDate(input.date);
   const timeZone = input.place.timeZone;
   if (!timeZone) throw new Error('請在生辰卡補上出生地時區，以便換算起局時刻。');
@@ -226,7 +228,7 @@ export function calculateQimen(input, zi = 'same', options = {}) {
   const timeBasis = options.window ? `出生地自訂時段 ${options.window.start}–${options.window.end}` : input.time.precision === 'exact' ? '出生分鐘' : input.time.precision === 'approximate'
     ? '約略時分前後 30 分鐘（限出生當日）' : '出生地整個民用日';
   /** @type {CalculationWarning[]} */
-  const warnings = [];
+  const warnings = dst.warning ? [dst.warning] : [];
   if (options.window || input.time.precision !== 'exact') warnings.push({ kind: 'input', code: 'birth-window',
     message: `依${timeBasis}列出可成立的本命候選盤。` });
   if (candidates.length > 1 && input.time.precision === 'exact' && !options.solarClock && !options.window) warnings.push({ kind: 'calendar', code: 'boundary',
@@ -240,7 +242,7 @@ export function calculateQimen(input, zi = 'same', options = {}) {
     calendar: options.ju === 'zhirun' ? '置閏法追溯正授符頭，芒種或大雪滿九日超神時重複三元。' : ruleset.calendar,
     clock: options.solarClock ? ruleset.clock + ' 另列出生地真太陽時對照，四柱年月與交節仍取真實瞬時。' : ruleset.clock };
   return { schemaVersion: 1, engine: { id: 'oracle-lab.qimen-lifetime', version: '1.1.0' }, ruleset: usedRules,
-    original: input, normalized: { solarDate: solar, lunarDate: lunar, timeBasis, zi },
+    original: birth, normalized: { solarDate: solar, lunarDate: lunar, timeBasis, zi },
     calendar: { calendarId: 'chinese-lunisolar', dataVersion: 'lunar-javascript 1.7.8',
       timeZoneDataVersion: 'Intl / 瀏覽器時區資料', validatedRange: null },
     warnings, completeness: candidates.length > 1 ? /** @type {const} */ ('candidates') : /** @type {const} */ ('complete'),

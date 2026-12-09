@@ -59,7 +59,7 @@ export function birthdayCard(chart, civilBirthday) {
 export function sukuyodoHighlights(chart, root) {
   if (!chart) return highlightUnavailable('宿曜亮點', '本命宿有兩個候選，亮點只用確定的本命宿計算。');
   const picked = pickChartHighlights(chart, detectors, rarityTable, highlightVersion, 3);
-  return highlightSection({ title: '宿曜亮點', unit: '張', empty: '這張生辰卡沒有抽樣比例低於 35% 的結構。',
+  return highlightSection({ title: '宿曜亮點', unit: '張', 
     lead: '本命宿的比例不一定是 1/27：農曆月長與閏月會讓各宿出現次數略有差異。查表宿與天文宿多半相差一到三宿，這是兩種口徑本身的差異。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, `${samplingNote}抽樣採午夜換日、閏月沿用同名月份。`, '張'),
     items: picked.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity,

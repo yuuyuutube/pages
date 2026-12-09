@@ -1,5 +1,5 @@
 import upstream from '../../../vendor/iztro/iztro.js';
-import { civilSolar, convertDate, firstYear, lastYear, library, resolveCivilDate } from '../../core/chinese-calendar.js';
+import { civilSolar, convertDate, firstYear, lastYear, library, resolveCivilDate, standardTimeBirth } from '../../core/chinese-calendar.js';
 import { detectPatterns } from './patterns.js';
 import { flyingTransformations, sihuaSchool, sihuaTable } from './sihua.js';
 
@@ -61,8 +61,10 @@ function possibleWindow(day, range) {
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const clockPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
-/** @param {BirthInput} input @param {number | null} [selectedHour] @param {ZiweiOptions} [options] */
-export function calculateZiwei(input, selectedHour = null, options = {}) {
+/** @param {BirthInput} birth @param {number | null} [selectedHour] @param {ZiweiOptions} [options] */
+export function calculateZiwei(birth, selectedHour = null, options = {}) {
+  const dst = standardTimeBirth(birth);
+  const input = dst.input;
   const school = sihuaSchool(options.sihua);
   const table = sihuaTable(school.id);
   if (!input.traditionalParameter) throw new Error('請在生辰卡選擇傳統排盤參數，才能安星和排大限。');
@@ -74,7 +76,7 @@ export function calculateZiwei(input, selectedHour = null, options = {}) {
   const { solar } = convertDate(input.date);
 
   /** @type {Warning[]} */
-  const warnings = [];
+  const warnings = dst.warning ? [dst.warning] : [];
   if (!known) warnings.push({ kind: 'input', code: 'assumed-hour', message: `目前展示你選的候選命盤：${hour.label}。` });
   if (input.time.precision === 'approximate' && clock !== null) {
     const minutes = Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3));
@@ -158,7 +160,7 @@ export function calculateZiwei(input, selectedHour = null, options = {}) {
       calendarId: 'chinese-lunisolar', dataVersion: 'iztro 2.6.2 / lunar-lite',
       timeZoneDataVersion: 'Intl / 瀏覽器時區資料', validatedRange: null,
     },
-    original: input,
+    original: birth,
     normalized: {
       civilDate: solar, effectiveDate: effective,
       lunar: { year: lunarYear, month: lunarMonth, day: lunarDay, leap: isLeap },

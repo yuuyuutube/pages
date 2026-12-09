@@ -134,7 +134,7 @@ export function highlightBlock(chart, root, { exact, tropical }) {
   if (!exact) return highlightUnavailable('星盤亮點', '出生時間是約略值或有兩種 UTC 對應，亮點只用確定的星盤計算。');
   if (!tropical) return highlightUnavailable('星盤亮點', '罕見度只對熱帶黃道抽樣。切回熱帶黃道即可查看亮點。');
   const picked = pickChartHighlights(chart, detectors, rarityTable, highlightVersion, 3);
-  return highlightSection({ title: '星盤亮點', unit: '張', empty: '這張盤沒有抽樣比例低於 35% 的結構，可以從下方相位圖形與矩陣逐一查看。',
+  return highlightSection({ title: '星盤亮點', unit: '張',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, samplingNote, '張'),
     items: picked.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity, onShow: () => {
       const target = found.target ?? '';

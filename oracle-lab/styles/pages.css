@@ -209,6 +209,8 @@
 .person-tools .icon { width: 18px; height: 18px; }
 .book-pager { display: flex; align-items: center; justify-content: center; gap: 11px; margin-top: 16px; }
 .profile-form, .lunar-fields, .details-inner { display: grid; gap: 12px; }
+.dst-field { display: grid; gap: 6px; }
+.dst-field .field-hint { margin: 0; color: var(--mute); font-size: .8125rem; }
 .profile-form .dialog-actions { margin-top: 4px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .form-grid.thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }

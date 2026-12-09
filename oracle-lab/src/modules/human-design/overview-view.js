@@ -48,7 +48,7 @@ export function highlightBlock(chart, root, certain) {
   if (!certain) return highlightUnavailable('人類圖亮點', '這是候選圖或出生分鐘內有閘線變化，亮點只用確定的圖計算。');
   const picked = pickChartHighlights(chart, detectors, rarityTable, highlightVersion, 3);
   const targets = { type: '類型', authority: '內在權威', profile: '人生角色' };
-  return highlightSection({ title: '人類圖亮點', unit: '張', empty: '這張圖沒有抽樣比例低於 35% 的結構。',
+  return highlightSection({ title: '人類圖亮點', unit: '張', 
     lead: '比例來自本站同一引擎的抽樣，不引用網路流傳的比例。',
     footnote: rarityFootnote(highlightVersion, rarityTable.pairs, samplingNote, '張'),
     items: picked.map(({ detector, found, rarity }) => ({ name: detector.name, title: found.title, rarity, onShow() {
