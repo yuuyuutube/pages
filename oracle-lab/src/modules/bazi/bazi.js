@@ -14,6 +14,9 @@ import { fortuneSource, fortuneThemeOf, temperamentOf, temperamentSource } from 
 import { elementReadings, elementSource, starReadings, summarizeElements } from './reading.js';
 import { explanation, pillarFacts, readingSource } from './result-details.js';
 import { readRelation, readStar, relationSource, starsSource } from './result-readings.js';
+import { pendingIntent } from '../../commerce/intent.js';
+import { commerceMode } from '../../commerce/mode.js';
+import { reportPurchaseEntry } from '../../commerce/purchase-entry.js';
 import { baziHeadline, baziHighlights, fortuneTimeline, sectionNav, tenGodPanel, ziDifference } from './engage-view.js';
 
 /** @typedef {import('./engine.js').BaziResult} BaziResult */
@@ -267,7 +270,8 @@ function cycles(result) {
 
 /** @param {import('../../app/config.js').PageContext} context */
 export function mount({ store, signal }) {
-  let zi = /** @type {ZiRule} */ ('same');
+  // 從購買流程的登入頁回來時，沿用登入前的晚子時設定。
+  let zi = /** @type {ZiRule} */ (commerceMode() === 'mock' && pendingIntent('bazi', store.active?.id)?.zi === 'next' ? 'next' : 'same');
   let previous = store.active;
   /** @type {AbortController | undefined} */
   let chartRun;
@@ -381,6 +385,8 @@ export function mount({ store, signal }) {
         overviewNode, starsNode, analysisNode,
         solarPanel(result, person.birth.place.longitude, zi), timelineNode, cycles(result), minorPanel(result, fortuneReading, relate),
         flowNode, months.node, termsNode);
+      const entry = reportPurchaseEntry('bazi-natal', { result, profile: person, zi, route: 'bazi', signal: run.signal });
+      if (entry) output.append(entry);
       ziNote.textContent = ziDifference(person.birth, zi);
       if (animate) cards.play();
     } catch (error) {

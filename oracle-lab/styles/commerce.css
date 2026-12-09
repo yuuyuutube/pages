@@ -1,0 +1,66 @@
+/* 商業化支線（C01 Mock）：AI 解盤報告入口與說明視窗。只在 ?commerce=mock 時出現。 */
+.report-entry { margin-bottom: 14px; padding: clamp(13px, 3vw, 24px); display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; border-top: 3px solid var(--accent-thread); }
+.report-entry-text { flex: 1 1 280px; min-width: 0; }
+.report-entry-text h2 { margin: 0 0 8px; }
+.report-entry-text p { margin: 0 0 8px; }
+.report-entry-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: .875rem; color: var(--mute); }
+.report-test-price { margin-inline-start: 6px; padding: 0 6px; font-size: .75rem; border: 1px solid var(--line); }
+.report-entry-note { margin: 8px 0 0; font-size: .875rem; color: var(--mute); }
+.report-mock { margin: 0 0 12px; padding: 6px 10px; font-size: .8125rem; border: 1px dashed var(--line); }
+.report-spec { display: grid; gap: 6px; margin: 12px 0; }
+.report-spec > div { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; }
+.report-spec dt { color: var(--mute); }
+.report-spec dd { margin: 0; }
+.report-sample { margin: 16px 0; padding: 12px 14px; border: 1px solid var(--line); background: var(--paper); }
+.report-sample-badge { display: inline-block; margin: 0 0 8px; padding: 0 8px; font-size: .75rem; border: 1px solid var(--line); }
+.report-sample h3 { margin: 0 0 4px; }
+.report-sample h4 { margin: 14px 0 4px; }
+.report-sample-person, .report-sample-foot { font-size: .875rem; color: var(--mute); }
+.report-sample-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 12px; margin: 10px 0; }
+.report-sample-facts dt { font-size: .75rem; color: var(--mute); }
+.report-sample-facts dd { margin: 0; }
+.report-notices { font-size: .8125rem; color: var(--mute); }
+.report-actions { justify-content: flex-end; margin-top: 12px; }
+/* 購買確認與模擬付款 */
+.checkout-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 14px; margin: 14px 0 6px; }
+.checkout-consents { display: grid; gap: 8px; margin: 12px 0; }
+.checkout-consents .checkbox { align-items: flex-start; text-align: start; white-space: normal; line-height: 1.6; }
+.checkout-result h3 { margin: 12px 0 4px; }
+@media (max-width: 560px) {
+  .report-entry > .button { width: 100%; }
+  .report-spec > div { grid-template-columns: 1fr; gap: 0; }
+}
+
+/* 會員中心、訂單狀態與條款草稿 */
+.account-page, .account-page > div, .account-body { display: grid; gap: 14px; }
+.account-panel h2 { margin: 0 0 10px; }
+.account-panel { padding: clamp(13px, 3vw, 24px); }
+.account-panel h1 { margin: 0 0 10px; }
+.account-legal h2 { margin: 18px 0 6px; font-size: 1rem; }
+.account-user { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.account-user p { margin: 0; }
+.account-orders { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.account-orders li { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.account-thanks.is-paid { border-top: 3px solid var(--accent-thread); }
+.account-stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0; padding: 0; list-style: none; counter-reset: stage; }
+.account-stages li { counter-increment: stage; padding: 4px 10px; font-size: .8125rem; border: 1px solid var(--line); color: var(--mute); }
+.account-stages li::before { content: counter(stage) ". "; }
+.account-stages .is-done { color: var(--ink); }
+.account-stages .is-current { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.account-stages .is-failed { color: var(--ink); border-color: currentColor; border-style: dashed; }
+.account-actions { flex-wrap: wrap; margin-top: 14px; }
+.account-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .875rem; }
+.checkout-pay-actions { flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .account-orders li { grid-template-columns: 1fr auto; }
+}
+.account-order-id { font-size: .8125rem; color: var(--mute); }
+
+/* 公開網站的登入預告：停用狀態，兩行小字。 */
+.nav-login { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 36px; padding: 2px 10px;
+  border: 1px dashed rgb(36 34 31 / .35); border-radius: 999px; background: transparent; color: var(--mute); font: inherit; font-size: .8125rem; line-height: 1.15; cursor: not-allowed; white-space: nowrap; }
+.nav-login small { font-size: .6875rem; }
+.report-entry-soon .button[disabled] { cursor: not-allowed; opacity: .6; }
+@media (max-width: 420px) { .nav-login { padding: 2px 6px; font-size: .75rem; } .nav-login small { font-size: .625rem; } }
+@media (max-width: 360px) { .nav-login { padding: 1px 4px; font-size: .6875rem; } .nav-login small { font-size: .5625rem; }
+  .site-nav:has(.nav-login) { grid-template-columns: minmax(92px, 1fr) minmax(0, auto) minmax(88px, 1fr); } }

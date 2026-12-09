@@ -8,7 +8,7 @@ export const config = {
   maxBackupBytes: 2_000_000,
 };
 
-/** @typedef {'home' | 'profiles' | 'gallery' | 'gallery-dev' | 'bond' | 'bazi' | 'ziwei' | 'directions' | 'astrology' | 'human-design' | 'sukuyodo' | 'numerology' | 'vedic' | 'seven-luminaries' | 'nine-star-ki' | 'he-luo' | 'maya' | 'qimen-lifetime' | 'timeline' | 'lab' | 'personal-oracle'} RouteId */
+/** @typedef {'home' | 'profiles' | 'gallery' | 'gallery-dev' | 'bond' | 'bazi' | 'ziwei' | 'directions' | 'astrology' | 'human-design' | 'sukuyodo' | 'numerology' | 'vedic' | 'seven-luminaries' | 'nine-star-ki' | 'he-luo' | 'maya' | 'qimen-lifetime' | 'timeline' | 'lab' | 'personal-oracle' | 'account'} RouteId */
 
 /** @typedef {{ node: HTMLElement; focus?: HTMLElement }} View */
 
@@ -60,9 +60,11 @@ export const routes = [
   { id: 'lab', name: '命理實驗室', icon: 'flask' },
   { id: 'personal-oracle', name: '個人命理總覽', icon: 'card', summary: '並列各體系的本命結構，資料越完整並列越多。', requires: ['date'],
     load: () => import('../modules/personal-oracle/personal-oracle.js') },
+  // 商業化支線（C01 Mock）：會員中心與訂單狀態，不列在篇目選單；未開 Mock 時顯示尚未開放。
+  { id: 'account', name: '會員中心', icon: 'profile', load: () => import('../modules/account/account.js') },
 ];
 
-export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery', 'gallery-dev', 'bond'].includes(route.id));
+export const chapters = routes.filter((route) => !['home', 'profiles', 'gallery', 'gallery-dev', 'bond', 'account'].includes(route.id));
 
 /** @param {RouteId} id */
 export const href = (id) => id === 'home' ? '#/' : `#/${id}`;

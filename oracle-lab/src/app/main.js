@@ -2,6 +2,7 @@ import { bondApp } from './bond-apps.js';
 import { href, routes } from './config.js';
 import { openChapterMenu } from './chapter-menu.js';
 import { copy } from './copy.js';
+import { commerceMode } from '../commerce/mode.js';
 import { ProfileStore } from '../core/profiles-store.js';
 import { iconButton, iconLink } from '../ui/buttons.js';
 import { openDialog } from '../ui/dialog.js';
@@ -46,8 +47,13 @@ function renderSound() {
 
 renderSound();
 window.addEventListener('oracle:soundchange', renderSound);
+// 公開網站只預告登入功能：按鈕停用並標示即將開放。Mock 模式從會員中心登入。
+const loginSoon = commerceMode() === 'off'
+  ? el('button', { class: 'nav-login', type: 'button', disabled: '', title: '登入功能即將開放' },
+    el('span', {}, '登入'), el('small', {}, '即將開放'))
+  : null;
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
-  el('div', { class: 'nav-side' }, homeLink, backLink),
+  el('div', { class: 'nav-side' }, homeLink, backLink, loginSoon),
   el('div', { class: 'nav-center' }, userButton),
   el('div', { class: 'nav-side nav-tools' }, soundButton, chapterButton));
 
@@ -131,7 +137,7 @@ async function navigate(initial = false) {
   page = currentPage;
   const [id = 'home', detail, extra] = location.hash.replace(/^#\/?/, '').split('/');
   const route = routes.find((item) => item.id === (id || 'home') && extra === undefined
-    && (detail === undefined || (item.id === 'profiles' && detail === 'new') || (item.id === 'bond' && Boolean(bondApp(detail)))));
+    && (detail === undefined || (item.id === 'profiles' && detail === 'new') || (item.id === 'bond' && Boolean(bondApp(detail))) || (item.id === 'account' && /^[\w-]{1,40}$/.test(detail))));
   const isHome = route?.id === 'home';
   root.classList.toggle('is-home', isHome);
   homeLink.hidden = !isHome;
@@ -163,5 +169,7 @@ async function navigate(initial = false) {
   }
 }
 
+// 載入時就套用 ?commerce=mock／off，不必等到某個頁面用到才生效。
+commerceMode();
 window.addEventListener('hashchange', () => { void navigate(); });
 await navigate(true);
