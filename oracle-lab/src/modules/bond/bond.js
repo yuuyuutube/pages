@@ -14,6 +14,7 @@ import { openBondExport } from './export.js';
 import { fictionalBackup, fictionalPeople } from './fixtures.js';
 import { groupManager } from './groups.js';
 import { pairSelector, precisionChips } from './pair-selector.js';
+import { npcTip } from '../../ui/npc.js';
 
 /** @typedef {import('../../app/bond-apps.js').BondApp} BondApp */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
@@ -318,6 +319,7 @@ function mountHub(node, shared) {
   node.append(
     el('div', { class: 'bond-layout' },
       el('div', { class: 'bond-app-main' }, selector.node,
+        npcTip('bond-direction', '有些體系裡，A 看 B 和 B 看 A 不一樣，例如宿曜的角色。中間的交換按鈕可以切換觀察方向。'),
         glance,
         el('div', { class: 'bond-tools' }, el('div', { class: 'bond-topic' }, topic.node,
           el('p', { class: 'bond-topic-note' }, icon('info'), '主題只寫進匯出資料與 AI 解盤提示，不改變各應用的計算與排序。')),

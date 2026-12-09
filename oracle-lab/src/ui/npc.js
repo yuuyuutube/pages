@@ -1,6 +1,6 @@
 import { config } from '../app/config.js';
 import { birdFace, face } from './art.js';
-import { el } from './dom.js';
+import { el, idFor } from './dom.js';
 
 /** @param {string} text */
 export function speech(text) {
@@ -114,4 +114,53 @@ export function stageNpc(lines, art, signal, extras = {}) {
     clearTimeout(welcome);
   }, { once: true });
   return { bubble, clerk, books, bird, faces: [clerkFace, birdAvatar] };
+}
+
+const tipKey = 'oracle-lab.tips.collapsed';
+
+/** @returns {string[]} */
+function collapsedTips() {
+  try {
+    const list = JSON.parse(globalThis.localStorage?.getItem(tipKey) ?? '[]');
+    return Array.isArray(list) ? list.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** @param {string} id @param {boolean} collapsed */
+function rememberTip(id, collapsed) {
+  try {
+    const list = collapsedTips().filter((item) => item !== id);
+    globalThis.localStorage?.setItem(tipKey, JSON.stringify(collapsed ? [...list, id] : list));
+  } catch {
+    // 無法寫入時只影響下次是否展開。
+  }
+}
+
+/**
+ * 常駐的 NPC 說明泡泡：店員（或小鳥）在需要的地方補一句說明。可以收起，收起後下次也保持收起；
+ * 同一個 id 在各頁共用收起狀態。
+ * @param {string} id @param {string} text @param {{ speaker?: 'clerk' | 'bird' }} [options]
+ */
+export function npcTip(id, text, { speaker = 'clerk' } = {}) {
+  const who = speaker === 'bird' ? '小鳥' : '店員';
+  const body = el('p', { class: 'npc-tip-text', id: idFor('tip') }, text);
+  const toggle = el('button', { type: 'button', class: 'npc-tip-toggle', 'aria-controls': body.id });
+  const node = el('aside', { class: 'npc-tip', 'data-tip': id, 'data-speaker': speaker, 'aria-label': `${who}的小提示` },
+    speaker === 'bird' ? birdFace() : face(), el('div', { class: 'npc-tip-main' }, el('span', { class: 'npc-tip-label' }, `${who}的小提示`), body), toggle);
+  /** @param {boolean} collapsed */
+  const render = (collapsed) => {
+    node.toggleAttribute('data-collapsed', collapsed);
+    body.hidden = collapsed;
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.textContent = collapsed ? '展開' : '收起';
+  };
+  render(collapsedTips().includes(id));
+  toggle.addEventListener('click', () => {
+    const collapsed = !node.hasAttribute('data-collapsed');
+    render(collapsed);
+    rememberTip(id, collapsed);
+  });
+  return node;
 }

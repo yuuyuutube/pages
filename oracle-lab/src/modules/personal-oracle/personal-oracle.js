@@ -7,7 +7,7 @@ import { diagramMotion } from '../../ui/diagram-motion.js';
 import { el, idFor } from '../../ui/dom.js';
 import { segments } from '../../ui/fields.js';
 import { headlineCard, highlightSection, rarityFootnote } from '../../ui/highlights.js';
-import { speech } from '../../ui/npc.js';
+import { npcTip, speech } from '../../ui/npc.js';
 import { editProfile } from '../profiles/profile-form.js';
 import { openOracleExport } from './exports.js';
 import { auditLabel, statusLabel } from './labels.js';
@@ -218,7 +218,9 @@ export function mount({ store, signal }) {
     setup.replaceChildren(el('div', {}, el('strong', {}, person.nickname), el('p', { class: 'oracle-meta' }, displayDate(person.birth.date))),
       el('div', { class: 'inline-tools' }, editButton, exportButton));
     const view = resultView(overview, person, run.signal);
-    output.replaceChildren(...[missingNotice(overview, edit), view.node].filter((item) => item !== null));
+    output.replaceChildren(...[missingNotice(overview, edit),
+      npcTip('oracle-compare', '各體系的規則不同，並排只是方便對照，不代表彼此互相印證。看不懂的地方，點進各篇可以看完整的說明與出處。'), view.node]
+      .filter((item) => item !== null));
     view.motion.start();
   }
 

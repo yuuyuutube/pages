@@ -1,5 +1,6 @@
 import { button } from './buttons.js';
 import { el, idFor } from './dom.js';
+import { npcTip } from './npc.js';
 import { meterWidth, rarityText } from '../core/rarity.js';
 
 /** 命盤骨架卡：盤面下方的一張摘要卡。每項標出依據，讓讀者分辨傳統定義與單純計數。
@@ -22,7 +23,8 @@ export function headlineCard({ title = '命盤骨架', lead, facts, className = 
         el('dt', {}, label), el('dd', {}, body,
           note ? el('small', {}, note) : null,
           basis ? el('span', { class: `headline-basis basis-${basis}` }, basisLabel[basis]) : null));
-    })));
+    })),
+    facts.some(({ basis }) => basis) ? npcTip('headline-basis', '每一項旁邊的小標籤是依據：「傳統定義」照古籍或流派的規則判斷，「計數」只是數一數出現幾次，「計算結果」是由曆法或天文算出來的數值。') : null);
 }
 
 /** 亮點卡：沿用紅線研究所的版面，罕見度以抽樣比例呈現。
@@ -52,6 +54,7 @@ export function highlightSection({ title = '亮點', lead, items, notice, footno
       el('p', { class: 'highlight-rarity' }, rarityText(item.rarity, unit)),
       el('span', { class: 'highlight-meter', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${meterWidth(item.rarity).toFixed(1)}%` })),
       item.onShow ? button('查看依據', 'outline', item.onShow) : null))),
+    npcTip('highlight-rarity', '「約每幾張有 1 張」是用隨機抽樣的生日估出來的：數字越大越少見。少見不代表好或壞，只是比較特別。'),
     el('p', { class: 'highlight-footnote' }, footnote));
 }
 

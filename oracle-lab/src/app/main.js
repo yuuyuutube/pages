@@ -12,6 +12,8 @@ import { icon } from '../ui/icons.js';
 import { speech } from '../ui/npc.js';
 import { profileTagBadges } from '../ui/profile-tags.js';
 import { soundEnabled, toggleSound } from '../ui/sound.js';
+import { autoplayTour, closeTour, runTour } from '../ui/tour.js';
+import { tourFor } from './tours.js';
 
 
 const app = document.getElementById('app');
@@ -23,6 +25,8 @@ const backLink = iconLink('back', '返回首頁', href('home'));
 backLink.hidden = true;
 /** @type {import('./config.js').RouteId | undefined} */
 let activeRoute;
+/** @type {string | undefined} */
+let activeDetail;
 const chapterButton = iconButton('gallery', '展示所有篇目', () => {
   const dialog = openChapterMenu(activeRoute, page?.signal, chapterButton);
   chapterButton.setAttribute('aria-expanded', 'true');
@@ -33,6 +37,10 @@ chapterButton.setAttribute('aria-expanded', 'false');
 const userName = el('span', { class: 'active-person-name' }, '訪客');
 const userButton = el('button', { class: 'profile-trigger', type: 'button', 'aria-haspopup': 'dialog', 'aria-label': '切換人物：訪客' },
   icon('profile'), userName, icon('chevron'));
+const tourButton = iconButton('question', '導覽', () => {
+  const tour = tourFor(activeRoute, activeDetail);
+  if (!tour || !runTour(tour, { signal: page?.signal, returnFocus: tourButton })) announce('這一頁目前沒有導覽。');
+}, 'tool-button tour-trigger');
 const soundButton = iconButton('mute', '音效', () => {
   toggleSound();
   renderSound();
@@ -55,7 +63,7 @@ const loginSoon = commerceMode() === 'off'
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
   el('div', { class: 'nav-side' }, homeLink, backLink, loginSoon),
   el('div', { class: 'nav-center' }, userButton),
-  el('div', { class: 'nav-side nav-tools' }, soundButton, chapterButton));
+  el('div', { class: 'nav-side nav-tools' }, tourButton, soundButton, chapterButton));
 
 root.replaceChildren(nav, main);
 document.querySelector('.skip-link')?.addEventListener('click', (event) => {
@@ -133,6 +141,7 @@ function unavailable(name, found = true) {
 /** @param {boolean} [initial] */
 async function navigate(initial = false) {
   page?.abort();
+  closeTour();
   const currentPage = new AbortController();
   page = currentPage;
   const [id = 'home', detail, extra] = location.hash.replace(/^#\/?/, '').split('/');
@@ -143,6 +152,7 @@ async function navigate(initial = false) {
   homeLink.hidden = !isHome;
   backLink.hidden = isHome;
   activeRoute = route?.id;
+  activeDetail = detail;
   const routeName = route?.id === 'bond' && detail ? `${bondApp(detail)?.name}｜${route.name}` : route?.name;
   document.title = `${isHome ? '生辰篇' : (routeName ?? '找不到頁面')}｜ORACLE LAB`;
   main.setAttribute('aria-busy', 'true');
@@ -167,6 +177,8 @@ async function navigate(initial = false) {
     window.history.replaceState(null, '', href('profiles'));
     view.node.dispatchEvent(new Event('create-profile'));
   }
+  // 第一次打開這一頁時自動播放導覽（每頁各自記錄是否看過）。
+  if (route?.load) autoplayTour(tourFor(route.id, detail), currentPage.signal);
 }
 
 // 載入時就套用 ?commerce=mock／off，不必等到某個頁面用到才生效。

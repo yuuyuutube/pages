@@ -1,0 +1,71 @@
+/* 導覽：打亮真實元件，旁邊由店員說明、小鳥補充。 */
+.tour-layer { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+.tour-blocker { position: absolute; inset: 0; pointer-events: auto; }
+.tour-layer[data-center] .tour-blocker,
+.tour-layer:has(.tour-spotlight[hidden]) .tour-blocker { background: rgb(24 22 20 / .55); }
+.tour-spotlight {
+  position: fixed;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 5px var(--ink), 0 0 0 100vmax rgb(24 22 20 / .55);
+  pointer-events: none;
+}
+.tour-card {
+  position: fixed;
+  width: min(380px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 18px 40px -18px rgb(24 22 20 / .6);
+  pointer-events: auto;
+}
+.tour-layer[data-center] .tour-card { top: 50% !important; left: 50% !important; transform: translate(-50%, -50%); }
+.tour-layer[data-docked] .tour-card {
+  top: auto; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+  width: auto; max-height: 46dvh; overflow: auto;
+}
+.tour-speech { display: flex; gap: 12px; align-items: flex-start; }
+.tour-speech > svg { width: 40px; height: 40px; flex: 0 0 auto; }
+.tour-words { min-width: 0; }
+.tour-title { margin: 2px 0 4px; font-size: 1rem; }
+.tour-text { margin: 0; font-size: .9375rem; line-height: 1.65; }
+.tour-aside { display: flex; gap: 8px; align-items: center; margin: 10px 0 0 6px; padding: 6px 10px; border-radius: 12px; background: var(--card); }
+.tour-aside[hidden] { display: none; }
+.tour-aside > svg { width: 26px; height: 26px; flex: 0 0 auto; }
+.tour-aside-text { margin: 0; font-size: .8125rem; line-height: 1.55; color: var(--mute); }
+.tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.tour-count { margin: 0; font-size: .8125rem; color: var(--mute); font-variant-numeric: tabular-nums; }
+.tour-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-inline-start: auto; }
+.tour-buttons .button { min-height: 38px; padding-block: 4px; }
+.tour-skip { min-height: 38px; padding: 4px 6px; border: 0; background: none; color: var(--mute); font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .tour-layer:not([data-still]) .tour-card { animation: tour-appear .2s var(--ease-out) both; }
+  .tour-layer:not([data-still]) .tour-spotlight { transition: top .25s var(--ease-out), left .25s var(--ease-out), width .25s var(--ease-out), height .25s var(--ease-out); }
+}
+@keyframes tour-appear { from { opacity: 0; } }
+
+/* 常駐的 NPC 說明泡泡 */
+.npc-tip { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed rgb(36 34 31 / .28); border-radius: 12px; background: var(--card); }
+.npc-tip > svg { width: 32px; height: 32px; flex: 0 0 auto; }
+.npc-tip-main { flex: 1 1 auto; min-width: 0; }
+.npc-tip-label { display: block; font-size: .75rem; color: var(--mute); }
+.npc-tip-text { margin: 2px 0 0; font-size: .875rem; line-height: 1.6; }
+.npc-tip-toggle { flex: 0 0 auto; min-height: 32px; padding: 2px 8px; border: 0; background: none; color: var(--mute); font: inherit; font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.npc-tip[data-collapsed] { align-items: center; padding-block: 4px; }
+.npc-tip[data-collapsed] > svg { width: 24px; height: 24px; }
+
+/* 導覽按鈕加入後，窄螢幕的導覽列稍微收緊。 */
+@media (max-width: 599px) {
+  .site-nav { grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(132px, 1fr); gap: 6px; }
+}
+@media (max-width: 400px) {
+  .site-nav, .site-nav:has(.nav-login) { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); gap: 4px; }
+  .nav-tools .icon-button { width: 36px; height: 36px; }
+  .nav-side .icon-button:not(.tool-button) { width: 38px; height: 38px; }
+  .profile-trigger > svg:last-child { display: none; }
+}
+
+@media print {
+  .tour-layer, .npc-tip, .tour-trigger { display: none !important; }
+}

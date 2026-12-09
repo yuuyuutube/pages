@@ -1,4 +1,5 @@
 import { el, idFor } from './dom.js';
+import { npcTip } from './npc.js';
 
 const svgNs = 'http://www.w3.org/2000/svg';
 /** @template {keyof SVGElementTagNameMap} Tag @param {Tag} tag @param {Record<string, string | number>} attrs @param {string} [text] */
@@ -106,7 +107,8 @@ export function lifeTimeline({ label, segments, now = null, nowLabel = '現在',
   }
   const scroller = el('div', { class: 'life-timeline-scroll' }, graph);
   const heading = el('h3', { id: idFor('timeline') }, label);
-  const node = el('section', { class: 'life-timeline', 'aria-labelledby': heading.id }, heading, scroller, caption);
+  const node = el('section', { class: 'life-timeline', 'aria-labelledby': heading.id }, heading, scroller, caption,
+    npcTip('life-timeline', '啾！（小鳥說：點一段就能看那段的細節，選中之後也可以用方向鍵左右移動。）', { speaker: 'bird' }));
   mark();
   // 窄螢幕自動捲到「現在」所在段落。
   requestAnimationFrame(() => {
