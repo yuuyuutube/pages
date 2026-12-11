@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkish March 試聽室</title>
+<meta name="description" content="Mozart 土耳其進行曲的電子改編：完整混音、無主旋律伴奏、分軌獨奏、段落跳轉，以及三個編曲提案比較。">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="TEMPOFORM">
+<meta property="og:title" content="Turkish March — TOY MACHINE MIX 試聽室">
+<meta property="og:description" content="Mozart 土耳其進行曲的電子改編：完整混音、無主旋律伴奏、分軌獨奏、段落跳轉，以及三個編曲提案比較。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/beattube/remix.html">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/beattube/og-remix.png?v=2e2c919d66f9">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="TOY MACHINE MIX 封面：朱紅底上的發條鑰匙與三個齒輪，旁邊寫著 TURKISH MARCH、TOY MACHINE MIX 與試聽室">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Turkish March — TOY MACHINE MIX 試聽室">
+<meta name="twitter:description" content="Mozart 土耳其進行曲的電子改編：完整混音、無主旋律伴奏、分軌獨奏、段落跳轉，以及三個編曲提案比較。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/beattube/og-remix.png?v=2e2c919d66f9">
+<meta name="twitter:image:alt" content="TOY MACHINE MIX 封面：朱紅底上的發條鑰匙與三個齒輪，旁邊寫著 TURKISH MARCH、TOY MACHINE MIX 與試聽室">
+<meta name="theme-color" content="#c8402e">
+<meta name="claude:search" content="TEMPOFORM Stage 01B 的試聽與研究頁：Mozart 土耳其進行曲的電子改編 TOY MACHINE MIX。可播放完整混音、無主旋律伴奏、各分軌獨奏與原曲參考，在段落時間軸上跳轉，比較三個短篇編曲提案，並查看曲目資料、授權與素材檢查結果。外觀像唱片內頁與錄音室混音台。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  安靜、講究的試聽室：唱片內頁的說明文字，錄音室的操作手感。
+   IDEA   一張唱片的封套背面＋一張混音台：上半是封面色的唱片標籤，下半是可以操作的分軌。
+   PICTURE 全寬的「樂曲地圖」：段落色帶、波形、主旋律音高線與播放頭，點哪裡就從哪裡播。
+   COLOUR 封面的朱紅 #c8402e 為主色場，墨黑為文字與混音台，芥黃 #e8b04b 只用在播放頭與高潮。
+   TYPE   Archivo 粗體標題＋Noto Sans TC 內文，時間一律等寬數字。 LAYOUT 標籤帶、地圖、混音台、段落與樂句、三個提案、資料與檢查。 */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#141211);--ink:light-dark(#1d1b1a,#ece7dd);--mute:light-dark(#6b645c,#a59d92);--line:light-dark(#dcd6cc,#2d2a27);--panel:light-dark(#ffffff,#1c1a18);--red:#c8402e;--red2:light-dark(#a9321f,#e0533a);--gold:#e8b04b;--on:#f6efe2}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Archivo,"Noto Sans TC",sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h2{font-size:28px;font-weight:800;margin-bottom:6px}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--mute);max-width:68ch;margin:0 0 20px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.label{background:var(--red);color:var(--on)}
+.label .wrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.cover{width:clamp(110px,16vw,190px);aspect-ratio:1;border-radius:4px;box-shadow:0 18px 40px #0005;display:block}
+.label h1{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:.01em}
+.label .sub{font-size:17px;margin:6px 0 18px;opacity:.9}
+.transport{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.play{width:60px;height:60px;border-radius:50%;border:0;background:var(--on);color:var(--red);display:grid;place-items:center;box-shadow:0 6px 18px #0003}
+.play svg{width:24px;height:24px}
+.clock{font:700 22px Archivo,sans-serif;min-width:9ch}
+.seg{display:flex;flex-wrap:wrap;border:1.5px solid #f6efe299;border-radius:999px;padding:3px}
+.seg button{border:0;background:none;color:var(--on);padding:9px 15px;border-radius:999px;min-height:44px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--on);color:var(--red);font-weight:700}
+.status{font-size:14px;opacity:.85;min-height:1.4em;margin-top:10px}
+.map{background:var(--panel);border-bottom:1px solid var(--line)}
+.fig{position:relative;height:clamp(230px,30vw,330px);cursor:pointer;touch-action:manipulation}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.maprow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.chip{border:1.5px solid var(--line);background:none;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px}
+.chip.hot{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.mixer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.strip{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:grid;gap:10px}
+.strip h3{font-size:17px}.strip p{margin:0;color:var(--mute);font-size:14px;line-height:1.45}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--red2);transition:width .06s}
+.sm{display:flex;gap:8px}.sm button{flex:1;min-height:44px;border:1.5px solid var(--line);background:none;border-radius:4px;font-weight:700}
+.sm button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:14px;padding:12px 6px;border-top:1px solid var(--line);cursor:pointer;border-radius:4px}
+.list li:hover,.list li.now{background:color-mix(in srgb,var(--red) 9%,transparent)}
+.list time{font:700 17px Archivo,sans-serif;color:var(--red2)}
+.list b{font-family:Archivo,sans-serif;font-size:17px}.list small{color:var(--mute);font-size:14px;display:block}
+.en{display:inline-block;height:6px;border-radius:3px;background:var(--red2);vertical-align:middle;margin-inline-start:8px}
+.diff{font-size:13px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-inline-start:6px;white-space:nowrap}
+.diff.advanced{border-color:var(--red2);color:var(--red2)}
+.sk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
+.sk .letter{font:800 44px Archivo,sans-serif;color:var(--red2);width:1.1em}
+.sk h3{font-size:22px}.sk p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.sk .meta{font-size:14px;color:var(--mute);margin-top:6px}
+.sk .bar{height:4px;background:var(--line);margin-top:10px;border-radius:2px;overflow:hidden}.sk .bar i{display:block;height:100%;width:0;background:var(--red2)}
+.sk .pick{font-size:13px;color:var(--on);background:var(--red);padding:2px 9px;border-radius:999px;margin-inline-start:8px;vertical-align:middle}
+.round{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--ink);background:none;display:grid;place-items:center}.round svg{width:20px}
+dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 16px;margin:0}dt{color:var(--mute)}dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:500}
+td.n{text-align:end;white-space:nowrap}.ok{color:light-dark(#2f7a46,#7cc48f);font-weight:700}.no{color:var(--red2);font-weight:700}.opt{color:var(--mute)}
+.scroll{overflow-x:auto}
+.note{font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:16px;margin-top:26px}
+.warn{background:color-mix(in srgb,var(--gold) 22%,var(--panel));border:1px solid var(--gold);padding:14px 16px;border-radius:6px;margin-top:14px;display:none}
+code{overflow-wrap:anywhere;font-size:14px}
+#phrases{max-height:680px;overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:820px){.mixer{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.label .wrap{grid-template-columns:minmax(0,1fr)}.cover{width:120px}.sk{grid-template-columns:auto minmax(0,1fr)}.sk .round{grid-column:1/-1;width:100%;border-radius:6px}dl{grid-template-columns:minmax(0,1fr)}dt{margin-top:8px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+<header class="label band"><div class="wrap">
+  <img class="cover" src="songs/turkish-march/toy-machine-mix/artwork/cover.svg" alt="TOY MACHINE MIX 封面：朱紅底上的發條鑰匙與三個齒輪">
+  <div>
+    <h1>Turkish March — Toy Machine Mix</h1>
+    <div class="sub" id="sub">Mozart《A 大調鋼琴奏鳴曲》K. 331 第三樂章 Rondo alla Turca 的電子改編</div>
+    <div class="transport">
+      <button class="play" id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="playIcon" d="M6 4l14 8-14 8z" fill="currentColor"/></svg></button>
+      <div class="clock" id="clock">0:00.0</div>
+      <div class="seg" role="group" aria-label="音源">
+        <button data-mode="mix" aria-pressed="true">完整混音</button>
+        <button data-mode="backing" aria-pressed="false">伴奏（無主旋律）</button>
+        <button data-mode="stems" aria-pressed="false">分軌混音台</button>
+        <button data-mode="ref" aria-pressed="false">原曲參考</button>
+      </div>
+    </div>
+    <div class="status" id="status">按播放開始。音檔第一次播放時才下載。</div>
+  </div>
+</div></header>
+
+<section class="map band" aria-label="樂曲地圖"><div class="wrap">
+  <div class="fig" id="fig" tabindex="0" aria-label="樂曲地圖：點擊任一位置從該處播放"><canvas id="cv"></canvas></div>
+  <div class="maprow" id="jumps"></div>
+  <div class="warn" id="warn"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>分軌混音台</h2>
+  <p class="lede">四條分軌同一起點、同樣長度，相加就是完整混音。按「獨奏」只聽那一軌，按「靜音」把它拿掉；操作時會自動切到分軌模式並保持目前位置。</p>
+  <div class="mixer" id="mixer"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div><h2>段落</h2><p class="lede">能量條是編曲時設定的段落強度。點一列就從段落開頭播放。</p><ul class="list" id="sections"></ul></div>
+  <div><h2>主旋律樂句</h2><p class="lede" id="phraseLede">OTAMA 用的單音旋律分成的樂句，標出對初學者困難的段落。</p><ul class="list" id="phrases"></ul></div>
+</div></section>
+
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+  <h2>三個編曲提案</h2>
+  <p class="lede">同一段原曲，三種不同的編曲語言。三段都已對齊到相同響度（同樣的 RMS），比較時不會因為音量大小而偏心。</p>
+  <div id="sketches"></div>
+</div></section>
+
+<section class="band"><div class="wrap cols">
+  <div><h2>曲目資料</h2><dl id="info"></dl></div>
+  <div><h2>來源與授權</h2><dl id="credits"></dl></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>素材與自動檢查</h2>
+  <p class="lede" id="checkLede">由 <code>tools/remix/check.mjs</code> 產生。這些檢查只證明檔案齊全、分軌同步與格式正確，不代表音樂好聽；那需要你用耳朵判斷。</p>
+  <div id="checks"></div>
+  <p class="note">WAV 為建置時的中間檔，不進版本庫（可用 <code>node tools/remix/build.mjs</code> 重新產生）；版本庫保存無損 FLAC 與網頁／iPad Safari 用的 AAC（.m4a）。</p>
+</div></section>
+
+<script>
+{
+const BASE = 'songs/turkish-march/';
+const MAIN = BASE + 'toy-machine-mix/';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (sec, d = 1) => { sec = Math.max(0, sec); const m = Math.floor(sec / 60); const s = sec - m * 60; return `${m}:${s.toFixed(d).padStart(d ? 3 + d : 2, '0')}`; };
+const kb = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const PLAY = 'M6 4l14 8-14 8z', PAUSE = 'M6 4h4v16H6zM14 4h4v16h-4z';
+const STEMS = [
+  { id: 'melody', name: '主旋律', desc: '方波、脈衝波、音樂盒主奏與八度重疊。' },
+  { id: 'drums', name: '鼓組', desc: '大鼓、小鼓、踩鈸、土耳其軍樂通鼓與鈸。' },
+  { id: 'bass', name: '低音', desc: 'FM 低音與次低音，隨大鼓側鏈起伏。' },
+  { id: 'harmony', name: '和聲', desc: '琶音、玩具鋼琴、銅管重音、鋪底與鐘。' },
+];
+const SKETCHES = [
+  { id: 'sketch-toy-machine', desc: '晶片音樂般的精密玩具機械：方波主奏一筆一劃地走，音樂盒在前奏半速提示主題，土耳其軍樂的滾奏變成通鼓三連擊，八分音符琶音像齒輪一樣咬合。', pick: true },
+  { id: 'sketch-electro-virtuoso', desc: 'Electro Swing：主題放慢成搖擺八分音符，單簧管主奏，弱音銅管用查爾斯頓節奏回應，直立貝斯走路低音；後段單簧管突然以原速炫技，樂團改成停頓重擊。' },
+  { id: 'sketch-classical-circuit', desc: '古典對現代的反差：先用乾淨的大鍵琴照原譜彈出主題，上升音效與滾奏後落入 150 BPM 舞曲：超鋸齒主奏、反拍滾動低音、側鏈鋪底；最後大鍵琴獨自收尾。' },
+];
+const D = {};
+let ctx = null, master = null;
+const buf = {}, loading = {};
+const gains = {}, meters = {};
+let mode = 'mix', cur = null, raf = 0;
+const solo = new Set(), muted = new Set();
+
+async function getJson(p) { const r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); }
+function status(t) { $('#status').textContent = t; }
+
+async function loadBuf(key, url, label) {
+  if (buf[key]) return buf[key];
+  if (loading[key]) return loading[key];
+  loading[key] = (async () => {
+    let r = await fetch(url);
+    // 版本庫用 .m4a；發布到不支援 .m4a 的網站時改用同內容的 .mp4（同為 AAC、同一偏移）
+    if (!r.ok && url.endsWith('.m4a')) r = await fetch(url.replace(/\.m4a$/, '.mp4'));
+    if (!r.ok) throw new Error(`${url} ${r.status}`);
+    const total = +r.headers.get('content-length') || 0;
+    const reader = r.body.getReader(); const parts = []; let got = 0;
+    for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; status(`下載${label}：${kb(got)}${total ? ` / ${kb(total)}` : ''}`); }
+    const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    status(`解碼${label}…`);
+    buf[key] = await ctx.decodeAudioData(all.buffer);
+    return buf[key];
+  })();
+  return loading[key];
+}
+function ensureCtx() {
+  if (ctx) return;
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  master = ctx.createGain(); master.connect(ctx.destination);
+  for (const s of STEMS) { const g = ctx.createGain(); const a = ctx.createAnalyser(); a.fftSize = 1024; g.connect(a); a.connect(master); gains[s.id] = g; meters[s.id] = a; }
+}
+function audioOf(name) { return MAIN + `audio/${name}.m4a`; }
+function tracksFor(m) {
+  if (m === 'mix') return [['full-mix', audioOf('full-mix'), '完整混音']];
+  if (m === 'backing') return [['backing-track', audioOf('backing-track'), '伴奏']];
+  if (m === 'ref') return [['reference', MAIN + 'source/original-reference.m4a', '原曲參考']];
+  if (m === 'stems') return STEMS.map((s) => [s.id, audioOf(s.id), `分軌（${s.name}）`]);
+  const sk = SKETCHES.find((x) => x.id === m);
+  return [[m, BASE + m + '/audio/full-mix.m4a', `提案 ${sk.letter}`]];
+}
+function applyGains() {
+  for (const s of STEMS) {
+    const on = solo.size ? solo.has(s.id) : !muted.has(s.id);
+    gains[s.id].gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.01);
+  }
+  for (const b of document.querySelectorAll('[data-solo]')) b.setAttribute('aria-pressed', solo.has(b.dataset.solo));
+  for (const b of document.querySelectorAll('[data-mute]')) b.setAttribute('aria-pressed', muted.has(b.dataset.mute));
+}
+function position() { return cur ? (cur.playing ? cur.offset + ctx.currentTime - cur.t0 : cur.offset) : 0; }
+function lengthOf(m) { const b = buf[tracksFor(m)[0][0]]; return b ? b.duration : 0; }
+function stopSources() { if (cur && cur.srcs) for (const s of cur.srcs) { s.onended = null; try { s.stop(); } catch (e) {} } }
+
+async function play(m = mode, offset = null) {
+  ensureCtx();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const off = offset ?? (cur && cur.mode === m ? position() : 0);
+  stopSources();
+  cur = { mode: m, offset: off, playing: false, srcs: [] };
+  let bs;
+  try { bs = await Promise.all(tracksFor(m).map(([k, u, l]) => loadBuf(k, u, l))); }
+  catch (e) { status('音檔讀取失敗。若是直接用檔案開啟，請改用本機伺服器（見下方說明）。'); showWarn(); return; }
+  if (cur.mode !== m || cur.offset !== off) return;
+  const t0 = ctx.currentTime + 0.06;
+  bs.forEach((b, i) => {
+    const s = ctx.createBufferSource(); s.buffer = b;
+    s.connect(m === 'stems' ? gains[STEMS[i].id] : master);
+    s.start(t0, Math.min(off, b.duration - 0.01));
+    cur.srcs.push(s);
+  });
+  cur.srcs[0].onended = () => { if (cur && cur.srcs[0] && position() >= bs[0].duration - 0.05) { cur.playing = false; cur.offset = 0; ui(); } };
+  Object.assign(cur, { t0, playing: true });
+  if (m === 'stems') applyGains();
+  status(m === 'ref' ? '原曲參考：鋼琴照 Mutopia MIDI 演奏（126 BPM），時間軸與改編版不同。' : m.startsWith('sketch') ? `正在播放提案 ${SKETCHES.find((x) => x.id === m).letter}` : '播放中');
+  ui(); loop();
+}
+function pause() { if (!cur || !cur.playing) return; cur.offset = position(); stopSources(); cur.playing = false; ui(); }
+function toggle() { cur && cur.playing ? pause() : play(cur ? cur.mode : mode, cur ? cur.offset : 0); }
+function seek(sec, m = mode) { setMode(m, false); play(m, sec); }
+function setMode(m, restart = true) {
+  if (!m.startsWith('sketch')) { mode = m; for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.mode === m); }
+  if (restart && cur && cur.playing) { const p = cur.mode === 'ref' || m === 'ref' || cur.mode.startsWith('sketch') ? 0 : position(); play(m, p); }
+  draw();
+}
+
+function ui() {
+  const p = !!(cur && cur.playing);
+  $('#playIcon').setAttribute('d', p && !cur.mode.startsWith('sketch') ? PAUSE : PLAY);
+  $('#play').setAttribute('aria-label', p ? '暫停' : '播放');
+  for (const sk of SKETCHES) {
+    const on = p && cur.mode === sk.id;
+    const b = document.querySelector(`[data-sk="${sk.id}"]`);
+    if (b) { b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${on ? PAUSE : PLAY}" fill="currentColor"/></svg>`; b.setAttribute('aria-label', `${on ? '暫停' : '播放'}提案 ${sk.letter}`); }
+  }
+}
+function loop() {
+  cancelAnimationFrame(raf);
+  const tick = () => {
+    const t = position();
+    const onMain = cur && !cur.mode.startsWith('sketch');
+    $('#clock').textContent = fmt(onMain ? t : 0);
+    for (const sk of SKETCHES) { const b = document.querySelector(`[data-bar="${sk.id}"]`); if (b) b.style.width = cur && cur.mode === sk.id ? `${(100 * t) / (lengthOf(sk.id) || 1)}%` : '0'; }
+    if (cur && cur.mode === 'stems' && cur.playing) for (const s of STEMS) { const a = meters[s.id]; const d = new Float32Array(a.fftSize); a.getFloatTimeDomainData(d); let r = 0; for (const v of d) r += v * v; const dbv = 10 * Math.log10(r / d.length + 1e-9); document.querySelector(`[data-meter="${s.id}"]`).style.width = `${Math.max(0, Math.min(100, (dbv + 50) * 2.2))}%`; }
+    else for (const m of document.querySelectorAll('[data-meter]')) m.style.width = '0';
+    highlight(onMain && cur.mode !== 'ref' ? t * 1000 : -1);
+    draw();
+    if (cur && cur.playing) raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function highlight(ms) {
+  for (const li of document.querySelectorAll('#sections li')) li.classList.toggle('now', ms >= +li.dataset.s && ms < +li.dataset.e);
+}
+
+// ── 樂曲地圖 ──
+const cv = $('#cv');
+let peaks = null, peaksFor = null;
+function computePeaks(b, n) {
+  const ch = [b.getChannelData(0), b.numberOfChannels > 1 ? b.getChannelData(1) : b.getChannelData(0)];
+  const out = new Float32Array(n), step = Math.floor(b.length / n);
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * step; j < (i + 1) * step; j += 4) { const v = Math.abs(ch[0][j]) + Math.abs(ch[1][j]); if (v > m) m = v; } out[i] = m / 2; }
+  return out;
+}
+function draw() {
+  if (!D.song) return;
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = devicePixelRatio || 1;
+  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const ink = getComputedStyle(document.body).color, dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark', line = dark ? '#2d2a27' : '#dcd6cc', red = dark ? '#e0533a' : '#b8392a';
+  const isRef = mode === 'ref' || (cur && cur.mode === 'ref');
+  const dur = isRef ? (buf.reference ? buf.reference.duration : 125) : D.song.durationMs / 1000 + 3;
+  const X = (s) => (s / dur) * W;
+  const top = 34, waveH = H * 0.42, rollTop = top + waveH + 10, rollH = H - rollTop - 4;
+  g.font = '600 12px Archivo, "Noto Sans TC", sans-serif'; g.textBaseline = 'middle';
+  if (!isRef) {
+    const climax = new Set(D.research.climax.map((c) => c.section));
+    D.sections.forEach((s, i) => {
+      const x0 = X(s.startMs / 1000), x1 = X(s.endMs / 1000);
+      g.fillStyle = climax.has(s.id) ? 'rgba(232,176,75,.30)' : i % 2 ? 'rgba(200,64,46,.07)' : 'rgba(200,64,46,.14)';
+      g.fillRect(x0, 0, x1 - x0, H);
+      g.fillStyle = ink; g.globalAlpha = 0.85;
+      if (x1 - x0 > 46 || W > 900) { g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0 - 2, top); g.clip(); g.fillText(W < 600 ? s.name.split(' ')[0] : s.name, x0 + 6, 12); g.fillStyle = red; g.fillRect(x0 + 6, 24, Math.max(2, (x1 - x0 - 12) * s.energy), 3); g.restore(); }
+      g.globalAlpha = 1;
+    });
+  }
+  const key = isRef ? 'reference' : mode === 'backing' ? 'backing-track' : 'full-mix';
+  const b = buf[key] || (isRef ? null : buf['full-mix'] || buf.melody);
+  if (b && peaksFor !== key + W) { peaks = computePeaks(b, Math.round(W)); peaksFor = key + W; }
+  if (b && peaks) {
+    g.fillStyle = ink; g.globalAlpha = 0.55; const mid = top + waveH / 2;
+    for (let x = 0; x < peaks.length; x++) { const h = Math.max(1, peaks[x] * waveH * 0.95); g.fillRect(x, mid - h / 2, 1, h); }
+    g.globalAlpha = 1;
+  } else { g.strokeStyle = line; g.beginPath(); g.moveTo(0, top + waveH / 2); g.lineTo(W, top + waveH / 2); g.stroke(); }
+  if (!isRef) {
+    const notes = D.melody.tracks[0].notes, lo = D.melody.range.lowMidi, hi = D.melody.range.highMidi;
+    for (const n of notes) {
+      const y = rollTop + rollH - ((n.midi - lo) / Math.max(1, hi - lo)) * (rollH - 3);
+      g.fillStyle = n.kind === 'grace' ? 'rgba(232,176,75,.9)' : red;
+      g.fillRect(X(n.timeMs / 1000), y, Math.max(1.5, X(n.durationMs / 1000) - 0.5), 2.5);
+    }
+  }
+  if (cur && !cur.mode.startsWith('sketch') && (cur.mode === 'ref') === isRef) {
+    const x = X(position()); g.fillStyle = '#e8b04b'; g.fillRect(x - 1, 0, 2.5, H);
+  }
+}
+const fig = $('#fig');
+fig.addEventListener('click', (e) => { if (!D.song) return; const r = fig.getBoundingClientRect(); const isRef = mode === 'ref'; const dur = isRef ? (buf.reference ? buf.reference.duration : 125) : D.song.durationMs / 1000 + 3; seek(((e.clientX - r.left) / r.width) * dur, mode); });
+fig.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); seek(position() + (e.key === 'ArrowRight' ? 5 : -5), mode); } });
+const ro = new ResizeObserver(() => { peaksFor = null; draw(); }); ro.observe(fig);
+
+function showWarn() {
+  const w = $('#warn'); w.style.display = 'block';
+  w.innerHTML = '這個頁面需要用網址開啟才能讀取音檔與資料（瀏覽器不允許直接以檔案讀取）。在專案資料夾執行 <code>python3 -m http.server 8000</code>，再打開 <code>http://localhost:8000/remix.html</code>。';
+}
+
+function renderAll() {
+  const s = D.song;
+  $('#sub').textContent = `Mozart《A 大調鋼琴奏鳴曲》K. 331 第三樂章 · ${s.bpm} BPM · ${fmt(s.durationMs / 1000, 0)} · ${s.timeSignature.join('/')} · ${s.key}`;
+  const jumps = [];
+  for (const c of D.research.climax) jumps.push(`<button class="chip hot" data-jump="${c.startMs}">跳到高潮：${esc(D.sections.find((x) => x.id === c.section).name)}</button>`);
+  const brk = D.sections.find((x) => x.breakdown); if (brk) jumps.push(`<button class="chip" data-jump="${brk.startMs}">跳到留白段：${esc(brk.name)}</button>`);
+  const ret = D.sections.find((x) => x.id === 'return'); if (ret) jumps.push(`<button class="chip" data-jump="${ret.startMs}">主題回歸</button>`);
+  jumps.push(`<button class="chip" data-jump="${D.sections[D.sections.length - 1].startMs}">結尾</button>`);
+  $('#jumps').innerHTML = jumps.join('');
+  $('#mixer').innerHTML = STEMS.map((st) => `<div class="strip"><h3>${esc(st.name)}</h3><p>${esc(st.desc)}</p><div class="meter"><i data-meter="${st.id}"></i></div><div class="sm"><button data-solo="${st.id}" aria-pressed="false">獨奏</button><button data-mute="${st.id}" aria-pressed="false">靜音</button></div></div>`).join('');
+  $('#sections').innerHTML = D.sections.map((x) => `<li tabindex="0" data-jump="${x.startMs}" data-s="${x.startMs}" data-e="${x.endMs}"><time>${fmt(x.startMs / 1000, 0)}</time><div><b>${esc(x.name)}</b><span class="en" style="width:${Math.round(x.energy * 60)}px" title="能量 ${x.energy}"></span><small>原曲 ${esc(x.original)}${x.note ? ' · ' + esc(x.note) : ''}</small></div></li>`).join('');
+  const DL = { beginner: '初學', intermediate: '中級', advanced: '困難' };
+  $('#phraseLede').textContent = `OTAMA 用的單音主旋律，共 ${D.melody.tracks[0].notes.length} 個音、${D.melody.phrases.length} 個樂句，音域 ${D.melody.range.low}–${D.melody.range.high}。另附一份初學者簡化版（${D.melody.tracks[1].notes.length} 個音）。`;
+  $('#phrases').innerHTML = D.melody.phrases.map((p) => `<li tabindex="0" data-jump="${p.startMs}"><time>${fmt(p.startMs / 1000, 0)}</time><div><b>${esc(p.id)}</b><span class="diff ${p.difficulty}">${DL[p.difficulty]}</span><small>${esc(D.sections.find((x) => x.id === p.section)?.name || '')} · 每秒 ${p.notesPerSec} 個音 · ${p.noteCount} 音${p.reasons.length ? ' · ' + esc(p.reasons.join('、')) : ''}</small></div></li>`).join('');
+  $('#sketches').innerHTML = SKETCHES.map((sk) => { const j = sk.song; return `<div class="sk"><div class="letter">${esc(sk.letter)}</div><div><h3>${esc(sk.name)}${sk.pick ? '<span class="pick">選為正式曲</span>' : ''}</h3><p>${esc(sk.desc)}</p><div class="meta">${j.bpm} BPM · ${fmt(j.durationMs / 1000, 0)} · 響度對齊 ${j.sketch.loudnessMatchGainDb >= 0 ? '+' : ''}${j.sketch.loudnessMatchGainDb} dB · 段落：${sk.sections.map((x) => esc(x.name)).join('、')}</div><div class="bar"><i data-bar="${sk.id}"></i></div></div><button class="round" data-sk="${sk.id}" aria-label="播放提案 ${esc(sk.letter)}"><svg viewBox="0 0 24 24"><path d="${PLAY}" fill="currentColor"/></svg></button></div>`; }).join('');
+  const cr = D.credits;
+  const info = [['曲名', s.title], ['原曲', `${s.original.title} — ${s.original.composer}`], ['作品', s.original.work], ['長度', `${fmt(s.durationMs / 1000, 1)}（${s.durationMs} ms，另含 3 秒餘音）`], ['速度', `${s.bpm} BPM；最後一小節漸慢到 ${D.tempo.tempos[D.tempo.tempos.length - 1].bpm} BPM`], ['拍號', `${s.timeSignature.join('/')}（原曲 2/4，一個 4/4 小節＝原曲兩小節）`], ['調性', s.key], ['段落', `${D.sections.length} 段`], ['事件', `${D.events.notes} 個音高事件、${D.events.drums} 個鼓點`], ['識別字', `${s.songId} / ${s.arrangementId}（格式版本 ${s.schemaVersion}）`], ['母帶', `共用增益曲線，最大限制 ${s.audio.mastering.maxLimiterDb} dB，峰值上限 ${s.audio.mastering.ceilingDb} dBFS`]];
+  $('#info').innerHTML = info.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+  const cl = [['樂譜', `${cr.score.source}（${cr.score.id}），${cr.score.maintainers} 維護，底本 ${cr.score.basedOn}`], ['授權', cr.score.license], ['網址', `<a href="${esc(cr.score.url)}">${esc(cr.score.url)}</a>`], ['編曲', cr.arrangement.arranger], ...cr.assets.map((a) => [a.what, `${a.origin}（${a.license}）`]), ['備註', cr.notes]];
+  $('#credits').innerHTML = cl.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${a === '網址' ? b : esc(b)}</dd>`).join('');
+  renderChecks();
+  draw();
+}
+function renderChecks() {
+  const R = D.check;
+  if (!R) { $('#checks').innerHTML = '<p class="lede">找不到 check-report.json。</p>'; return; }
+  const name = (d) => d.split('/').pop();
+  const rows = R.packages.map((p) => {
+    const i = p.info, miss = p.assets.filter((a) => a.required && !a.present).length, have = p.assets.filter((a) => a.present).length;
+    const m = i.melodyJsonVsMelodyStem || i.melodyJsonVsMix;
+    return `<tr><td><b>${esc(name(p.dir))}</b></td><td class="${p.errors.length ? 'no' : 'ok'}">${p.errors.length ? `${p.errors.length} 個錯誤` : '通過'}</td><td class="n">${have}/${p.assets.length}${miss ? ` <span class="no">缺 ${miss}</span>` : ''}</td><td class="n">${i.peakDb} dBFS</td><td class="n">${i.stemsSumToMix ? i.stemsSumToMix.residualDb + ' dBFS' : '—'}</td><td class="n">${m ? Math.round(m.matchRate * 100) + '%，' + m.medianOffsetMs + ' ms' : '—'}</td><td class="n">${i.aac ? i.aac.afconvertLagMs + ' ms' : '—'}</td></tr>`;
+  }).join('');
+  const main = R.packages[0];
+  const files = main.assets.map((a) => `<tr><td><code>${esc(a.path)}</code></td><td class="${a.present ? 'ok' : a.required ? 'no' : 'opt'}">${a.present ? '有' : a.required ? '缺少' : '未產生（不進版本庫）'}</td><td class="n">${a.present ? kb(a.bytes) : ''}</td></tr>`).join('');
+  $('#checks').innerHTML = `<div class="scroll"><table><thead><tr><th>套件</th><th>結果</th><th>檔案</th><th>峰值</th><th>分軌加總殘差</th><th>旋律資料對齊</th><th>AAC 偏移</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <details style="margin-top:18px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">正式曲的檔案清單（${main.assets.filter((a) => a.present).length} 個）</summary><div class="scroll"><table><tbody>${files}</tbody></table></div></details>
+  <dl style="margin-top:18px"><dt>伴奏</dt><dd>伴奏＋主旋律與完整混音的殘差 ${main.info.backingPlusMelodyEqualsMix.residualDb} dBFS；主旋律聲部都只在主旋律分軌：${main.info.backingExcludesLeadParts ? '是' : '否'}</dd><dt>鼓點資料</dt><dd>${Math.round(main.info.drumEventsVsDrumStem.matchRate * 100)}% 的大鼓與小鼓事件在鼓組分軌找到起音，中位數偏差 ${main.info.drumEventsVsDrumStem.medianOffsetMs} ms</dd><dt>時間零點</dt><dd>第一個聲音 ${main.info.firstSoundMs} ms，第一個事件 ${main.info.firstEventMs} ms（未剪開頭）</dd></dl>`;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, li[data-jump]'); if (!t) return;
+  if (t.id === 'play') return toggle();
+  if (t.dataset.mode) { setMode(t.dataset.mode); if (!cur || !cur.playing) { cur = cur && cur.mode === t.dataset.mode ? cur : null; draw(); } return; }
+  if (t.dataset.jump != null) { const m = mode === 'ref' ? 'mix' : mode; return seek(+t.dataset.jump / 1000, m); }
+  if (t.dataset.sk) { const id = t.dataset.sk; return cur && cur.mode === id && cur.playing ? pause() : play(id, cur && cur.mode === id ? cur.offset : 0); }
+  if (t.dataset.solo || t.dataset.mute) {
+    ensureCtx();
+    const id = t.dataset.solo || t.dataset.mute, set = t.dataset.solo ? solo : muted;
+    set.has(id) ? set.delete(id) : set.add(id);
+    applyGains();
+    if (mode !== 'stems') { const p = cur && !cur.mode.startsWith('sketch') && cur.mode !== 'ref' ? position() : 0; const was = cur && cur.playing; setMode('stems', false); if (was || !cur) play('stems', p); }
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('li[data-jump]')) e.target.click();
+  if (e.code === 'Space' && !e.target.closest('button, input, textarea')) { e.preventDefault(); toggle(); }
+});
+
+(async () => {
+  try {
+    const [song, sec, mel, res, tempo, credits] = await Promise.all(['song.json', 'arrangement/sections.json', 'arrangement/melody.json', 'arrangement/chart-research.json', 'arrangement/tempo-map.json', 'credits.json'].map((p) => getJson(MAIN + p)));
+    Object.assign(D, { song, sections: sec.sections, melody: mel, research: res, tempo, credits });
+    D.check = await getJson(BASE + 'check-report.json').catch(() => null);
+    D.events = D.check ? D.check.packages[0].info.events : { notes: '—', drums: '—' };
+    for (const sk of SKETCHES) { sk.song = await getJson(BASE + sk.id + '/song.json'); sk.letter = sk.song.sketch.letter; sk.name = sk.song.sketch.name; sk.sections = (await getJson(BASE + sk.id + '/arrangement/sections.json')).sections; }
+    renderAll();
+  } catch (e) { showWarn(); status('資料讀取失敗。'); }
+})();
+}
+</script>
+</body>
+</html>

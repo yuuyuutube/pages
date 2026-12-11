@@ -1,0 +1,938 @@
+{
+  "songId": "turkish-march",
+  "arrangementId": "sketch-toy-machine",
+  "schemaVersion": 1,
+  "description": "給製譜者（人或 AI）讀的音樂結構。所有時間以毫秒計，與音訊同一時間軸。",
+  "grid": {
+    "bars": [
+      {
+        "bar": 0,
+        "startMs": 0,
+        "beatsMs": [
+          0,
+          405.405,
+          810.811,
+          1216.216
+        ]
+      },
+      {
+        "bar": 1,
+        "startMs": 1621.622,
+        "beatsMs": [
+          1621.622,
+          2027.027,
+          2432.432,
+          2837.838
+        ]
+      },
+      {
+        "bar": 2,
+        "startMs": 3243.243,
+        "beatsMs": [
+          3243.243,
+          3648.649,
+          4054.054,
+          4459.459
+        ]
+      },
+      {
+        "bar": 3,
+        "startMs": 4864.865,
+        "beatsMs": [
+          4864.865,
+          5270.27,
+          5675.676,
+          6081.081
+        ]
+      },
+      {
+        "bar": 4,
+        "startMs": 6486.486,
+        "beatsMs": [
+          6486.486,
+          6891.892,
+          7297.297,
+          7702.703
+        ]
+      },
+      {
+        "bar": 5,
+        "startMs": 8108.108,
+        "beatsMs": [
+          8108.108,
+          8513.514,
+          8918.919,
+          9324.324
+        ]
+      },
+      {
+        "bar": 6,
+        "startMs": 9729.73,
+        "beatsMs": [
+          9729.73,
+          10135.135,
+          10540.541,
+          10945.946
+        ]
+      },
+      {
+        "bar": 7,
+        "startMs": 11351.351,
+        "beatsMs": [
+          11351.351,
+          11756.757,
+          12162.162,
+          12567.568
+        ]
+      },
+      {
+        "bar": 8,
+        "startMs": 12972.973,
+        "beatsMs": [
+          12972.973,
+          13378.378,
+          13783.784,
+          14189.189
+        ]
+      },
+      {
+        "bar": 9,
+        "startMs": 14594.595,
+        "beatsMs": [
+          14594.595,
+          15000,
+          15405.405,
+          15810.811
+        ]
+      },
+      {
+        "bar": 10,
+        "startMs": 16216.216,
+        "beatsMs": [
+          16216.216,
+          16621.622,
+          17027.027,
+          17432.432
+        ]
+      },
+      {
+        "bar": 11,
+        "startMs": 17837.838,
+        "beatsMs": [
+          17837.838,
+          18243.243,
+          18648.649,
+          19054.054
+        ]
+      },
+      {
+        "bar": 12,
+        "startMs": 19459.459,
+        "beatsMs": [
+          19459.459,
+          19864.865,
+          20270.27,
+          20675.676
+        ]
+      },
+      {
+        "bar": 13,
+        "startMs": 21081.081,
+        "beatsMs": [
+          21081.081,
+          21486.486,
+          21891.892,
+          22297.297
+        ]
+      }
+    ]
+  },
+  "chords": [
+    {
+      "startMs": 0,
+      "endMs": 1621.622,
+      "name": "E7",
+      "root": "E",
+      "bass": "E",
+      "origBar": 16
+    },
+    {
+      "startMs": 1621.622,
+      "endMs": 4864.865,
+      "name": "Am",
+      "root": "A",
+      "bass": "A",
+      "origBar": 1
+    },
+    {
+      "startMs": 4864.865,
+      "endMs": 6891.892,
+      "name": "Em",
+      "root": "E",
+      "bass": "E",
+      "origBar": 5
+    },
+    {
+      "startMs": 6891.892,
+      "endMs": 7297.297,
+      "name": "B7",
+      "root": "B",
+      "bass": "B",
+      "origBar": 7
+    },
+    {
+      "startMs": 7297.297,
+      "endMs": 8108.108,
+      "name": "E",
+      "root": "E",
+      "bass": "E",
+      "origBar": 8
+    },
+    {
+      "startMs": 8108.108,
+      "endMs": 8918.919,
+      "name": "C",
+      "root": "C",
+      "bass": "C",
+      "origBar": 9
+    },
+    {
+      "startMs": 8918.919,
+      "endMs": 9729.73,
+      "name": "G7",
+      "root": "G",
+      "bass": "G",
+      "origBar": 10
+    },
+    {
+      "startMs": 9729.73,
+      "endMs": 10540.541,
+      "name": "C",
+      "root": "C",
+      "bass": "C",
+      "origBar": 11
+    },
+    {
+      "startMs": 10540.541,
+      "endMs": 11351.351,
+      "name": "G7",
+      "root": "G",
+      "bass": "G",
+      "origBar": 12
+    },
+    {
+      "startMs": 11351.351,
+      "endMs": 12162.162,
+      "name": "Am",
+      "root": "A",
+      "bass": "A",
+      "origBar": 13
+    },
+    {
+      "startMs": 12162.162,
+      "endMs": 12972.973,
+      "name": "E7",
+      "root": "E",
+      "bass": "E",
+      "origBar": 14
+    },
+    {
+      "startMs": 12972.973,
+      "endMs": 13783.784,
+      "name": "Am",
+      "root": "A",
+      "bass": "A",
+      "origBar": 15
+    },
+    {
+      "startMs": 13783.784,
+      "endMs": 14594.595,
+      "name": "E7",
+      "root": "E",
+      "bass": "E",
+      "origBar": 16
+    },
+    {
+      "startMs": 14594.595,
+      "endMs": 15810.811,
+      "name": "A",
+      "root": "A",
+      "bass": "A",
+      "origBar": 25
+    },
+    {
+      "startMs": 15810.811,
+      "endMs": 16621.622,
+      "name": "D",
+      "root": "D",
+      "bass": "D",
+      "origBar": 26
+    },
+    {
+      "startMs": 16621.622,
+      "endMs": 17027.027,
+      "name": "D#dim7",
+      "root": "D#",
+      "bass": "D#",
+      "origBar": 27
+    },
+    {
+      "startMs": 17027.027,
+      "endMs": 17837.838,
+      "name": "E",
+      "root": "E",
+      "bass": "E",
+      "origBar": 28
+    },
+    {
+      "startMs": 17837.838,
+      "endMs": 19054.054,
+      "name": "A",
+      "root": "A",
+      "bass": "A",
+      "origBar": 29
+    },
+    {
+      "startMs": 19054.054,
+      "endMs": 19864.865,
+      "name": "D",
+      "root": "D",
+      "bass": "D",
+      "origBar": 30
+    },
+    {
+      "startMs": 19864.865,
+      "endMs": 20270.27,
+      "name": "E",
+      "root": "E",
+      "bass": "E",
+      "origBar": 31
+    },
+    {
+      "startMs": 20270.27,
+      "endMs": 21081.081,
+      "name": "A",
+      "root": "A",
+      "bass": "A",
+      "origBar": 32
+    },
+    {
+      "startMs": 21081.081,
+      "endMs": 22702.703,
+      "name": "A",
+      "root": "A",
+      "bass": "A",
+      "origBar": 32
+    }
+  ],
+  "drums": {
+    "kick": [
+      810.811,
+      1216.216,
+      1621.622,
+      2432.432,
+      2736.486,
+      3243.243,
+      4054.054,
+      4358.108,
+      4864.865,
+      5675.676,
+      5979.73,
+      6486.486,
+      7297.297,
+      7601.351,
+      8108.108,
+      8513.514,
+      8918.919,
+      9324.324,
+      9729.73,
+      10135.135,
+      10540.541,
+      10945.946,
+      11351.351,
+      11756.757,
+      12162.162,
+      12567.568,
+      12972.973,
+      13378.378,
+      13783.784,
+      14189.189,
+      14594.595,
+      15000,
+      15405.405,
+      15810.811,
+      16216.216,
+      16621.622,
+      17027.027,
+      17432.432,
+      17837.838,
+      18243.243,
+      18648.649,
+      19054.054,
+      19459.459,
+      19864.865,
+      20270.27,
+      20675.676,
+      21081.081
+    ],
+    "snare": [
+      2027.027,
+      2837.838,
+      3648.649,
+      4459.459,
+      5270.27,
+      6081.081,
+      6891.892,
+      7702.703,
+      8513.514,
+      9324.324,
+      10135.135,
+      10945.946,
+      11756.757,
+      12567.568,
+      13378.378,
+      13783.784,
+      13885.135,
+      13986.486,
+      14087.838,
+      14189.189,
+      14239.865,
+      14290.541,
+      14341.216,
+      14391.892,
+      14442.568,
+      14493.243,
+      14543.919,
+      15000,
+      15810.811,
+      16013.514,
+      16114.865,
+      16621.622,
+      17432.432,
+      17635.135,
+      17736.486,
+      18243.243,
+      19054.054,
+      19256.757,
+      19358.108,
+      19864.865,
+      20675.676,
+      20878.378,
+      20979.73,
+      21081.081
+    ],
+    "crash": [
+      1621.622,
+      8108.108,
+      14594.595,
+      14594.595,
+      15405.405,
+      16216.216,
+      16621.622,
+      17027.027,
+      17837.838,
+      18648.649,
+      19459.459,
+      19864.865,
+      21081.081
+    ],
+    "toms": [
+      14518.581,
+      14543.919,
+      14569.257,
+      14594.595,
+      15329.392,
+      15354.73,
+      15380.068,
+      15405.405,
+      16140.203,
+      16165.541,
+      16190.878,
+      16216.216,
+      16545.608,
+      16570.946,
+      16596.284,
+      16951.014,
+      16976.351,
+      17001.689,
+      17027.027,
+      17761.824,
+      17787.162,
+      17812.5,
+      17837.838,
+      18572.635,
+      18597.973,
+      18623.311,
+      18648.649,
+      19383.446,
+      19408.784,
+      19434.122,
+      19459.459,
+      19788.851,
+      19814.189,
+      19839.527,
+      20270.27
+    ]
+  },
+  "accents": {
+    "crash": [
+      1621.622,
+      8108.108,
+      14594.595,
+      14594.595,
+      15405.405,
+      16216.216,
+      16621.622,
+      17027.027,
+      17837.838,
+      18648.649,
+      19459.459,
+      19864.865,
+      21081.081
+    ],
+    "chordStabs": [
+      14594.595,
+      15000,
+      15405.405,
+      15810.811,
+      16216.216,
+      16621.622,
+      17027.027,
+      17432.432,
+      17837.838,
+      18243.243,
+      18648.649,
+      19054.054,
+      19459.459,
+      19864.865,
+      20270.27,
+      20675.676,
+      21081.081
+    ]
+  },
+  "phrases": [
+    {
+      "id": "p01",
+      "startMs": 1216.216,
+      "endMs": 1808.108,
+      "section": "intro",
+      "noteIds": [
+        "m0001",
+        "m0005"
+      ],
+      "noteCount": 5,
+      "notesPerSec": 8.45,
+      "lowMidi": 68,
+      "highMidi": 72,
+      "maxLeap": 3,
+      "difficulty": "advanced",
+      "beginnerFriendly": false,
+      "reasons": [
+        "每秒 8.4 個音"
+      ]
+    },
+    {
+      "id": "p02",
+      "startMs": 2027.027,
+      "endMs": 4827.28,
+      "section": "theme-a",
+      "noteIds": [
+        "m0006",
+        "m0025"
+      ],
+      "noteCount": 20,
+      "notesPerSec": 7.14,
+      "lowMidi": 71,
+      "highMidi": 84,
+      "maxLeap": 7,
+      "difficulty": "advanced",
+      "beginnerFriendly": false,
+      "reasons": [
+        "每秒 7.1 個音"
+      ]
+    },
+    {
+      "id": "p03",
+      "startMs": 4841.639,
+      "endMs": 8091.892,
+      "section": "theme-a",
+      "noteIds": [
+        "m0026",
+        "m0046"
+      ],
+      "noteCount": 21,
+      "notesPerSec": 4.62,
+      "lowMidi": 76,
+      "highMidi": 83,
+      "maxLeap": 2,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": [
+        "6 個倚音"
+      ]
+    },
+    {
+      "id": "p04",
+      "startMs": 8108.108,
+      "endMs": 11335.135,
+      "section": "theme-a",
+      "noteIds": [
+        "m0047",
+        "m0065"
+      ],
+      "noteCount": 19,
+      "notesPerSec": 5.89,
+      "lowMidi": 67,
+      "highMidi": 81,
+      "maxLeap": 9,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": []
+    },
+    {
+      "id": "p05",
+      "startMs": 11351.351,
+      "endMs": 13775.676,
+      "section": "theme-a",
+      "noteIds": [
+        "m0066",
+        "m0081"
+      ],
+      "noteCount": 16,
+      "notesPerSec": 6.6,
+      "lowMidi": 64,
+      "highMidi": 77,
+      "maxLeap": 8,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": []
+    },
+    {
+      "id": "p06",
+      "startMs": 14189.189,
+      "endMs": 14578.378,
+      "section": "theme-a",
+      "noteIds": [
+        "m0082",
+        "m0083"
+      ],
+      "noteCount": 2,
+      "notesPerSec": 5.14,
+      "lowMidi": 81,
+      "highMidi": 83,
+      "maxLeap": 2,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": []
+    },
+    {
+      "id": "p07",
+      "startMs": 14594.595,
+      "endMs": 14967.568,
+      "section": "theme-a",
+      "noteIds": [
+        "m0084",
+        "m0084"
+      ],
+      "noteCount": 1,
+      "notesPerSec": 2.68,
+      "lowMidi": 85,
+      "highMidi": 85,
+      "maxLeap": 0,
+      "difficulty": "beginner",
+      "beginnerFriendly": true,
+      "reasons": []
+    },
+    {
+      "id": "p08",
+      "startMs": 15000,
+      "endMs": 17821.622,
+      "section": "march",
+      "noteIds": [
+        "m0085",
+        "m0098"
+      ],
+      "noteCount": 14,
+      "notesPerSec": 4.96,
+      "lowMidi": 76,
+      "highMidi": 85,
+      "maxLeap": 5,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": []
+    },
+    {
+      "id": "p09",
+      "startMs": 17837.838,
+      "endMs": 21072.973,
+      "section": "march",
+      "noteIds": [
+        "m0099",
+        "m0114"
+      ],
+      "noteCount": 16,
+      "notesPerSec": 4.95,
+      "lowMidi": 76,
+      "highMidi": 86,
+      "maxLeap": 5,
+      "difficulty": "intermediate",
+      "beginnerFriendly": false,
+      "reasons": []
+    },
+    {
+      "id": "p10",
+      "startMs": 21081.081,
+      "endMs": 21689.189,
+      "section": "ending",
+      "noteIds": [
+        "m0115",
+        "m0115"
+      ],
+      "noteCount": 1,
+      "notesPerSec": 1.64,
+      "lowMidi": 81,
+      "highMidi": 81,
+      "maxLeap": 0,
+      "difficulty": "beginner",
+      "beginnerFriendly": true,
+      "reasons": []
+    }
+  ],
+  "motifs": [
+    {
+      "id": "turn-theme",
+      "name": "迴音主題",
+      "desc": "B–A–G♯–A 的迴音音型加上跳進，全曲最有辨識度的開頭。",
+      "bars": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        17,
+        18,
+        19
+      ],
+      "occurrences": [
+        {
+          "startMs": 1216.216,
+          "endMs": 1808.108,
+          "section": "intro",
+          "variant": "音樂盒半速提示"
+        },
+        {
+          "startMs": 2027.027,
+          "endMs": 4864.865,
+          "section": "theme-a",
+          "variant": null
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "name": "回應句",
+      "desc": "主題的回應：E 小調的雙音下行與倚音。",
+      "bars": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "occurrences": [
+        {
+          "startMs": 4864.865,
+          "endMs": 8091.892,
+          "section": "theme-a",
+          "variant": null
+        }
+      ]
+    },
+    {
+      "id": "major-interlude",
+      "name": "大調插句",
+      "desc": "C 大調、G 大調的雙音與十六分音符下行。",
+      "bars": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "occurrences": [
+        {
+          "startMs": 8108.108,
+          "endMs": 13775.676,
+          "section": "theme-a",
+          "variant": null
+        },
+        {
+          "startMs": 14189.189,
+          "endMs": 14578.378,
+          "section": "theme-a",
+          "variant": null
+        }
+      ]
+    },
+    {
+      "id": "cadence",
+      "name": "終止式",
+      "desc": "義大利六和弦到 A 小調的終止。",
+      "bars": [
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "occurrences": []
+    },
+    {
+      "id": "janissary",
+      "name": "土耳其軍樂",
+      "desc": "A 大調八度旋律與左手滾奏（模仿土耳其禁衛軍樂隊的鈸與鼓）。",
+      "bars": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "occurrences": [
+        {
+          "startMs": 14594.595,
+          "endMs": 14967.568,
+          "section": "theme-a",
+          "variant": null
+        },
+        {
+          "startMs": 15000,
+          "endMs": 21072.973,
+          "section": "march",
+          "variant": null
+        }
+      ]
+    },
+    {
+      "id": "circuit-runs",
+      "name": "升 F 小調迴旋",
+      "desc": "十六分音符的半音迴旋樂句。",
+      "bars": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "occurrences": []
+    },
+    {
+      "id": "scale-runs",
+      "name": "音階上下行",
+      "desc": "A 大調音階一上一下的十六分音符。",
+      "bars": [
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "occurrences": []
+    },
+    {
+      "id": "fanfare",
+      "name": "尾聲號角",
+      "desc": "和弦重擊與 D–C♯–B–C♯ 的十六分音符動機。",
+      "bars": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127
+      ],
+      "occurrences": []
+    }
+  ],
+  "energy": [
+    {
+      "section": "intro",
+      "startMs": 0,
+      "endMs": 1621.622,
+      "energy": 0.3
+    },
+    {
+      "section": "theme-a",
+      "startMs": 1621.622,
+      "endMs": 14594.595,
+      "energy": 0.55
+    },
+    {
+      "section": "march",
+      "startMs": 14594.595,
+      "endMs": 21081.081,
+      "energy": 0.78
+    },
+    {
+      "section": "ending",
+      "startMs": 21081.081,
+      "endMs": 22702.703,
+      "energy": 0.5
+    }
+  ],
+  "climax": [],
+  "space": [
+    {
+      "section": "intro",
+      "startMs": 0,
+      "endMs": 1621.622,
+      "kind": "intro"
+    }
+  ],
+  "techniques": []
+}

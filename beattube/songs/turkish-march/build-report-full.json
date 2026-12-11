@@ -1,0 +1,165 @@
+{
+  "generatedBy": "tools/remix/build.mjs",
+  "sampleRate": 48000,
+  "items": {
+    "toy-machine-mix": {
+      "files": {
+        "full-mix": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -1,
+            "rmsDb": -15.98,
+            "maxShortRmsDb": -12.73,
+            "crestDb": 14.98,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -20.4,
+            "mid": -19.3,
+            "high": -27.4
+          },
+          "flacKB": 8983,
+          "m4aKB": 2087
+        },
+        "backing-track": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -0.18,
+            "rmsDb": -18.03,
+            "maxShortRmsDb": -13.04,
+            "crestDb": 17.85,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -20.6,
+            "mid": -22.5,
+            "high": -34.3
+          },
+          "flacKB": 7598,
+          "m4aKB": 2088
+        },
+        "melody": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -3.48,
+            "rmsDb": -20.26,
+            "maxShortRmsDb": -16.2,
+            "crestDb": 16.78,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -35,
+            "mid": -22.2,
+            "high": -28.5
+          },
+          "flacKB": 7631,
+          "m4aKB": 2087
+        },
+        "drums": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -0.33,
+            "rmsDb": -20.4,
+            "maxShortRmsDb": -13.56,
+            "crestDb": 20.07,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -23,
+            "mid": -24.9,
+            "high": -35.2
+          },
+          "flacKB": 6939,
+          "m4aKB": 2088
+        },
+        "bass": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -11.16,
+            "rmsDb": -22.79,
+            "maxShortRmsDb": -17.87,
+            "crestDb": 11.63,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -24.3,
+            "mid": -28.6,
+            "high": -50.2
+          },
+          "flacKB": 2167,
+          "m4aKB": 2088
+        },
+        "harmony": {
+          "stats": {
+            "seconds": 88.149,
+            "peakDb": -9.36,
+            "rmsDb": -28.48,
+            "maxShortRmsDb": -23.8,
+            "crestDb": 19.12,
+            "clippedSamples": 0
+          },
+          "bands": {
+            "low": -37.5,
+            "mid": -30.2,
+            "high": -41.9
+          },
+          "flacKB": 4529,
+          "m4aKB": 2088
+        }
+      },
+      "mastering": {
+        "maxLimiterDb": 4.63
+      },
+      "aacAlignment": {
+        "full-mix": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        },
+        "backing-track": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        },
+        "melody": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        },
+        "drums": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        },
+        "bass": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        },
+        "harmony": {
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139,
+          "lagSamples": 0,
+          "lagMs": 0
+        }
+      },
+      "voices": 3276
+    },
+    "reference": {
+      "stats": {
+        "seconds": 124.905,
+        "peakDb": -1,
+        "rmsDb": -14.35,
+        "maxShortRmsDb": -12.16,
+        "crestDb": 13.35,
+        "clippedSamples": 0
+      },
+      "tempoBpm": 126
+    }
+  }
+}

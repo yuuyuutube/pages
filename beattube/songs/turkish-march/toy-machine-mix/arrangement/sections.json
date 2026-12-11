@@ -1,0 +1,127 @@
+{
+  "songId": "turkish-march",
+  "arrangementId": "toy-machine-mix",
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Wind-Up",
+      "startMs": 0,
+      "endMs": 6486.486,
+      "startBar": 0,
+      "endBar": 4,
+      "energy": 0.25,
+      "original": "m.1–4（音樂盒）",
+      "note": "棘輪上緊、時鐘滴答，音樂盒用一半速度提示主題；第 4 小節機械啟動。",
+      "breakdown": false
+    },
+    {
+      "id": "theme-a",
+      "name": "Theme",
+      "startMs": 6486.486,
+      "endMs": 19459.459,
+      "startBar": 4,
+      "endBar": 12,
+      "energy": 0.55,
+      "original": "m.1–16",
+      "note": "主題完整呈現。方波主奏、玩具鋼琴反拍、八分音符八度低音。",
+      "breakdown": false
+    },
+    {
+      "id": "theme-a2",
+      "name": "Answer",
+      "startMs": 19459.459,
+      "endMs": 25945.946,
+      "startBar": 12,
+      "endBar": 16,
+      "energy": 0.62,
+      "original": "m.17–24",
+      "note": "主題後半與終止式。第 20 小節（F–A–D♯）全體重擊後停半小節，留給同押。",
+      "breakdown": false
+    },
+    {
+      "id": "march",
+      "name": "Janissary March",
+      "startMs": 25945.946,
+      "endMs": 32432.432,
+      "startBar": 16,
+      "endBar": 20,
+      "energy": 0.78,
+      "original": "m.25–32",
+      "note": "A 大調軍樂。八度主旋律，原曲左手的滾奏倚音改成通鼓三連擊加鈸，和弦四分音符銅管重音。",
+      "breakdown": false
+    },
+    {
+      "id": "circuit",
+      "name": "Circuit",
+      "startMs": 32432.432,
+      "endMs": 45405.405,
+      "startBar": 20,
+      "endBar": 28,
+      "energy": 0.7,
+      "original": "m.33–48",
+      "note": "升 F 小調十六分音符樂句，兩小節一組左右問答；後半 A 大調音階上下行，適合左右手交替與連打。",
+      "breakdown": false
+    },
+    {
+      "id": "breakdown",
+      "name": "Unwind",
+      "startMs": 45405.405,
+      "endMs": 51891.892,
+      "startBar": 28,
+      "endBar": 32,
+      "energy": 0.32,
+      "original": "m.49–56",
+      "note": "留白：鼓組退場只剩滴答聲，音樂盒高八度奏出升 F 小調樂句，鋪底慢慢打開；最後一小節滾奏與上升音效接回主題。",
+      "breakdown": true
+    },
+    {
+      "id": "return",
+      "name": "Return",
+      "startMs": 51891.892,
+      "endMs": 58378.378,
+      "startBar": 32,
+      "endBar": 36,
+      "energy": 0.86,
+      "original": "m.1–8（重配和聲）",
+      "note": "主題回歸：和聲改為 Am｜F｜Cmaj7｜Em–B7｜E 的現代進行，大鼓四拍、開放踩鈸，八度雙主奏。",
+      "breakdown": false
+    },
+    {
+      "id": "march2",
+      "name": "Janissary March II",
+      "startMs": 58378.378,
+      "endMs": 64864.865,
+      "startBar": 36,
+      "endBar": 40,
+      "energy": 0.95,
+      "original": "m.89–96",
+      "note": "高潮：八度分解的十六分音符（左右手交替的高速連打），軍樂通鼓與鈸全開。",
+      "breakdown": false
+    },
+    {
+      "id": "coda",
+      "name": "Grand Finale",
+      "startMs": 64864.865,
+      "endMs": 77837.838,
+      "startBar": 40,
+      "endBar": 48,
+      "energy": 1,
+      "original": "m.97–111, 121",
+      "note": "A 大調尾聲：四分音符和弦重擊、D6–C♯6–B5–C♯6 十六分音符動機、後半左手阿爾貝蒂低音改成高速琶音。",
+      "breakdown": false
+    },
+    {
+      "id": "finale",
+      "name": "Wind-Down",
+      "startMs": 77837.838,
+      "endMs": 85148.713,
+      "startBar": 48,
+      "endBar": 52,
+      "energy": 0.7,
+      "original": "m.122–127",
+      "note": "最後的 A 大調和弦連擊；最後一小節漸慢（148→112 BPM），像發條玩具停下，留下音樂盒的一聲。",
+      "breakdown": false
+    }
+  ]
+}

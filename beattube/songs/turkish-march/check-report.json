@@ -1,0 +1,515 @@
+{
+  "generatedBy": "tools/remix/check.mjs",
+  "note": "自動檢查只證明檔案、同步與格式正確；音樂品質需要人耳判斷。",
+  "ok": true,
+  "packages": [
+    {
+      "dir": "songs/turkish-march/toy-machine-mix",
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "backingExcludesLeadParts": true,
+        "events": {
+          "notes": 1772,
+          "drums": 1504,
+          "melodyNotes": 518,
+          "phrases": 34
+        },
+        "durationSec": 88.149,
+        "peakDb": -1,
+        "firstSoundMs": 0,
+        "firstEventMs": 0,
+        "stemsSumToMix": {
+          "maxDiffDb": -76.33,
+          "residualDb": -87.36,
+          "relativeDb": -71.38
+        },
+        "backingPlusMelodyEqualsMix": {
+          "maxDiffDb": -84.29,
+          "residualDb": -94.12,
+          "relativeDb": -78.13
+        },
+        "drumEventsVsDrumStem": {
+          "checked": 320,
+          "matched": 320,
+          "matchRate": 1,
+          "medianOffsetMs": 0,
+          "p10Ms": -5,
+          "p90Ms": 5
+        },
+        "melodyJsonVsMelodyStem": {
+          "checked": 500,
+          "matched": 491,
+          "matchRate": 0.982,
+          "medianOffsetMs": 0,
+          "p10Ms": 0,
+          "p90Ms": 5
+        },
+        "aac": {
+          "afconvertLagMs": 0,
+          "declaredStartOffsetMs": 0,
+          "decodedSamples": 4231139,
+          "sourceSamples": 4231139
+        }
+      },
+      "assets": [
+        {
+          "path": "song.json",
+          "required": true,
+          "present": true,
+          "bytes": 4571
+        },
+        {
+          "path": "credits.json",
+          "required": true,
+          "present": true,
+          "bytes": 2261
+        },
+        {
+          "path": "source/original.mid",
+          "required": true,
+          "present": true,
+          "bytes": 13772
+        },
+        {
+          "path": "source/license.txt",
+          "required": true,
+          "present": true,
+          "bytes": 1121
+        },
+        {
+          "path": "source/original-lilypond.zip",
+          "required": true,
+          "present": true,
+          "bytes": 3719
+        },
+        {
+          "path": "source/original-a4.pdf",
+          "required": true,
+          "present": true,
+          "bytes": 268670
+        },
+        {
+          "path": "source/original-reference.flac",
+          "required": true,
+          "present": true,
+          "bytes": 7864713
+        },
+        {
+          "path": "source/original-reference.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2527680
+        },
+        {
+          "path": "arrangement/arrangement.mid",
+          "required": true,
+          "present": true,
+          "bytes": 28050
+        },
+        {
+          "path": "arrangement/melody.json",
+          "required": true,
+          "present": true,
+          "bytes": 264089
+        },
+        {
+          "path": "arrangement/note-events.json",
+          "required": true,
+          "present": true,
+          "bytes": 786965
+        },
+        {
+          "path": "arrangement/tempo-map.json",
+          "required": true,
+          "present": true,
+          "bytes": 4673
+        },
+        {
+          "path": "arrangement/sections.json",
+          "required": true,
+          "present": true,
+          "bytes": 3867
+        },
+        {
+          "path": "arrangement/chart-research.json",
+          "required": true,
+          "present": true,
+          "bytes": 56010
+        },
+        {
+          "path": "audio/full-mix.flac",
+          "required": true,
+          "present": true,
+          "bytes": 9198396
+        },
+        {
+          "path": "audio/full-mix.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137539
+        },
+        {
+          "path": "audio/full-mix.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "audio/backing-track.flac",
+          "required": true,
+          "present": true,
+          "bytes": 7780230
+        },
+        {
+          "path": "audio/backing-track.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137729
+        },
+        {
+          "path": "audio/backing-track.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "audio/melody.flac",
+          "required": true,
+          "present": true,
+          "bytes": 7814536
+        },
+        {
+          "path": "audio/melody.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137525
+        },
+        {
+          "path": "audio/melody.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "audio/drums.flac",
+          "required": true,
+          "present": true,
+          "bytes": 7105996
+        },
+        {
+          "path": "audio/drums.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137730
+        },
+        {
+          "path": "audio/drums.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "audio/bass.flac",
+          "required": true,
+          "present": true,
+          "bytes": 2219005
+        },
+        {
+          "path": "audio/bass.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137729
+        },
+        {
+          "path": "audio/bass.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "audio/harmony.flac",
+          "required": true,
+          "present": true,
+          "bytes": 4638099
+        },
+        {
+          "path": "audio/harmony.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 2137731
+        },
+        {
+          "path": "audio/harmony.wav",
+          "required": false,
+          "present": true,
+          "bytes": 16924600
+        },
+        {
+          "path": "artwork/cover.svg",
+          "required": true,
+          "present": true,
+          "bytes": 4506
+        },
+        {
+          "path": "charts/tempoform/README.md",
+          "required": true,
+          "present": true,
+          "bytes": 307
+        },
+        {
+          "path": "charts/otama/README.md",
+          "required": true,
+          "present": true,
+          "bytes": 376
+        }
+      ]
+    },
+    {
+      "dir": "songs/turkish-march/sketch-toy-machine",
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "backingExcludesLeadParts": true,
+        "events": {
+          "notes": 468,
+          "drums": 390,
+          "melodyNotes": 115,
+          "phrases": 10
+        },
+        "durationSec": 25.703,
+        "peakDb": -1,
+        "firstSoundMs": 0,
+        "firstEventMs": 0,
+        "melodyJsonVsMix": {
+          "checked": 109,
+          "matched": 109,
+          "matchRate": 1,
+          "medianOffsetMs": 0,
+          "p10Ms": -15,
+          "p90Ms": 5
+        },
+        "aac": {
+          "afconvertLagMs": 0,
+          "declaredStartOffsetMs": 0,
+          "decodedSamples": 1233730,
+          "sourceSamples": 1233730
+        }
+      },
+      "assets": [
+        {
+          "path": "song.json",
+          "required": true,
+          "present": true,
+          "bytes": 1379
+        },
+        {
+          "path": "credits.json",
+          "required": true,
+          "present": true,
+          "bytes": 2186
+        },
+        {
+          "path": "arrangement/arrangement.mid",
+          "required": true,
+          "present": true,
+          "bytes": 7696
+        },
+        {
+          "path": "arrangement/melody.json",
+          "required": true,
+          "present": true,
+          "bytes": 62505
+        },
+        {
+          "path": "arrangement/sections.json",
+          "required": true,
+          "present": true,
+          "bytes": 1359
+        },
+        {
+          "path": "arrangement/chart-research.json",
+          "required": true,
+          "present": true,
+          "bytes": 16990
+        },
+        {
+          "path": "audio/full-mix.flac",
+          "required": true,
+          "present": true,
+          "bytes": 2534984
+        },
+        {
+          "path": "audio/full-mix.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 626137
+        }
+      ]
+    },
+    {
+      "dir": "songs/turkish-march/sketch-electro-virtuoso",
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "backingExcludesLeadParts": true,
+        "events": {
+          "notes": 304,
+          "drums": 255,
+          "melodyNotes": 80,
+          "phrases": 9
+        },
+        "durationSec": 29.25,
+        "peakDb": -2.74,
+        "firstSoundMs": 0.02,
+        "firstEventMs": 0,
+        "melodyJsonVsMix": {
+          "checked": 74,
+          "matched": 74,
+          "matchRate": 1,
+          "medianOffsetMs": 5,
+          "p10Ms": 0,
+          "p90Ms": 40
+        },
+        "aac": {
+          "afconvertLagMs": 0,
+          "declaredStartOffsetMs": 0,
+          "decodedSamples": 1404000,
+          "sourceSamples": 1404000
+        }
+      },
+      "assets": [
+        {
+          "path": "song.json",
+          "required": true,
+          "present": true,
+          "bytes": 1404
+        },
+        {
+          "path": "credits.json",
+          "required": true,
+          "present": true,
+          "bytes": 2096
+        },
+        {
+          "path": "arrangement/arrangement.mid",
+          "required": true,
+          "present": true,
+          "bytes": 5144
+        },
+        {
+          "path": "arrangement/melody.json",
+          "required": true,
+          "present": true,
+          "bytes": 45340
+        },
+        {
+          "path": "arrangement/sections.json",
+          "required": true,
+          "present": true,
+          "bytes": 1207
+        },
+        {
+          "path": "arrangement/chart-research.json",
+          "required": true,
+          "present": true,
+          "bytes": 13063
+        },
+        {
+          "path": "audio/full-mix.flac",
+          "required": true,
+          "present": true,
+          "bytes": 2671932
+        },
+        {
+          "path": "audio/full-mix.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 711605
+        }
+      ]
+    },
+    {
+      "dir": "songs/turkish-march/sketch-classical-circuit",
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "backingExcludesLeadParts": true,
+        "events": {
+          "notes": 362,
+          "drums": 226,
+          "melodyNotes": 120,
+          "phrases": 7
+        },
+        "durationSec": 22.2,
+        "peakDb": -1.81,
+        "firstSoundMs": 0.04,
+        "firstEventMs": 0,
+        "melodyJsonVsMix": {
+          "checked": 110,
+          "matched": 109,
+          "matchRate": 0.991,
+          "medianOffsetMs": 0,
+          "p10Ms": 0,
+          "p90Ms": 5
+        },
+        "aac": {
+          "afconvertLagMs": 0,
+          "declaredStartOffsetMs": 0,
+          "decodedSamples": 1065600,
+          "sourceSamples": 1065600
+        }
+      },
+      "assets": [
+        {
+          "path": "song.json",
+          "required": true,
+          "present": true,
+          "bytes": 1408
+        },
+        {
+          "path": "credits.json",
+          "required": true,
+          "present": true,
+          "bytes": 2099
+        },
+        {
+          "path": "arrangement/arrangement.mid",
+          "required": true,
+          "present": true,
+          "bytes": 5374
+        },
+        {
+          "path": "arrangement/melody.json",
+          "required": true,
+          "present": true,
+          "bytes": 59282
+        },
+        {
+          "path": "arrangement/sections.json",
+          "required": true,
+          "present": true,
+          "bytes": 1191
+        },
+        {
+          "path": "arrangement/chart-research.json",
+          "required": true,
+          "present": true,
+          "bytes": 12804
+        },
+        {
+          "path": "audio/full-mix.flac",
+          "required": true,
+          "present": true,
+          "bytes": 2108969
+        },
+        {
+          "path": "audio/full-mix.m4a",
+          "required": true,
+          "present": true,
+          "bytes": 542315
+        }
+      ]
+    }
+  ]
+}

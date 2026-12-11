@@ -1,0 +1,43 @@
+{
+  "songId": "turkish-march",
+  "arrangementId": "sketch-classical-circuit",
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "classic",
+      "name": "Harpsichord",
+      "startMs": 0,
+      "endMs": 4800,
+      "startBar": 0,
+      "endBar": 3,
+      "energy": 0.3,
+      "original": "m.0–6（原譜雙手）",
+      "note": "乾淨的大鍵琴照原譜演奏，第 3 小節起高通濾波的大鼓與上升音效滲入。",
+      "breakdown": false
+    },
+    {
+      "id": "drop",
+      "name": "Drop",
+      "startMs": 4800,
+      "endMs": 17600,
+      "startBar": 3,
+      "endBar": 11,
+      "energy": 0.95,
+      "original": "m.1–16",
+      "note": "超鋸齒主奏；反拍滾動低音（每拍後三個十六分音符）；四拍大鼓帶動側鏈鋪底；第二輪加入八分音符撥弦。",
+      "breakdown": false
+    },
+    {
+      "id": "coda",
+      "name": "Return to Ink",
+      "startMs": 17600,
+      "endMs": 19200,
+      "startBar": 11,
+      "endBar": 12,
+      "energy": 0.4,
+      "original": "m.23–24",
+      "note": "鼓組與鋪底瞬間抽離，大鍵琴獨自彈出終止式；最後一拍全體一擊。",
+      "breakdown": false
+    }
+  ]
+}

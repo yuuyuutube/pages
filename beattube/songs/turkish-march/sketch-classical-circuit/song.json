@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "songId": "turkish-march",
+  "arrangementId": "sketch-classical-circuit",
+  "title": "TURKISH MARCH — CLASSICAL CIRCUIT (sketch)",
+  "original": {
+    "title": "Rondo alla Turca (Turkish March)",
+    "work": "Piano Sonata No. 11 in A major, K. 331, III",
+    "composer": "Wolfgang Amadeus Mozart"
+  },
+  "durationMs": 19200,
+  "bpm": 150,
+  "tempoChanges": false,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "key": "A minor → A major",
+  "subtitle": "短篇編曲提案 C · CLASSICAL CIRCUIT",
+  "sketch": {
+    "letter": "C",
+    "name": "CLASSICAL CIRCUIT",
+    "loudnessMatchGainDb": -0.81
+  },
+  "audio": {
+    "fullMix": {
+      "path": "audio/full-mix.flac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "startOffsetMs": 0,
+      "alternates": [
+        {
+          "path": "audio/full-mix.m4a",
+          "codec": "aac",
+          "startOffsetMs": 0,
+          "note": "網頁與 iPad Safari 用"
+        }
+      ]
+    }
+  },
+  "arrangement": {
+    "midi": "arrangement/arrangement.mid",
+    "tempoMap": "arrangement/tempo-map.json",
+    "sections": "arrangement/sections.json",
+    "melody": "arrangement/melody.json",
+    "noteEvents": "arrangement/note-events.json",
+    "research": "arrangement/chart-research.json"
+  },
+  "credits": "credits.json",
+  "charts": {
+    "tempoform": [],
+    "otama": []
+  },
+  "tags": [
+    "sketch",
+    "classical-remix"
+  ]
+}

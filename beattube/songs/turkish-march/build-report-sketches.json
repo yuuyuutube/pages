@@ -1,0 +1,51 @@
+{
+  "generatedBy": "tools/remix/build.mjs",
+  "sampleRate": 48000,
+  "items": {
+    "sketch-toy-machine": {
+      "durationSec": 22.703,
+      "loudnessMatchGainDb": 0,
+      "bodyRmsDb": -15.89,
+      "peakDb": -1,
+      "aacAlignment": {
+        "decodedSamples": 1233730,
+        "sourceSamples": 1233730,
+        "lagSamples": 0,
+        "lagMs": 0
+      },
+      "mastering": {
+        "maxLimiterDb": 3.3
+      }
+    },
+    "sketch-electro-virtuoso": {
+      "durationSec": 26.25,
+      "loudnessMatchGainDb": -1.74,
+      "bodyRmsDb": -15.89,
+      "peakDb": -2.74,
+      "aacAlignment": {
+        "decodedSamples": 1404000,
+        "sourceSamples": 1404000,
+        "lagSamples": 0,
+        "lagMs": 0
+      },
+      "mastering": {
+        "maxLimiterDb": 4.67
+      }
+    },
+    "sketch-classical-circuit": {
+      "durationSec": 19.2,
+      "loudnessMatchGainDb": -0.81,
+      "bodyRmsDb": -15.89,
+      "peakDb": -1.81,
+      "aacAlignment": {
+        "decodedSamples": 1065600,
+        "sourceSamples": 1065600,
+        "lagSamples": 0,
+        "lagMs": 0
+      },
+      "mastering": {
+        "maxLimiterDb": 4.14
+      }
+    }
+  }
+}

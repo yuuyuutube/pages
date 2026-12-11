@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "songId": "turkish-march",
+  "arrangementId": "toy-machine-mix",
+  "title": "TURKISH MARCH — TOY MACHINE MIX",
+  "original": {
+    "title": "Rondo alla Turca (Turkish March)",
+    "work": "Piano Sonata No. 11 in A major, K. 331, III",
+    "composer": "Wolfgang Amadeus Mozart"
+  },
+  "durationMs": 85148.713,
+  "bpm": 148,
+  "tempoChanges": true,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "key": "A minor → A major",
+  "subtitle": "Stage 01B 正式曲目",
+  "previewStartMs": 51891.892,
+  "audio": {
+    "fullMix": {
+      "path": "audio/full-mix.flac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "startOffsetMs": 0,
+      "alternates": [
+        {
+          "path": "audio/full-mix.m4a",
+          "codec": "aac",
+          "startOffsetMs": 0
+        },
+        {
+          "path": "audio/full-mix.wav",
+          "codec": "pcm16",
+          "startOffsetMs": 0,
+          "note": "建置時產生，不進版本庫"
+        }
+      ]
+    },
+    "stems": {
+      "backingTrack": {
+        "path": "audio/backing-track.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/backing-track.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0
+          },
+          {
+            "path": "audio/backing-track.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "melody": {
+        "path": "audio/melody.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/melody.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0
+          },
+          {
+            "path": "audio/melody.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "drums": {
+        "path": "audio/drums.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/drums.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0
+          },
+          {
+            "path": "audio/drums.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "bass": {
+        "path": "audio/bass.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/bass.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0
+          },
+          {
+            "path": "audio/bass.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "harmony": {
+        "path": "audio/harmony.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/harmony.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0
+          },
+          {
+            "path": "audio/harmony.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      }
+    },
+    "reference": {
+      "path": "source/original-reference.m4a",
+      "note": "原曲參考：WILD COMPOSER 鋼琴音色照 Mutopia MIDI 演奏，126 BPM；時間軸與本編曲無關"
+    },
+    "mastering": {
+      "method": "shared-gain-curve",
+      "note": "母帶只用一條由完整混音算出的增益曲線，同時乘到所有分軌，所以分軌加總等於完整混音",
+      "maxLimiterDb": 4.63,
+      "ceilingDb": -1
+    }
+  },
+  "arrangement": {
+    "midi": "arrangement/arrangement.mid",
+    "tempoMap": "arrangement/tempo-map.json",
+    "sections": "arrangement/sections.json",
+    "melody": "arrangement/melody.json",
+    "noteEvents": "arrangement/note-events.json",
+    "research": "arrangement/chart-research.json"
+  },
+  "source": {
+    "midi": "source/original.mid",
+    "license": "source/license.txt"
+  },
+  "artwork": {
+    "cover": "artwork/cover.svg",
+    "note": "原創封面（向量圖），本專案自製"
+  },
+  "credits": "credits.json",
+  "charts": {
+    "tempoform": [],
+    "otama": []
+  },
+  "tags": [
+    "classical-remix",
+    "chiptune",
+    "electronic",
+    "stage-01b"
+  ]
+}

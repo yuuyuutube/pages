@@ -1,0 +1,55 @@
+{
+  "songId": "turkish-march",
+  "arrangementId": "sketch-toy-machine",
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Wind-Up",
+      "startMs": 0,
+      "endMs": 1621.622,
+      "startBar": 0,
+      "endBar": 1,
+      "energy": 0.3,
+      "original": "—",
+      "note": "短版：一小節上發條。",
+      "breakdown": false
+    },
+    {
+      "id": "theme-a",
+      "name": "Theme",
+      "startMs": 1621.622,
+      "endMs": 14594.595,
+      "startBar": 1,
+      "endBar": 9,
+      "energy": 0.55,
+      "original": "m.1–16",
+      "note": "主題完整呈現。方波主奏、玩具鋼琴反拍、八分音符八度低音。",
+      "breakdown": false
+    },
+    {
+      "id": "march",
+      "name": "Janissary March",
+      "startMs": 14594.595,
+      "endMs": 21081.081,
+      "startBar": 9,
+      "endBar": 13,
+      "energy": 0.78,
+      "original": "m.25–32",
+      "note": "A 大調軍樂。八度主旋律，原曲左手的滾奏倚音改成通鼓三連擊加鈸，和弦四分音符銅管重音。",
+      "breakdown": false
+    },
+    {
+      "id": "ending",
+      "name": "Stop",
+      "startMs": 21081.081,
+      "endMs": 22702.703,
+      "startBar": 13,
+      "endBar": 14,
+      "energy": 0.5,
+      "original": "m.32",
+      "note": "重擊後發條停止。",
+      "breakdown": false
+    }
+  ]
+}

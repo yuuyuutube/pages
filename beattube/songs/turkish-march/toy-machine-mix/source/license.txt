@@ -1,0 +1,26 @@
+原始樂譜來源與授權
+==================
+
+作品：Wolfgang Amadeus Mozart (1756–1791)
+      Piano Sonata No. 11 in A major, K. 331 — III. Rondo alla Turca
+
+樂譜版本：The Mutopia Project
+  頁面：https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108
+  編號：Mutopia-2015/08/13-108（最後更新 2015/Aug/13）
+  維護者：Rune Zedeler and Chris Sawer
+  排版：LilyPond 2.16.2
+  底本：IMSLP
+  授權：Public Domain（http://creativecommons.org/licenses/publicdomain/）
+
+本資料夾的檔案（2026-12-11 自上述頁面下載，未修改）：
+  original.mid              Mutopia 提供的 MIDI
+  original-lilypond.zip     LilyPond 原始碼（可編輯樂譜）
+  original-a4.pdf           A4 樂譜 PDF
+  mutopia-piece-info.html   下載當時的樂曲資訊頁
+
+衍生檔案：
+  original-reference.flac / .m4a
+    以 WILD COMPOSER 鋼琴音色照 original.mid 演奏的參考錄音（126 BPM），
+    由 tools/remix/build.mjs 產生，非任何商業錄音。
+
+注意：Mutopia 的 MIDI 沒有寫出反覆記號，編曲時以樂譜小節號（第 0 小節為弱起）引用。

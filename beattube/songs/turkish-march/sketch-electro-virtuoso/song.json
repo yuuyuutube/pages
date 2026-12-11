@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "songId": "turkish-march",
+  "arrangementId": "sketch-electro-virtuoso",
+  "title": "TURKISH MARCH — ELECTRO VIRTUOSO (sketch)",
+  "original": {
+    "title": "Rondo alla Turca (Turkish March)",
+    "work": "Piano Sonata No. 11 in A major, K. 331, III",
+    "composer": "Wolfgang Amadeus Mozart"
+  },
+  "durationMs": 26250,
+  "bpm": 128,
+  "tempoChanges": false,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "key": "A minor → A major",
+  "subtitle": "短篇編曲提案 B · ELECTRO VIRTUOSO",
+  "sketch": {
+    "letter": "B",
+    "name": "ELECTRO VIRTUOSO",
+    "loudnessMatchGainDb": -1.74
+  },
+  "audio": {
+    "fullMix": {
+      "path": "audio/full-mix.flac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "startOffsetMs": 0,
+      "alternates": [
+        {
+          "path": "audio/full-mix.m4a",
+          "codec": "aac",
+          "startOffsetMs": 0,
+          "note": "網頁與 iPad Safari 用"
+        }
+      ]
+    }
+  },
+  "arrangement": {
+    "midi": "arrangement/arrangement.mid",
+    "tempoMap": "arrangement/tempo-map.json",
+    "sections": "arrangement/sections.json",
+    "melody": "arrangement/melody.json",
+    "noteEvents": "arrangement/note-events.json",
+    "research": "arrangement/chart-research.json"
+  },
+  "credits": "credits.json",
+  "charts": {
+    "tempoform": [],
+    "otama": []
+  },
+  "tags": [
+    "sketch",
+    "classical-remix"
+  ]
+}

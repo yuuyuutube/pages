@@ -1,0 +1,43 @@
+{
+  "songId": "turkish-march",
+  "arrangementId": "sketch-electro-virtuoso",
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "intro",
+      "name": "Cabaret",
+      "startMs": 0,
+      "endMs": 1875,
+      "startBar": 0,
+      "endBar": 1,
+      "energy": 0.3,
+      "original": "—",
+      "note": "直立貝斯走路、彈指與唱片底噪般的軟踩鈸。",
+      "breakdown": false
+    },
+    {
+      "id": "theme",
+      "name": "Swing Theme",
+      "startMs": 1875,
+      "endMs": 16875,
+      "startBar": 1,
+      "endBar": 9,
+      "energy": 0.6,
+      "original": "m.1–8（時值加倍＋搖擺）",
+      "note": "單簧管主奏；弱音銅管在主旋律的長音處用查爾斯頓節奏回應；Am6、Em7 的爵士色彩和聲。",
+      "breakdown": false
+    },
+    {
+      "id": "virtuoso",
+      "name": "Virtuoso Break",
+      "startMs": 16875,
+      "endMs": 26250,
+      "startBar": 9,
+      "endBar": 14,
+      "energy": 0.85,
+      "original": "m.17–24（原速）",
+      "note": "單簧管突然以原速十六分音符炫技，樂團改為停頓重音（stop-time），最後在義大利六和弦上全體重擊並收在 Am6。",
+      "breakdown": false
+    }
+  ]
+}
