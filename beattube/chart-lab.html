@@ -483,6 +483,8 @@ table.rank td.avg { color: var(--fg); font-weight: 600; }
         <span class="wordmark">CHART LAB</span>
         <nav>
           <a href="game.html">遊戲</a>
+          <a href="marker-lab.html">MARKER LAB</a>
+          <a href="timing-lab.html">TIMING LAB</a>
           <a href="bench.html">BENCH</a>
           <button type="button" id="openSettings" class="link">設定</button>
         </nav>
@@ -651,301 +653,6 @@ function keyLabel(code) {
 
 return { RESERVED, DEFAULT_KEYMAPS, cloneKeymap, toCodeMap, keymapProblems, assignKey, keyLabel };
 })();
-// ── src/app/settings.js ──
-__m['src/app/settings.js'] = (() => {
-// 玩家設定：存在本機（localStorage），正式遊戲與 RHYTHM BENCH 共用。
-
-const { DEFAULT_KEYMAPS, cloneKeymap } = __m['src/input/keymap.js'];
-const KEY = 'tempoform.settings.v1';
-
-const MARKER_SPEEDS = [
-  { id: 1, leadMs: 1150 },
-  { id: 2, leadMs: 1030 },
-  { id: 3, leadMs: 930 },
-  { id: 4, leadMs: 840 },
-  { id: 5, leadMs: 760 },
-  { id: 6, leadMs: 690 },
-  { id: 7, leadMs: 630 },
-  { id: 8, leadMs: 575 },
-  { id: 9, leadMs: 525 },
-  { id: 10, leadMs: 480 },
-];
-
-const DEFAULTS = {
-  theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
-  marker: 0,
-  layout: '3x5',
-  speed: 5,
-  rules: 'standard',
-  volMusic: 0.85,
-  volSfx: 0.6,
-  offsets: { keyboard: 0, touch: 0, pen: 0, mouse: 0 },
-  visualOffsetMs: 0, // 畫面整體提前（正）或延後（負），與判定無關
-  reduceMotion: false,
-  keyHints: true,
-  keymaps: {},
-};
-
-function loadSettings() {
-  let s = {};
-  try {
-    s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
-  } catch (_) {
-    s = {};
-  }
-  const out = { ...DEFAULTS, ...s, offsets: { ...DEFAULTS.offsets, ...(s.offsets || {}) }, keymaps: { ...(s.keymaps || {}) } };
-  if (typeof matchMedia === 'function' && s.reduceMotion == null && matchMedia('(prefers-reduced-motion: reduce)').matches) out.reduceMotion = true;
-  return out;
-}
-
-function saveSettings(s) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s));
-  } catch (_) {
-    /* 私密瀏覽等情況無法儲存，忽略 */
-  }
-}
-
-function keymapFor(s, layoutId) {
-  return s.keymaps[layoutId] ? cloneKeymap(s.keymaps[layoutId]) : cloneKeymap(DEFAULT_KEYMAPS[layoutId] || DEFAULT_KEYMAPS['3x5']);
-}
-
-function leadMsOf(s) {
-  return (MARKER_SPEEDS.find((m) => m.id === s.speed) || MARKER_SPEEDS[4]).leadMs;
-}
-
-return { MARKER_SPEEDS, DEFAULTS, loadSettings, saveSettings, keymapFor, leadMsOf };
-})();
-// ── src/engine/rules.js ──
-__m['src/engine/rules.js'] = (() => {
-// 遊戲規則參數：判定窗口、長按、計分。全部集中在這裡，以資料表示，可整份替換。
-// 時間一律為毫秒（ms），以歌曲音訊時間軸起點為 0。
-//
-// 這些是 Stage 01A 的初始測試值，需要依實際手感調整，不是最終規則。
-
-const DEFAULT_RULES = Object.freeze({
-  id: 'standard',
-  name: '標準',
-  /** 絕對偏差 ≤ 此值即得該判定。超出 good 的按壓不屬於任何音符（記為誤按） */
-  windowsMs: Object.freeze({ perfect: 25, great: 50, good: 90 }),
-  /**
-   * 音符超過 good 窗口後，再等多久才正式判定 MISS。
-   * 輸入事件送達程式需要時間：時間戳在窗口內、但稍晚才被處理的按壓，仍然要能命中。
-   * 這段等待只影響「何時記下 MISS」，不影響判定結果。
-   */
-  missSettleMs: 70,
-  hold: Object.freeze({
-    /** 在結束時間前這麼多毫秒內放開，仍視為完成 */
-    releaseToleranceMs: 90,
-    /** 長按音符最短長度（驗證工具使用） */
-    minLengthMs: 240,
-  }),
-  /** 分數：每個判定物件（單點、長按頭、長按尾）等權，滿分 1,000,000 */
-  scoreMax: 1000000,
-  scoreWeights: Object.freeze({ perfect: 1, great: 0.7, good: 0.3, miss: 0 }),
-  /** 準確率：與分數分開，用來表達「打得多準」 */
-  accuracyWeights: Object.freeze({ perfect: 1, great: 0.75, good: 0.4, miss: 0 }),
-});
-
-/** 寬鬆版：用於練習或觸控初次校正前 */
-const LENIENT_RULES = Object.freeze({
-  ...DEFAULT_RULES,
-  id: 'lenient',
-  name: '寬鬆',
-  windowsMs: Object.freeze({ perfect: 35, great: 70, good: 120 }),
-});
-
-const RULE_PRESETS = { standard: DEFAULT_RULES, lenient: LENIENT_RULES };
-
-const GRADES = ['perfect', 'great', 'good', 'miss'];
-
-/** 依偏差（ms，負值＝提早）決定判定；超出有效範圍回傳 null */
-function gradeOf(errMs, rules = DEFAULT_RULES) {
-  const a = Math.abs(errMs);
-  const w = rules.windowsMs;
-  if (a <= w.perfect) return 'perfect';
-  if (a <= w.great) return 'great';
-  if (a <= w.good) return 'good';
-  return null;
-}
-
-return { DEFAULT_RULES, LENIENT_RULES, RULE_PRESETS, GRADES, gradeOf };
-})();
-// ── src/engine/layouts.js ──
-__m['src/engine/layouts.js'] = (() => {
-// 矩陣配置。遊戲核心只知道「有幾格、第幾列第幾行」，不寫死 15 格。
-// 格子編號：index = row * cols + col，由左上角開始。
-
-const LAYOUTS = Object.freeze({
-  '3x5': Object.freeze({ id: '3x5', rows: 3, cols: 5, name: '3×5 標準矩陣' }),
-  'masterhub-3x5': Object.freeze({ id: 'masterhub-3x5', rows: 3, cols: 5, name: 'MasterHUB 3×5', note: '與 3×5 相同幾何，但屬於獨立裝置配置，可有專屬譜面與延遲設定' }),
-  '4x4': Object.freeze({ id: '4x4', rows: 4, cols: 4, name: '4×4 傳統矩陣' }),
-});
-
-function getLayout(id) {
-  const L = LAYOUTS[id];
-  if (!L) throw new Error(`未知的矩陣配置：${id}`);
-  return L;
-}
-
-const cellCount = (L) => L.rows * L.cols;
-const cellIndex = (L, row, col) => row * L.cols + col;
-const cellPos = (L, index) => ({ row: Math.floor(index / L.cols), col: index % L.cols });
-const inLayout = (L, row, col) => Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0 && row < L.rows && col < L.cols;
-
-return { LAYOUTS, getLayout, cellCount, cellIndex, cellPos, inLayout };
-})();
-// ── src/app/settings-ui.js ──
-__m['src/app/settings-ui.js'] = (() => {
-// 設定面板（正式遊戲與 Bench 共用）：音量、判定、Marker 速度、延遲補償、輔助、鍵位。
-
-const { MARKER_SPEEDS, saveSettings, keymapFor } = __m['src/app/settings.js'];
-const { RULE_PRESETS } = __m['src/engine/rules.js'];
-const { keymapProblems, keyLabel, cloneKeymap } = __m['src/input/keymap.js'];
-const { LAYOUTS } = __m['src/engine/layouts.js'];
-const h = (tag, attrs = {}, ...kids) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v === true) el.setAttribute(k, '');
-    else if (v !== false && v != null) el.setAttribute(k, v);
-  }
-  for (const c of kids.flat()) if (c != null) el.append(c);
-  return el;
-};
-
-/**
- * @param root      容器
- * @param state     { settings, layoutId }
- * @param player    Player（鍵位擷取、即時套用）
- * @param onChange  (settings) => void
- */
-function mountSettings(root, state, player, onChange) {
-  const s = state.settings;
-  const commit = () => {
-    saveSettings(s);
-    onChange(s);
-  };
-
-  const slider = (label, get, set, min, max, step, fmt) => {
-    const out = h('output', {}, fmt(get()));
-    const input = h('input', { type: 'range', min, max, step, value: get() });
-    input.addEventListener('input', () => {
-      set(Number(input.value));
-      out.textContent = fmt(Number(input.value));
-      commit();
-    });
-    return h('label', { class: 'set-row' }, h('span', {}, label), input, out);
-  };
-  const seg = (label, items, get, set) => {
-    const wrap = h('div', { class: 'chips small' });
-    const draw = () => {
-      wrap.innerHTML = '';
-      for (const it of items) {
-        wrap.append(
-          h('button', { type: 'button', 'aria-pressed': String(get() === it.id), onclick: () => (set(it.id), commit(), draw()) }, it.label),
-        );
-      }
-    };
-    draw();
-    return h('div', { class: 'set-row' }, h('span', {}, label), wrap);
-  };
-  const check = (label, get, set) => {
-    const input = h('input', { type: 'checkbox' });
-    input.checked = get();
-    input.addEventListener('change', () => (set(input.checked), commit()));
-    return h('label', { class: 'set-row check' }, input, h('span', {}, label));
-  };
-
-  root.innerHTML = '';
-  root.append(
-    h('section', { class: 'set-block' },
-      h('h3', {}, '音量'),
-      slider('音樂', () => s.volMusic, (v) => (s.volMusic = v), 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
-      slider('打擊音效', () => s.volSfx, (v) => (s.volSfx = v), 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
-    ),
-    h('section', { class: 'set-block' },
-      h('h3', {}, '判定與 Marker'),
-      seg('判定窗口', Object.values(RULE_PRESETS).map((r) => ({ id: r.id, label: `${r.name} ${r.windowsMs.perfect}/${r.windowsMs.great}/${r.windowsMs.good}` })), () => s.rules, (v) => (s.rules = v)),
-      slider('Marker 速度', () => s.speed, (v) => (s.speed = v), 1, 10, 1, (v) => `${v}（${MARKER_SPEEDS[v - 1].leadMs}ms）`),
-    ),
-    h('section', { class: 'set-block' },
-      h('h3', {}, '延遲補償'),
-      h('p', { class: 'set-note' }, '正值：我的輸入被記錄得比實際晚，判定時往前修正。可在 RHYTHM BENCH 的 Pulse 關卡量測後自動套用。'),
-      slider('鍵盤', () => s.offsets.keyboard, (v) => (s.offsets.keyboard = v), -100, 100, 1, (v) => `${v} ms`),
-      slider('觸控', () => s.offsets.touch, (v) => ((s.offsets.touch = v), (s.offsets.pen = v)), -100, 100, 1, (v) => `${v} ms`),
-      slider('畫面', () => s.visualOffsetMs, (v) => (s.visualOffsetMs = v), -100, 100, 1, (v) => `${v} ms`),
-      h('p', { class: 'set-note' }, '「畫面」只移動 Marker 的顯示時間，不影響判定。'),
-    ),
-    h('section', { class: 'set-block' },
-      h('h3', {}, '輔助'),
-      check('減少動態效果（關閉擴散、閃動）', () => s.reduceMotion, (v) => (s.reduceMotion = v)),
-      check('在格子上顯示鍵位提示', () => s.keyHints, (v) => (s.keyHints = v)),
-    ),
-    keymapEditor(s, state, player, commit),
-  );
-}
-
-function keymapEditor(s, state, player, commit) {
-  const block = h('section', { class: 'set-block' });
-  let layoutId = state.layoutId || '3x5';
-  let waiting = null;
-  const draw = () => {
-    const L = LAYOUTS[layoutId];
-    const km = keymapFor(s, layoutId);
-    const problems = keymapProblems(km);
-    const bad = new Set(problems.flatMap((p) => p.cells));
-    block.innerHTML = '';
-    const grid = h('div', { class: 'keygrid', style: `grid-template-columns: repeat(${L.cols}, 1fr)` });
-    km.forEach((codes, i) => {
-      grid.append(
-        h(
-          'button',
-          {
-            type: 'button',
-            class: `key${bad.has(i) ? ' bad' : ''}${waiting === i ? ' wait' : ''}`,
-            onclick: () => {
-              waiting = i;
-              draw();
-              player.keyboard.capture = (code) => {
-                waiting = null;
-                if (code !== 'Escape') {
-                  const next = cloneKeymap(km);
-                  next[i] = [code, ...next[i].filter((c) => c !== code)].slice(0, 2);
-                  s.keymaps[layoutId] = next;
-                  commit();
-                }
-                draw();
-              };
-            },
-          },
-          h('b', {}, waiting === i ? '…' : keyLabel(codes[0])),
-          codes[1] ? h('small', {}, keyLabel(codes[1])) : null,
-        ),
-      );
-    });
-    const msgs = problems.map((p) =>
-      p.type === 'conflict' ? `「${keyLabel(p.code)}」同時綁在第 ${p.cells[0] + 1} 與第 ${p.cells[1] + 1} 格` : p.type === 'reserved' ? `「${keyLabel(p.code)}」是保留鍵（暫停、開始用）` : `第 ${p.cells[0] + 1} 格沒有任何鍵`,
-    );
-    block.append(
-      h('h3', {}, '鍵位'),
-      h('div', { class: 'chips small' }, ...Object.values(LAYOUTS).filter((l) => l.id !== 'masterhub-3x5').map((l) =>
-        h('button', { type: 'button', 'aria-pressed': String(l.id === layoutId), onclick: () => ((layoutId = l.id), draw()) }, l.name),
-      )),
-      h('p', { class: 'set-note' }, waiting != null ? '請按下要指定的鍵（Esc 取消）。新鍵成為主要鍵，原本的主要鍵保留為第二組。' : '點一格後按下新的鍵。每格最多兩個鍵（左右手兩組）。'),
-      grid,
-      msgs.length ? h('p', { class: 'set-warn' }, msgs.join('；')) : h('p', { class: 'set-ok' }, '沒有衝突'),
-      h('button', { type: 'button', class: 'plain small', onclick: () => (delete s.keymaps[layoutId], commit(), draw()) }, '恢復預設'),
-    );
-  };
-  draw();
-  return block;
-}
-
-
-return { mountSettings };
-})();
 // ── src/render/kit.js ──
 __m['src/render/kit.js'] = (() => {
 // 繪圖共用小工具。所有 Marker 都是「時間的純函式」：同一個時間點永遠畫出同一個畫面，
@@ -1104,6 +811,1418 @@ function songInfo(F) {
 }
 
 return { TAU, clamp, lerp, eOut, eIn, eIn2, eInOut, eBack, isHit, hash, beatSnap, cycleSnap, rr, setFont, pad, thousands, gridCells, clipRect, progress, JUDGE_WORD, timingWord, touchFrame, hitCell, songInfo };
+})();
+// ── src/marker/mechanisms.js ──
+__m['src/marker/mechanisms.js'] = (() => {
+// Stage 03：目押時間錨點（Anticipation → Hit Point）。
+//
+// 每一套都是「時間的純函式」：輸入音符視圖 n（runtime.js 的 { p, dt, K, k, … }），輸出一張畫面。
+//   p = 0   音符出現（Spawn）
+//   p = 1   打擊時刻（Hit Point）：每一套都在這一刻抵達一個「固定、事先看得見」的完成狀態
+//   p > 1   已過打擊時刻但尚未判定：越線、溢出，提示「已經晚了」
+// 共同規則：
+//   - 接近打擊點的運動一律等速（線性），沒有加速、回彈或不可預測的緩動。
+//   - 完成狀態的參照物（目標框、基準線、缺口、刻度）從 Spawn 起就固定在畫面上。
+//   - 不靠顏色漸變傳達時間；顏色只用來區分零件。
+//   - 判定結果不在這裡畫：音符一被判定，錨點立刻消失，交給回饋與格內判定。
+// 低更新率（env.lo）時，p 由 kit.progress() 量化成離散步數；每套另提供 steps 定義給 72×72 預渲染。
+
+const { clamp, lerp, TAU, rr, progress } = __m['src/render/kit.js'];
+const INK = '#141312';
+const PAPER = '#F4F0E6';
+const RED = '#E8452C';
+const GOLD = '#F2B33D';
+const BLUE = '#3D66E4';
+const MINT = '#56C7A4';
+const DIM = 'rgba(244,240,230,0.26)';
+
+const lw = (s, f, min = 1) => Math.max(min, s * f);
+
+/** 共用：p（0–1，已量化）與「晚了多少」（0–1，相對 GOOD 窗口） */
+function phase(n, o) {
+  const p = clamp(progress(n, o.env || {}));
+  const late = n.dt > 0 ? clamp((n.dt * 1000) / (o.goodMs || 90)) : 0;
+  return { p, late };
+}
+
+function strokeSq(ctx, x, y, s, inset, w) {
+  const a = inset + w / 2;
+  ctx.lineWidth = w;
+  ctx.strokeRect(x + a, y + a, s - 2 * a, s - 2 * a);
+}
+
+// ─────────────────────────────────────────────────────────────
+// REFERENCE：功能基準。固定白色目標框；金色接近框從格子邊緣等速縮入，兩框重合＝打擊。
+// ─────────────────────────────────────────────────────────────
+const reference = {
+  id: 'reference',
+  name: 'REFERENCE',
+  zh: '功能基準',
+  principle: 'Convergence（方框）',
+  desc: '固定的白色目標框從音符出現起就在格內。金色接近框從格子邊緣以等速縮入，兩框完全重合的瞬間就是打擊點；過了打擊點，接近框以紅色虛線繼續內縮，表示「已經晚了」。沒有任何裝飾，用來當作所有藝術型 Marker 的功能比較基準。',
+  anchor: '固定白色目標框',
+  hit: '接近框與目標框重合',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const T = 0.24;
+    ctx.strokeStyle = PAPER;
+    strokeSq(ctx, x, y, s, s * T, lw(s, 0.045, 2));
+    // 中心十字：讓目標框在大格子裡也有「點」可以盯
+    ctx.fillStyle = PAPER;
+    const c = s * 0.035;
+    ctx.fillRect(x + s / 2 - c, y + s / 2 - lw(s, 0.008), c * 2, lw(s, 0.016));
+    ctx.fillRect(x + s / 2 - lw(s, 0.008), y + s / 2 - c, lw(s, 0.016), c * 2);
+    if (n.dt <= 0) {
+      ctx.strokeStyle = GOLD;
+      strokeSq(ctx, x, y, s, s * lerp(0.03, T, p), lw(s, 0.04, 2));
+    } else {
+      ctx.strokeStyle = RED;
+      ctx.setLineDash([s * 0.05, s * 0.035]);
+      strokeSq(ctx, x, y, s, s * (T + 0.14 * late), lw(s, 0.035, 2));
+      ctx.setLineDash([]);
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// A. CONVERGENCE｜收束：四片色條從四邊等速滑入，嵌進固定的凹槽，四片合成一個完整的方環。
+// ─────────────────────────────────────────────────────────────
+const SIDES = [RED, GOLD, BLUE, PAPER];
+const converge = {
+  id: 'converge',
+  name: 'CONVERGE',
+  zh: '收束',
+  principle: 'A · Convergence',
+  desc: '朱紅、金、鈷藍、米白四片色條從格子四邊等速滑向中央，目的地是一圈從出現起就畫好的凹槽。四片同時嵌進凹槽、拼成封閉方環的瞬間就是打擊點。色條越過凹槽會繼續往中心擠壓（遲了）。',
+  anchor: '四段凹槽（固定）',
+  hit: '四片色條同時嵌入、方環閉合',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.2; // 方環半徑（到色條中線）
+    const L = R * 2 + s * 0.09; // 色條長
+    const T = s * 0.085; // 色條厚
+    const travel = s * 0.5 - R - T * 0.2;
+    // 凹槽：固定在完成位置
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((k * TAU) / 4);
+      ctx.strokeRect(-L / 2, -R - T / 2, L, T);
+      ctx.restore();
+    }
+    const d = n.dt <= 0 ? travel * (1 - p) : -R * 0.45 * late;
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((k * TAU) / 4);
+      ctx.fillStyle = n.dt > 0 ? (k % 2 ? DIM : RED) : SIDES[k];
+      ctx.fillRect(-L / 2, -R - T / 2 - d, L, T);
+      ctx.restore();
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// B. EXPANSION｜填滿：實心方塊從中心等速長大，剛好填滿固定的粗框。
+// ─────────────────────────────────────────────────────────────
+const fill = {
+  id: 'fill',
+  name: 'FILL',
+  zh: '填滿',
+  principle: 'B · Expansion',
+  desc: '一個固定的粗框標出最終尺寸；米白實心方塊從中心以等速（邊長線性）長大，邊緣碰到粗框內緣、把框內完全填滿的瞬間就是打擊點。遲了的話方塊會溢出框外，溢出部分是朱紅色。',
+  anchor: '固定粗框（最終尺寸）',
+  hit: '方塊填滿框內',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const inset = s * 0.2;
+    const fw = lw(s, 0.04, 2);
+    ctx.strokeStyle = PAPER;
+    strokeSq(ctx, x, y, s, inset - fw, fw);
+    const full = s - 2 * inset;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    if (n.dt <= 0) {
+      const w = full * p;
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+      // 等分刻度：在框內畫 1/4、1/2、3/4 的淡線，讓「還剩多少」可以讀
+      ctx.strokeStyle = 'rgba(244,240,230,0.16)';
+      ctx.lineWidth = 1;
+      for (const f of [0.25, 0.5, 0.75]) {
+        const q = full * f;
+        ctx.strokeRect(cx - q / 2, cy - q / 2, q, q);
+      }
+    } else {
+      const w = full + s * 0.18 * late;
+      ctx.fillStyle = RED;
+      ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(cx - full / 2, cy - full / 2, full, full);
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// C. ALIGNMENT｜對齊：一條金色橫桿等速落下，對齊固定的基準線。
+// ─────────────────────────────────────────────────────────────
+const align = {
+  id: 'align',
+  name: 'ALIGN',
+  zh: '對齊',
+  principle: 'C · Alignment',
+  desc: '格子下方三分之一處有一條兩端帶刻度的固定基準線。金色橫桿從格子上緣等速落下，桿的下緣與基準線對齊的瞬間就是打擊點；越過基準線後橫桿變成朱紅色並繼續下沉。基準線上方畫有等距刻度，桿每經過一格就是相同的時間。',
+  anchor: '固定基準線與等距刻度',
+  hit: '橫桿下緣貼齊基準線',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const base = y + s * 0.7;
+    const top = y + s * 0.08;
+    const m = s * 0.14;
+    // 等距刻度
+    ctx.fillStyle = DIM;
+    for (let k = 1; k < 4; k++) {
+      const yy = lerp(top, base, k / 4);
+      ctx.fillRect(x + m * 0.55, yy - 0.5, s * 0.05, Math.max(1, s * 0.008));
+      ctx.fillRect(x + s - m * 0.55 - s * 0.05, yy - 0.5, s * 0.05, Math.max(1, s * 0.008));
+    }
+    // 基準線
+    ctx.fillStyle = PAPER;
+    const bw = lw(s, 0.03, 2);
+    ctx.fillRect(x + m * 0.55, base, s - m * 1.1, bw);
+    ctx.fillRect(x + m * 0.55, base - s * 0.05, lw(s, 0.02), s * 0.1);
+    ctx.fillRect(x + s - m * 0.55 - lw(s, 0.02), base - s * 0.05, lw(s, 0.02), s * 0.1);
+    const bh = s * 0.085;
+    const yy = n.dt <= 0 ? lerp(top, base - bh, p) : base - bh + s * 0.16 * late;
+    ctx.fillStyle = n.dt > 0 ? RED : GOLD;
+    ctx.fillRect(x + m, yy, s - 2 * m, bh);
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// D. ASSEMBLY｜組合：四塊象限積木沿對角線等速聚攏，拼回一個完整方塊。
+// ─────────────────────────────────────────────────────────────
+const QUAD = [RED, GOLD, BLUE, PAPER];
+const assemble = {
+  id: 'assemble',
+  name: 'ASSEMBLE',
+  zh: '組合',
+  principle: 'D · Assembly',
+  desc: '一個方塊被切成四個象限，四塊從格子四角沿對角線以等速往中心聚攏。完整方塊的虛線輪廓從出現起就固定在中央；四塊拼合、中間的十字縫完全消失的瞬間就是打擊點。',
+  anchor: '完整方塊的虛線輪廓',
+  hit: '四塊拼合、縫隙消失',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const h = s * 0.2; // 每塊邊長
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    ctx.setLineDash([s * 0.03, s * 0.025]);
+    ctx.strokeRect(cx - h, cy - h, h * 2, h * 2);
+    ctx.setLineDash([]);
+    const far = s * 0.5 - h - s * 0.04;
+    const d = n.dt <= 0 ? far * (1 - p) : 0;
+    const dirs = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
+    dirs.forEach(([dx, dy], k) => {
+      ctx.fillStyle = n.dt > 0 ? (k === 0 ? RED : 'rgba(244,240,230,0.55)') : QUAD[k];
+      const qx = cx + (dx < 0 ? -h : 0) + dx * d;
+      const qy = cy + (dy < 0 ? -h : 0) + dy * d;
+      const sh = n.dt > 0 ? s * 0.03 * late : 0; // 遲了：方塊被壓扁
+      ctx.fillRect(qx + (dx < 0 ? sh : 0), qy + (dy < 0 ? sh : 0), h - sh, h - sh);
+    });
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// E. SWEEP｜掃描：一顆點沿方框周長順時針等速前進，回到起點缺口＝打擊。
+// ─────────────────────────────────────────────────────────────
+function perimeterPoint(x, y, w, f) {
+  // 從上緣中點開始順時針；f ∈ [0,1]
+  const P = 4 * w;
+  let d = (((f % 1) + 1) % 1) * P;
+  const pts = [
+    [x + w / 2, y, w / 2, 1, 0],
+    [x + w, y, w, 0, 1],
+    [x + w, y + w, w, -1, 0],
+    [x, y + w, w, 0, -1],
+    [x, y, w / 2, 1, 0],
+  ];
+  for (const [px, py, len, dx, dy] of pts) {
+    if (d <= len) return [px + dx * d, py + dy * d];
+    d -= len;
+  }
+  return [x + w / 2, y];
+}
+const sweep = {
+  id: 'sweep',
+  name: 'SWEEP',
+  zh: '掃描',
+  principle: 'E · Sweep',
+  desc: '一顆米白光點從方框上緣中央的缺口出發，沿著周長順時針等速繞行一圈，身後留下軌跡。四個角是固定的四分之一刻度；光點回到起點、朱紅色三角缺口被軌跡封閉的瞬間就是打擊點。',
+  anchor: '上緣中央的朱紅三角缺口＋四角刻度',
+  hit: '光點繞完一圈回到缺口',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const inset = s * 0.17;
+    const w = s - inset * 2;
+    const X = x + inset;
+    const Y = y + inset;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    ctx.strokeRect(X, Y, w, w);
+    // 軌跡
+    const f = n.dt <= 0 ? p : 1 + 0.15 * late;
+    ctx.strokeStyle = n.dt > 0 ? RED : PAPER;
+    ctx.lineWidth = lw(s, 0.04, 2);
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    const N = Math.max(2, Math.ceil(f * 64));
+    for (let i = 0; i <= N; i++) {
+      const [px, py] = perimeterPoint(X, Y, w, (f * i) / N);
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    // 角刻度
+    ctx.fillStyle = PAPER;
+    const t = lw(s, 0.05);
+    for (const [cx, cy] of [
+      [X + w, Y],
+      [X + w, Y + w],
+      [X, Y + w],
+    ]) ctx.fillRect(cx - t / 2, cy - t / 2, t, t);
+    // 起點缺口（固定）
+    ctx.fillStyle = RED;
+    const a = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(x + s / 2 - a, Y - a * 1.25);
+    ctx.lineTo(x + s / 2 + a, Y - a * 1.25);
+    ctx.lineTo(x + s / 2, Y - a * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    // 光點
+    const [hx, hy] = perimeterPoint(X, Y, w, f);
+    ctx.fillStyle = n.dt > 0 ? RED : GOLD;
+    ctx.beginPath();
+    ctx.arc(hx, hy, s * 0.055, 0, TAU);
+    ctx.fill();
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// F. SEGMENTED PROGRESS｜離散倒數：四層同心方框，每四分之一預告時間剝掉最外一層。
+// ─────────────────────────────────────────────────────────────
+const steps = {
+  id: 'steps',
+  name: 'STEPS',
+  zh: '離散倒數',
+  principle: 'F · Segmented Progress',
+  desc: '音符出現時是四層同心方框，之後每經過四分之一的預告時間就剝掉最外層：4 → 3 → 2 → 1，每一次剝落的間隔完全相同，像節拍器的四聲。只剩最內層之後的下一個「拍」就是打擊點。這是唯一不連續運動的方案，在低更新率的實體小螢幕上完全不失真。',
+  anchor: '最內層方框（固定）',
+  hit: '剝完第四層後的下一拍',
+  discrete: true,
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const p = clamp((n.dt + n.lead) / n.lead); // 本身就是離散的：不需要 kit.progress 量化
+    const late = n.dt > 0 ? clamp((n.dt * 1000) / (o.goodMs || 90)) : 0;
+    const left = n.dt > 0 ? 0 : 4 - Math.min(3, Math.floor(p * 4)); // 4,3,2,1
+    const gap = s * 0.075;
+    for (let k = 0; k < 4; k++) {
+      const inset = s * 0.12 + k * gap;
+      const on = 4 - k <= left; // k=0 最外層
+      const core = k === 3;
+      if (!on && !core) {
+        ctx.strokeStyle = 'rgba(244,240,230,0.1)';
+        strokeSq(ctx, x, y, s, inset, lw(s, 0.012));
+        continue;
+      }
+      ctx.strokeStyle = core ? (n.dt > 0 ? RED : GOLD) : PAPER;
+      strokeSq(ctx, x, y, s, inset, lw(s, core ? 0.04 : 0.03, 2));
+    }
+    // 核心點：遲了時變成朱紅橫條
+    const c = s * 0.06;
+    ctx.fillStyle = n.dt > 0 ? RED : PAPER;
+    if (n.dt > 0) ctx.fillRect(x + s / 2 - c * (1 + late), y + s / 2 - c / 2, c * 2 * (1 + late), c);
+    else ctx.fillRect(x + s / 2 - c / 2, y + s / 2 - c / 2, c, c);
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// G（額外提案）. RENDEZVOUS｜會合：兩顆點沿圓周反向等速前進，在頂端標記會合。
+// ─────────────────────────────────────────────────────────────
+const orbit = {
+  id: 'orbit',
+  name: 'RENDEZVOUS',
+  zh: '會合',
+  principle: 'G · 相對運動（額外提案）',
+  desc: '兩顆點從圓周底部同時出發，一顆順時針、一顆逆時針，以相同速度沿圓周前進；兩者之間的弧長就是剩餘時間。圓周頂端有固定的朱紅刻痕，兩點在刻痕上重疊的瞬間就是打擊點。比「單點到達終點」多了一個參照：兩點彼此靠近的速度是兩倍，最後幾十毫秒特別好讀。',
+  anchor: '頂端朱紅刻痕＋兩點間距',
+  hit: '兩點在頂端重疊',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.3;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.014);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.stroke();
+    // 頂端刻痕（固定）＋左右等時刻度
+    ctx.fillStyle = RED;
+    ctx.fillRect(cx - lw(s, 0.014), cy - R - s * 0.09, lw(s, 0.028, 2), s * 0.07);
+    ctx.fillStyle = DIM;
+    for (const a of [Math.PI, 0]) ctx.fillRect(cx + Math.cos(a) * R - 1, cy + Math.sin(a) * R - s * 0.025, 2, s * 0.05);
+    const top = -Math.PI / 2;
+    const bottom = Math.PI / 2;
+    const ang = n.dt <= 0 ? lerp(0, Math.PI, p) : Math.PI + 0.35 * late;
+    // 兩條弧（已走過的路徑）
+    ctx.lineWidth = lw(s, 0.035, 2);
+    ctx.strokeStyle = n.dt > 0 ? RED : GOLD;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, bottom, bottom + ang);
+    ctx.stroke();
+    ctx.strokeStyle = n.dt > 0 ? RED : BLUE;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, bottom - ang, bottom);
+    ctx.stroke();
+    for (const [a, col] of [
+      [bottom + ang, GOLD],
+      [bottom - ang, BLUE],
+    ]) {
+      ctx.fillStyle = n.dt > 0 ? RED : col;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s * 0.06, 0, TAU);
+      ctx.fill();
+    }
+    void top;
+  },
+};
+
+const MECHANISMS = [reference, converge, fill, align, assemble, sweep, steps, orbit];
+const MECH_BY_ID = Object.fromEntries(MECHANISMS.map((m) => [m.id, m]));
+
+/** 72×72 預渲染用的離散狀態數（每套固定；steps 本身就是 4 段） */
+function discreteStates(m) {
+  return m.discrete ? 5 : 8;
+}
+
+/** 底板：任何主題上都讀得到的深色鍵帽（Spawn 時以 80ms 從 92% 彈到 100%） */
+function drawPlate(ctx, r, spawnSec, alpha = 1) {
+  const { x, y, s } = r;
+  const k = spawnSec != null && spawnSec < 0.08 ? 0.92 + 0.08 * (spawnSec / 0.08) : 1;
+  const w = s * k;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = 'rgba(20,19,18,0.94)';
+  rr(ctx, x + (s - w) / 2, y + (s - w) / 2, w, w, s * 0.09);
+  ctx.fill();
+  ctx.restore();
+}
+
+return { INK, PAPER, RED, GOLD, BLUE, MINT, DIM, MECHANISMS, MECH_BY_ID, discreteStates, drawPlate };
+})();
+// ── src/marker/feedback.js ──
+__m['src/marker/feedback.js'] = (() => {
+// Stage 03：輸入確認（D）與命中確認（E）。
+//
+// 三種語意刻意分開：
+//   輸入確認  「遊戲收到你的按壓了」：任何按壓都有，包括沒有音符的空按。中性米白，只畫在格子最外緣。
+//   命中確認  「你打中了一顆音符」：只在正式引擎回報命中時出現。在第 0 幀就是最強的狀態，之後只會變弱，
+//             不播任何前置動畫。強度隨判定遞減（PERFECT 最強）。
+//   判定品質  交給 judge.js（格內判定）。
+// 所有效果都在 0.26 秒內結束、只留在自己的格子裡，不震動整個矩陣、不使用長光暈或大量粒子。
+
+const { clamp, eOut, TAU, rr } = __m['src/render/kit.js'];
+const { PAPER, GOLD, INK } = __m['src/marker/mechanisms.js'];
+const STRENGTH = { perfect: 1, great: 0.78, good: 0.55 };
+
+/** 輸入確認：按住時格子外緣一圈內凹的米白框；剛按下的 90ms 內加粗 */
+function drawPress(ctx, r, cell, o = {}) {
+  const held = cell.held;
+  const age = cell.press;
+  if (!held && !(age != null && age < 0.09)) return;
+  const { x, y, s } = r;
+  const fresh = age != null && age < 0.09 ? 1 - age / 0.09 : 0;
+  ctx.save();
+  ctx.strokeStyle = PAPER;
+  ctx.globalAlpha = held ? 0.95 : fresh;
+  const w = Math.max(2, s * (0.022 + 0.025 * fresh));
+  const inset = s * 0.012 + w / 2;
+  rr(ctx, x + inset, y + inset, s - inset * 2, s - inset * 2, s * 0.08);
+  ctx.lineWidth = w;
+  ctx.stroke();
+  // 四角的「卡榫」：周邊視覺最容易察覺的位置
+  if (held) {
+    ctx.fillStyle = PAPER;
+    const c = s * 0.09;
+    const t = Math.max(2, s * 0.03);
+    for (const [cx, cy, dx, dy] of [
+      [x, y, 1, 1],
+      [x + s, y, -1, 1],
+      [x + s, y + s, -1, -1],
+      [x, y + s, 1, -1],
+    ]) {
+      ctx.fillRect(dx > 0 ? cx : cx - c, dy > 0 ? cy : cy - t, c, t);
+      ctx.fillRect(dx > 0 ? cx : cx - t, dy > 0 ? cy : cy - c, t, c);
+    }
+  }
+  ctx.restore();
+  void o;
+}
+
+/** 命中確認的樣式 */
+const FEEDBACKS = [
+  {
+    id: 'ring',
+    name: '輪廓擴張',
+    desc: '命中瞬間，目標框位置出現一道精準的細線方框，向外擴張到格子邊緣後消失；線寬與擴張距離依判定遞減。最不遮擋下一顆音符。',
+    dur: 0.2,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const e = eOut(t);
+      const inset = s * (0.24 - 0.2 * e * (0.6 + 0.4 * k));
+      ctx.strokeStyle = PAPER;
+      ctx.globalAlpha = (1 - t) * (0.55 + 0.45 * k);
+      ctx.lineWidth = Math.max(1.5, s * 0.05 * k * (1 - t * 0.7));
+      ctx.strokeRect(x + inset, y + inset, s - inset * 2, s - inset * 2);
+    },
+  },
+  {
+    id: 'flip',
+    name: '正負反轉',
+    desc: '命中瞬間整個格面反轉成米白實心（黑白正負形），再從四周往中心收回。資訊量最大的一種，判定越好、反轉面積越大。可在「降低閃光」時自動改用輪廓擴張。',
+    dur: 0.16,
+    flash: true,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const w = s * (0.55 + 0.4 * k) * (1 - eOut(t));
+      ctx.fillStyle = PAPER;
+      ctx.globalAlpha = 0.95;
+      rr(ctx, x + (s - w) / 2, y + (s - w) / 2, w, w, w * 0.08);
+      ctx.fill();
+    },
+  },
+  {
+    id: 'snap',
+    name: '壓縮回彈',
+    desc: '一塊金色實心方塊在第 0 幀以壓縮狀態（70%）出現，隨即彈回原尺寸並消失，像按下一顆有彈簧的鍵帽。',
+    dur: 0.22,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const spring = 1 - Math.exp(-t * 9) * Math.cos(t * 26);
+      const w = s * 0.46 * (0.7 + 0.3 * spring) * (0.8 + 0.2 * k);
+      ctx.fillStyle = GOLD;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillRect(x + (s - w) / 2, y + (s - w) / 2, w, w);
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = Math.max(1.5, s * 0.02);
+      ctx.strokeRect(x + (s - w) / 2, y + (s - w) / 2, w, w);
+    },
+  },
+  {
+    id: 'shards',
+    name: '幾何爆發',
+    desc: '從中心射出幾片短三角形，數量代表判定（PERFECT 8、GREAT 6、GOOD 4），只飛出格子半徑的四成就消失，不會飄到相鄰格。',
+    dur: 0.24,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const n = k >= 1 ? 8 : k > 0.7 ? 6 : 4;
+      const cx = x + s / 2;
+      const cy = y + s / 2;
+      const d = s * (0.1 + 0.28 * eOut(t));
+      const a = s * 0.06 * (1 - t);
+      ctx.fillStyle = PAPER;
+      ctx.globalAlpha = 1 - t * t;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * TAU + Math.PI / n;
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(a * 1.6, 0);
+        ctx.lineTo(-a, a * 0.8);
+        ctx.lineTo(-a, -a * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+  },
+  {
+    id: 'key',
+    name: '鍵帽下陷',
+    desc: '模擬實體按鍵：命中時格面整體下陷一階（上緣出現陰影、面板縮小），90ms 後回彈；中央同時壓出一個米白印記。最接近實體玩具的手感。',
+    dur: 0.2,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const down = t < 0.45 ? 1 : 1 - (t - 0.45) / 0.55;
+      const d = s * 0.04 * down * (0.6 + 0.4 * k);
+      ctx.globalAlpha = 0.9 * down;
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + s * 0.05, y + s * 0.05, s * 0.9, d * 1.6);
+      ctx.globalAlpha = (1 - t) * (0.6 + 0.4 * k);
+      ctx.fillStyle = PAPER;
+      const w = s * 0.22;
+      rr(ctx, x + (s - w) / 2, y + (s - w) / 2 + d, w, w, w * 0.25);
+      ctx.fill();
+    },
+  },
+];
+const FEEDBACK_BY_ID = Object.fromEntries(FEEDBACKS.map((f) => [f.id, f]));
+
+/**
+ * 命中確認。age：判定後秒數；cutAt：下一顆音符逼近時提前結束的秒數（可為 Infinity）
+ */
+function drawHit(ctx, r, n, style, o = {}) {
+  const k = STRENGTH[n.result];
+  if (!k) return;
+  let fb = FEEDBACK_BY_ID[style] || FEEDBACKS[0];
+  if (fb.flash && o.lowFlash) fb = FEEDBACKS[0];
+  const dur = Math.min(fb.dur, o.cutAt ?? Infinity);
+  if (n.age > dur) return;
+  ctx.save();
+  fb.draw(ctx, r, clamp(n.age / fb.dur), k);
+  ctx.restore();
+}
+
+return { drawPress, FEEDBACKS, FEEDBACK_BY_ID, drawHit };
+})();
+// ── src/marker/judge.js ──
+__m['src/marker/judge.js'] = (() => {
+// Stage 03：格內判定（Local Judgment）。
+//
+// 判定一律來自正式 Rhythm Engine（note.result、note.err），這裡只負責畫，不推算任何結果。
+// 命中等級與時間方向是兩個獨立的視覺通道：
+//   等級  形狀／字形的完整度：實心標籤 → 底線 → 素字 → 刪除線；或 實心菱形 → 粗框 → 細框 → 叉號
+//   方向  空間位置：FAST 永遠靠左、SLOW 永遠靠右；圖形版是一把以 0 為中心的時間尺
+// 顏色只是第三層提示，關掉顏色（或色弱）也讀得出來。
+
+const { clamp, rr } = __m['src/render/kit.js'];
+const { PAPER, GOLD, RED, INK } = __m['src/marker/mechanisms.js'];
+const GRADE_WORD = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS' };
+const GRADE_COL = { perfect: GOLD, great: PAPER, good: '#AFC0F5', miss: RED };
+const FONT = '"Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", Arial, sans-serif';
+
+const JUDGE_STYLES = [
+  { id: 'hybrid', name: '文字＋時間尺', desc: '精簡的判定字（PERFECT 為實心標籤、GREAT 有底線、GOOD 為素字、MISS 加刪除線），下方一把以 0 為中心的時間尺標出早晚與偏差大小。' },
+  { id: 'type', name: '文字', desc: '以高可讀性的短文字為主：等級字放大，FAST 一律靠左、SLOW 一律靠右，可選顯示毫秒。' },
+  { id: 'graphic', name: '圖形', desc: '不讀字也看得懂：實心菱形＝PERFECT、粗框＝GREAT、細框＝GOOD、叉號＝MISS；下方的時間尺用左右位置表示早晚。' },
+  { id: 'off', name: '不顯示', desc: '關閉格內判定（只看畫面上方的總判定）。' },
+];
+const JUDGE_POS = [
+  { id: 'top', name: '上緣', desc: '格子上方三分之一：手指按在格子中央時最不容易被遮住（iPad 建議）。' },
+  { id: 'center', name: '中央', desc: '格子正中央：鍵盤遊玩時最直接。' },
+  { id: 'bottom', name: '下緣', desc: '格子下方三分之一。' },
+];
+const JUDGE_DETAIL = [
+  { id: 'grade', name: '只有等級' },
+  { id: 'dir', name: '等級＋FAST／SLOW' },
+  { id: 'ms', name: '等級＋方向＋毫秒' },
+];
+
+function fitFont(ctx, text, maxW, maxH, weight = 800) {
+  let px = maxH;
+  ctx.font = `${weight} ${px}px ${FONT}`;
+  const w = ctx.measureText(text).width;
+  if (w > maxW) px *= maxW / w;
+  ctx.font = `${weight} ${px.toFixed(1)}px ${FONT}`;
+  return px;
+}
+
+function zoneOf(r, pos) {
+  const { x, y, s } = r;
+  const h = s * 0.34;
+  const top = pos === 'center' ? y + (s - h) / 2 : pos === 'bottom' ? y + s - h - s * 0.06 : y + s * 0.06;
+  return { x: x + s * 0.07, y: top, w: s * 0.86, h };
+}
+
+function tri(ctx, x, y, a, dir) {
+  ctx.beginPath();
+  ctx.moveTo(x + dir * a, y);
+  ctx.lineTo(x - dir * a * 0.6, y - a * 0.8);
+  ctx.lineTo(x - dir * a * 0.6, y + a * 0.8);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** 菱形字形：等級的形狀編碼 */
+function glyph(ctx, cx, cy, a, result) {
+  ctx.save();
+  if (result === 'miss') {
+    ctx.strokeStyle = RED;
+    ctx.lineWidth = Math.max(2, a * 0.32);
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(cx - a * 0.7, cy - a * 0.7);
+    ctx.lineTo(cx + a * 0.7, cy + a * 0.7);
+    ctx.moveTo(cx + a * 0.7, cy - a * 0.7);
+    ctx.lineTo(cx - a * 0.7, cy + a * 0.7);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.PI / 4);
+  const w = result === 'good' ? a * 1.05 : a * 1.3;
+  if (result === 'perfect') {
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(-w / 2, -w / 2, w, w);
+    ctx.strokeStyle = PAPER;
+    ctx.lineWidth = Math.max(1.5, a * 0.14);
+    ctx.strokeRect(-w / 2, -w / 2, w, w);
+  } else {
+    ctx.strokeStyle = GRADE_COL[result];
+    ctx.lineWidth = Math.max(result === 'great' ? 2.5 : 1.2, a * (result === 'great' ? 0.3 : 0.12));
+    ctx.strokeRect(-w / 2, -w / 2, w, w);
+  }
+  ctx.restore();
+}
+
+/** 時間尺：中央 0，左＝FAST，右＝SLOW；標記位置＝偏差／GOOD 窗口 */
+function ruler(ctx, x, y, w, errMs, o) {
+  const good = o.goodMs || 90;
+  const perf = o.perfectMs || 25;
+  const cx = x + w / 2;
+  const h = Math.max(1, w * 0.025);
+  ctx.fillStyle = 'rgba(244,240,230,0.35)';
+  ctx.fillRect(x, y - h / 2, w, h);
+  // PERFECT 區段
+  const pw = (perf / good) * (w / 2);
+  ctx.fillStyle = 'rgba(244,240,230,0.7)';
+  ctx.fillRect(cx - pw, y - h, pw * 2, h * 2);
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(cx - Math.max(1, h * 0.6), y - h * 3, Math.max(2, h * 1.2), h * 6);
+  if (errMs == null) return;
+  const f = clamp(errMs / good, -1, 1);
+  const mx = cx + f * (w / 2);
+  const a = Math.max(3, w * 0.075);
+  ctx.fillStyle = Math.abs(errMs) <= perf ? GOLD : PAPER;
+  ctx.beginPath();
+  ctx.moveTo(mx, y - h);
+  ctx.lineTo(mx - a * 0.75, y - h - a * 1.2);
+  ctx.lineTo(mx + a * 0.75, y - h - a * 1.2);
+  ctx.closePath();
+  ctx.fill();
+}
+
+const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v))}`;
+
+/**
+ * @param j   { result, errMs, age }
+ * @param mk  { judge, judgePos, detail, judgeMs }
+ * @param o   { compact, small, goodMs, perfectMs, alpha }
+ */
+function drawJudgment(ctx, r, j, mk, o = {}) {
+  const style = o.small ? 'graphic' : mk.judge;
+  if (!j || !j.result || style === 'off') return;
+  const dur = (mk.judgeMs || 500) / 1000;
+  if (j.age > dur) return;
+  const fade = j.age > dur * 0.7 ? 1 - (j.age - dur * 0.7) / (dur * 0.3) : 1;
+  const { s } = r;
+  const dirOn = mk.detail !== 'grade' && (j.result === 'great' || j.result === 'good');
+  const msOn = mk.detail === 'ms' && j.result !== 'miss' && j.errMs != null;
+  const early = j.errMs != null && j.errMs < 0;
+  ctx.save();
+  ctx.globalAlpha *= fade * (o.alpha ?? 1);
+  ctx.textBaseline = 'middle';
+
+  if (o.compact) {
+    // 讓位給下一顆音符：縮成左上角的小徽章（只保留形狀編碼與方向）
+    const a = s * 0.075;
+    const bx = r.x + s * 0.06;
+    const by = r.y + s * 0.06;
+    ctx.fillStyle = 'rgba(20,19,18,0.86)';
+    rr(ctx, bx, by, a * 2.2 + (dirOn ? a * 1.3 : 0), a * 2.2, a * 0.4);
+    ctx.fill();
+    glyph(ctx, bx + a * 1.1, by + a * 1.1, a * 0.75, j.result);
+    if (dirOn) {
+      ctx.fillStyle = PAPER;
+      tri(ctx, bx + a * 2.75, by + a * 1.1, a * 0.45, early ? -1 : 1);
+    }
+    ctx.restore();
+    return;
+  }
+
+  const z = zoneOf(r, mk.judgePos);
+  const pop = j.age < 0.05 ? 1 + 0.1 * (1 - j.age / 0.05) : 1;
+  ctx.translate(z.x + z.w / 2, z.y + z.h / 2);
+  ctx.scale(pop, pop);
+  ctx.translate(-(z.x + z.w / 2), -(z.y + z.h / 2));
+  // 底：在淺色主題上也讀得到
+  ctx.fillStyle = 'rgba(20,19,18,0.8)';
+  rr(ctx, z.x - s * 0.02, z.y - s * 0.01, z.w + s * 0.04, z.h + s * 0.02, s * 0.05);
+  ctx.fill();
+
+  if (style === 'graphic') {
+    const a = Math.min(z.h * 0.28, z.w * 0.18);
+    glyph(ctx, z.x + z.w / 2, z.y + z.h * 0.38, a, j.result);
+    if (j.result !== 'miss' && mk.detail !== 'grade') ruler(ctx, z.x + z.w * 0.1, z.y + z.h * 0.86, z.w * 0.8, j.errMs, o);
+    if (msOn) {
+      fitFont(ctx, sign(j.errMs), z.w * 0.3, z.h * 0.3, 700);
+      ctx.fillStyle = PAPER;
+      ctx.textAlign = early ? 'left' : 'right';
+      ctx.fillText(sign(j.errMs), early ? z.x + z.w * 0.04 : z.x + z.w * 0.96, z.y + z.h * 0.38);
+    }
+    ctx.restore();
+    return;
+  }
+
+  const word = GRADE_WORD[j.result];
+  const hybrid = style === 'hybrid';
+  const wordH = hybrid ? z.h * 0.46 : dirOn || msOn ? z.h * 0.56 : z.h * 0.8;
+  const wy = z.y + (hybrid ? z.h * 0.3 : dirOn || msOn ? z.h * 0.34 : z.h * 0.5);
+  const px = fitFont(ctx, word, z.w * (hybrid ? 0.8 : 0.92), wordH, j.result === 'good' ? 600 : 800);
+  const tw = ctx.measureText(word).width;
+  ctx.textAlign = 'center';
+  const cx = z.x + z.w / 2;
+  if (j.result === 'perfect') {
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(cx - tw / 2 - px * 0.25, wy - px * 0.55, tw + px * 0.5, px * 1.1);
+    ctx.fillStyle = INK;
+    ctx.fillText(word, cx, wy + px * 0.04);
+  } else {
+    ctx.fillStyle = GRADE_COL[j.result];
+    ctx.fillText(word, cx, wy + px * 0.04);
+    if (j.result === 'great') ctx.fillRect(cx - tw / 2, wy + px * 0.5, tw, Math.max(1.5, px * 0.12));
+    if (j.result === 'miss') {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(cx - tw / 2 - px * 0.1, wy - Math.max(1, px * 0.05), tw + px * 0.2, Math.max(2, px * 0.1));
+    }
+  }
+  if (hybrid) {
+    if (j.result !== 'miss' && mk.detail !== 'grade') ruler(ctx, z.x + z.w * 0.12, z.y + z.h * 0.86, z.w * 0.76, j.errMs, o);
+    if (dirOn || msOn) {
+      const t = [dirOn ? (early ? 'FAST' : 'SLOW') : '', msOn ? sign(j.errMs) : ''].filter(Boolean).join(' ');
+      fitFont(ctx, t, z.w * 0.5, z.h * 0.22, 700);
+      ctx.fillStyle = PAPER;
+      ctx.textAlign = early ? 'left' : 'right';
+      ctx.fillText(t, early ? z.x + z.w * 0.04 : z.x + z.w * 0.96, z.y + z.h * 0.64);
+    }
+  } else if (dirOn || msOn) {
+    const parts = [];
+    if (dirOn) parts.push(early ? 'FAST' : 'SLOW');
+    if (msOn) parts.push(sign(j.errMs));
+    const t = parts.join(' ');
+    const ph = fitFont(ctx, t, z.w * 0.6, z.h * 0.26, 700);
+    ctx.fillStyle = PAPER;
+    const ty = z.y + z.h * 0.8;
+    if (early || (!dirOn && msOn && j.errMs <= 0)) {
+      ctx.textAlign = 'left';
+      tri(ctx, z.x + ph * 0.45, ty, ph * 0.32, -1);
+      ctx.fillText(t, z.x + ph * 0.9, ty);
+    } else {
+      ctx.textAlign = 'right';
+      tri(ctx, z.x + z.w - ph * 0.45, ty, ph * 0.32, 1);
+      ctx.fillText(t, z.x + z.w - ph * 0.9, ty);
+    }
+  }
+  ctx.restore();
+}
+
+return { GRADE_WORD, JUDGE_STYLES, JUDGE_POS, JUDGE_DETAIL, drawJudgment };
+})();
+// ── src/marker/layer.js ──
+__m['src/marker/layer.js'] = (() => {
+// Stage 03：Marker 圖層。疊在任何 Stage 00 主題的格子上，把一格拆成七個獨立的視覺任務：
+//   A Spawn（底板彈出）→ B Anticipation／C Hit Point（mechanisms.js）→ D 輸入確認／E 命中確認（feedback.js）
+//   → F 格內判定（judge.js）→ G Recovery（所有回饋在設定時間內結束，或被下一顆音符提前收回）
+//
+// 同一格的資訊優先順序（越前面越不能被蓋住）：
+//   1. 即將到達打擊點的音符      → 最後畫，永遠在最上層
+//   2. 新音符預告、長按資訊      → 較遠的音符以半透明畫在下層
+//   3. 即時輸入與命中回饋        → 下一顆音符逼近時提前結束
+//   4. 前次判定的殘留資訊        → 下一顆音符逼近時縮成左上角徽章
+//   5. 裝飾性動態效果            → 本圖層沒有
+// 「逼近」的門檻（clearSec）依預告時間自動調整；也可以關閉自適應，固定顯示判定時間。
+
+const { MECH_BY_ID, drawPlate } = __m['src/marker/mechanisms.js'];
+const { drawPress, drawHit } = __m['src/marker/feedback.js'];
+const { drawJudgment } = __m['src/marker/judge.js'];
+const MK_DEFAULT = Object.freeze({
+  anticip: 'reference', // 'theme'＝沿用 Stage 00 主題自己的 Marker
+  feedback: 'ring',
+  judge: 'hybrid',
+  judgePos: 'center',
+  detail: 'dir',
+  judgeMs: 450,
+  adaptive: true,
+  press: true,
+  lowFlash: false,
+  sfx: 'click',
+  sfxGrade: true,
+  sfxMiss: false,
+  sfxFastSlow: false,
+});
+
+/** 鍵盤與 iPad 各一組：iPad 的手指會遮住格子中央，判定預設放上緣 */
+const MK_PROFILES_DEFAULT = Object.freeze({
+  keyboard: { ...MK_DEFAULT },
+  touch: { ...MK_DEFAULT, judgePos: 'top' },
+});
+
+function normalizeMk(m) {
+  return { ...MK_DEFAULT, ...(m || {}) };
+}
+
+/** 這一格的資訊排程（純函式：自動化測試直接驗證優先順序） */
+function planCell(cell, mk, o = {}) {
+  const pend = cell.notes.filter((n) => !n.result).sort((a, b) => a.dt - b.dt); // 遠 → 近
+  const done = cell.notes.filter((n) => n.result).sort((a, b) => b.age - a.age); // 舊 → 新
+  const nearest = pend.length ? pend[pend.length - 1] : null;
+  const newest = done.length ? done[done.length - 1] : null;
+  const leadSec = nearest ? nearest.lead : (o.leadSec ?? 0.76);
+  const clearSec = Math.max(0.12, Math.min(0.32, leadSec * 0.4));
+  const tLeft = nearest ? -nearest.dt : Infinity; // 下一顆距離打擊點的秒數
+  const urgent = mk.adaptive && tLeft < clearSec;
+  const judgeSec = (mk.judgeMs || 450) / 1000;
+  const judgment = newest && newest.age <= judgeSec ? { n: newest, compact: urgent } : null;
+  // 命中回饋：下一顆逼近時提前收回（至少保留 40ms 讓「有打到」被看見）
+  const cutAt = mk.adaptive && nearest ? Math.max(0.04, newest ? newest.age + tLeft - clearSec : 0) : Infinity;
+  return { pend, nearest, newest, judgment, urgent, cutAt, tLeft, clearSec };
+}
+
+/**
+ * @param r     格子矩形 { x, y, s }
+ * @param cell  runtime 的格子資料
+ * @param mk    Marker 設定
+ * @param env   { lo, reduceMotion, small, goodMs, perfectMs }
+ */
+function drawCellLayer(ctx, r, cell, mk, env = {}) {
+  const own = mk.anticip !== 'theme';
+  const mech = own ? MECH_BY_ID[mk.anticip] || MECH_BY_ID.reference : null;
+  const P = planCell(cell, mk, env);
+  const o = { env, goodMs: env.goodMs || 90 };
+  const jo = { goodMs: env.goodMs || 90, perfectMs: env.perfectMs || 25, small: env.small };
+  const judgeOn = P.judgment && mk.judge !== 'off';
+  if (own && (P.pend.length || judgeOn || (P.newest && P.newest.age < 0.26))) {
+    const first = P.pend.length ? P.pend[0] : null;
+    const spawn = first ? first.dt + first.lead : null;
+    const alpha = P.pend.length ? 1 : judgeOn ? Math.min(1, 1.6 - (P.judgment.n.age / ((mk.judgeMs || 450) / 1000)) * 1.2) : 1;
+    drawPlate(ctx, r, spawn, Math.max(0, alpha));
+  }
+  if (own) {
+    for (let i = 0; i < P.pend.length - 1; i++) {
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      mech.draw(ctx, r, P.pend[i], o);
+      ctx.restore();
+    }
+    if (P.newest) drawHit(ctx, r, P.newest, mk.feedback, { cutAt: P.cutAt, lowFlash: mk.lowFlash || env.reduceMotion });
+  }
+  if (judgeOn && !P.judgment.compact) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, alpha: P.nearest ? 0.92 : 1 });
+  if (own && P.nearest) {
+    ctx.save();
+    mech.draw(ctx, r, P.nearest, o);
+    ctx.restore();
+  }
+  if (judgeOn && P.judgment.compact) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, compact: true });
+  if (mk.press !== false) drawPress(ctx, r, cell, env);
+}
+
+const judgmentOf = (n) => ({ result: n.result, errMs: n.result === 'miss' ? null : n.err * 1000, age: n.age });
+
+/** 整個矩陣：L 是主題的版面（cells: [{x,y,s}]） */
+function drawMarkerLayer(ctx, L, F, mk, env = {}) {
+  for (let i = 0; i < L.cells.length; i++) {
+    const cell = F.cells[i];
+    if (!cell) continue;
+    drawCellLayer(ctx, L.cells[i], cell, mk, env);
+  }
+}
+
+/** 主題要畫的資料：使用 Stage 03 Marker 時，主題只畫底圖與按下狀態，音符交給本圖層 */
+function stripNotes(F) {
+  return { ...F, cells: F.cells.map((c) => ({ ...c, notes: [], stray: null })) };
+}
+
+return { MK_DEFAULT, MK_PROFILES_DEFAULT, normalizeMk, planCell, drawCellLayer, drawMarkerLayer, stripNotes };
+})();
+// ── src/app/settings.js ──
+__m['src/app/settings.js'] = (() => {
+// 玩家設定：存在本機（localStorage），正式遊戲與 RHYTHM BENCH 共用。
+
+const { DEFAULT_KEYMAPS, cloneKeymap } = __m['src/input/keymap.js'];
+const { MK_PROFILES_DEFAULT, normalizeMk } = __m['src/marker/layer.js'];
+const KEY = 'tempoform.settings.v1';
+
+const MARKER_SPEEDS = [
+  { id: 1, leadMs: 1150 },
+  { id: 2, leadMs: 1030 },
+  { id: 3, leadMs: 930 },
+  { id: 4, leadMs: 840 },
+  { id: 5, leadMs: 760 },
+  { id: 6, leadMs: 690 },
+  { id: 7, leadMs: 630 },
+  { id: 8, leadMs: 575 },
+  { id: 9, leadMs: 525 },
+  { id: 10, leadMs: 480 },
+];
+
+const DEFAULTS = {
+  theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
+  marker: 0,
+  layout: '3x5',
+  speed: 5,
+  rules: 'standard',
+  volMusic: 0.85,
+  volSfx: 0.6,
+  offsets: { keyboard: 0, touch: 0, pen: 0, mouse: 0 },
+  visualOffsetMs: 0, // 畫面整體提前（正）或延後（負），與判定無關
+  reduceMotion: false,
+  keyHints: true,
+  keymaps: {},
+  // Stage 03：Marker（預告、回饋、格內判定、打擊音效）。鍵盤與觸控各一組，由 MARKER LAB 編輯，所有頁面共用
+  mk: { keyboard: { ...MK_PROFILES_DEFAULT.keyboard }, touch: { ...MK_PROFILES_DEFAULT.touch } },
+};
+
+function loadSettings() {
+  let s = {};
+  try {
+    s = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+  } catch (_) {
+    s = {};
+  }
+  const mk = s.mk || {};
+  const out = {
+    ...DEFAULTS,
+    ...s,
+    offsets: { ...DEFAULTS.offsets, ...(s.offsets || {}) },
+    keymaps: { ...(s.keymaps || {}) },
+    mk: { keyboard: normalizeMk({ ...MK_PROFILES_DEFAULT.keyboard, ...(mk.keyboard || {}) }), touch: normalizeMk({ ...MK_PROFILES_DEFAULT.touch, ...(mk.touch || {}) }) },
+  };
+  if (typeof matchMedia === 'function' && s.reduceMotion == null && matchMedia('(prefers-reduced-motion: reduce)').matches) out.reduceMotion = true;
+  return out;
+}
+
+function saveSettings(s) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch (_) {
+    /* 私密瀏覽等情況無法儲存，忽略 */
+  }
+}
+
+function keymapFor(s, layoutId) {
+  return s.keymaps[layoutId] ? cloneKeymap(s.keymaps[layoutId]) : cloneKeymap(DEFAULT_KEYMAPS[layoutId] || DEFAULT_KEYMAPS['3x5']);
+}
+
+function leadMsOf(s) {
+  return (MARKER_SPEEDS.find((m) => m.id === s.speed) || MARKER_SPEEDS[4]).leadMs;
+}
+
+/** 輸入來源 → Marker 設定檔：觸控、觸控筆用 touch，其餘（鍵盤、滑鼠、未來的 MasterHUB）用 keyboard */
+function profileOf(source) {
+  return source === 'touch' || source === 'pen' ? 'touch' : 'keyboard';
+}
+
+/** 尚未有任何輸入時的預設設定檔 */
+function defaultProfile() {
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches ? 'touch' : 'keyboard';
+}
+
+return { MARKER_SPEEDS, DEFAULTS, loadSettings, saveSettings, keymapFor, leadMsOf, profileOf, defaultProfile };
+})();
+// ── src/engine/rules.js ──
+__m['src/engine/rules.js'] = (() => {
+// 遊戲規則參數：判定窗口、長按、計分。全部集中在這裡，以資料表示，可整份替換。
+// 時間一律為毫秒（ms），以歌曲音訊時間軸起點為 0。
+//
+// 這些是 Stage 01A 的初始測試值，需要依實際手感調整，不是最終規則。
+
+const DEFAULT_RULES = Object.freeze({
+  id: 'standard',
+  name: '標準',
+  /** 絕對偏差 ≤ 此值即得該判定。超出 good 的按壓不屬於任何音符（記為誤按） */
+  windowsMs: Object.freeze({ perfect: 25, great: 50, good: 90 }),
+  /**
+   * 音符超過 good 窗口後，再等多久才正式判定 MISS。
+   * 輸入事件送達程式需要時間：時間戳在窗口內、但稍晚才被處理的按壓，仍然要能命中。
+   * 這段等待只影響「何時記下 MISS」，不影響判定結果。
+   */
+  missSettleMs: 70,
+  hold: Object.freeze({
+    /** 在結束時間前這麼多毫秒內放開，仍視為完成 */
+    releaseToleranceMs: 90,
+    /** 長按音符最短長度（驗證工具使用） */
+    minLengthMs: 240,
+  }),
+  /** 分數：每個判定物件（單點、長按頭、長按尾）等權，滿分 1,000,000 */
+  scoreMax: 1000000,
+  scoreWeights: Object.freeze({ perfect: 1, great: 0.7, good: 0.3, miss: 0 }),
+  /** 準確率：與分數分開，用來表達「打得多準」 */
+  accuracyWeights: Object.freeze({ perfect: 1, great: 0.75, good: 0.4, miss: 0 }),
+});
+
+/** 寬鬆版：用於練習或觸控初次校正前 */
+const LENIENT_RULES = Object.freeze({
+  ...DEFAULT_RULES,
+  id: 'lenient',
+  name: '寬鬆',
+  windowsMs: Object.freeze({ perfect: 35, great: 70, good: 120 }),
+});
+
+const RULE_PRESETS = { standard: DEFAULT_RULES, lenient: LENIENT_RULES };
+
+const GRADES = ['perfect', 'great', 'good', 'miss'];
+
+/** 依偏差（ms，負值＝提早）決定判定；超出有效範圍回傳 null */
+function gradeOf(errMs, rules = DEFAULT_RULES) {
+  const a = Math.abs(errMs);
+  const w = rules.windowsMs;
+  if (a <= w.perfect) return 'perfect';
+  if (a <= w.great) return 'great';
+  if (a <= w.good) return 'good';
+  return null;
+}
+
+return { DEFAULT_RULES, LENIENT_RULES, RULE_PRESETS, GRADES, gradeOf };
+})();
+// ── src/engine/layouts.js ──
+__m['src/engine/layouts.js'] = (() => {
+// 矩陣配置。遊戲核心只知道「有幾格、第幾列第幾行」，不寫死 15 格。
+// 格子編號：index = row * cols + col，由左上角開始。
+
+const LAYOUTS = Object.freeze({
+  '3x5': Object.freeze({ id: '3x5', rows: 3, cols: 5, name: '3×5 標準矩陣' }),
+  'masterhub-3x5': Object.freeze({ id: 'masterhub-3x5', rows: 3, cols: 5, name: 'MasterHUB 3×5', note: '與 3×5 相同幾何，但屬於獨立裝置配置，可有專屬譜面與延遲設定' }),
+  '4x4': Object.freeze({ id: '4x4', rows: 4, cols: 4, name: '4×4 傳統矩陣' }),
+  // TIMING LAB 的單一大型打擊區：沿用同一個判定核心，只是只有一格
+  pad: Object.freeze({ id: 'pad', rows: 1, cols: 1, name: '單一打擊區', internal: true }),
+});
+
+function getLayout(id) {
+  const L = LAYOUTS[id];
+  if (!L) throw new Error(`未知的矩陣配置：${id}`);
+  return L;
+}
+
+const cellCount = (L) => L.rows * L.cols;
+const cellIndex = (L, row, col) => row * L.cols + col;
+const cellPos = (L, index) => ({ row: Math.floor(index / L.cols), col: index % L.cols });
+const inLayout = (L, row, col) => Number.isInteger(row) && Number.isInteger(col) && row >= 0 && col >= 0 && row < L.rows && col < L.cols;
+
+return { LAYOUTS, getLayout, cellCount, cellIndex, cellPos, inLayout };
+})();
+// ── src/audio/hitsfx.js ──
+__m['src/audio/hitsfx.js'] = (() => {
+// Stage 03：打擊音效方案。全部在 AudioContext 建立時一次算好（PCM），播放時零運算、零延遲排程。
+//
+// 設計原則：
+//   - 起音在 1ms 內：聽得出「就是這一下」，不拖泥帶水
+//   - 短：主體 30–90ms，不蓋過歌曲
+//   - 判定差異靠音色（亮度、泛音、第二聲），不只是音量
+//   - 每一種方案都有：perfect／great／good／stray（空按）／miss／fast／slow 七個取樣
+
+const HIT_SCHEMES = [
+  { id: 'click', name: '電子點擊', desc: '清脆、精準的高頻點擊，瞬態最短。PERFECT 多一層五度泛音，GOOD 較暗。' },
+  { id: 'toy', name: '玩具機構', desc: '塑膠鍵帽「下壓＋觸底」兩段喀噠聲，帶一點中頻共鳴；PERFECT 的第二聲最清楚。' },
+  { id: 'soft', name: '柔和木質', desc: '圓潤的木魚音色，起音依然明確；適合長時間遊玩、或覺得點擊聲太刺的時候。' },
+  { id: 'classic', name: 'Stage 01 原版', desc: 'Stage 01A 的木質點擊，作為比較基準。' },
+  { id: 'off', name: '關閉', desc: '不播放任何打擊音效（完全靜音模式）。' },
+];
+
+function rand(seed) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return (s / 0x7fffffff) * 2 - 1;
+  };
+}
+
+/** 依 voice(t, noise) 產生一段單聲道取樣；最後統一正規化到 peak */
+function render(ctx, len, peak, voice, seed = 7) {
+  const sr = ctx.sampleRate;
+  const n = Math.max(1, Math.floor(sr * len));
+  const buf = ctx.createBuffer(1, n, sr);
+  const d = buf.getChannelData(0);
+  const nz = rand(seed);
+  let hp = 0;
+  let prev = 0;
+  let m = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const raw = nz();
+    hp = 0.82 * (hp + raw - prev); // 一階高通：讓雜訊只留下「喀」
+    prev = raw;
+    const v = voice(t, hp, raw) * Math.min(1, t / 0.0006);
+    d[i] = v;
+    m = Math.max(m, Math.abs(v));
+  }
+  const k = m ? peak / m : 0;
+  // 尾端 3ms 淡出，避免截斷爆音
+  const fade = Math.min(n, Math.floor(sr * 0.003));
+  for (let i = 0; i < n; i++) d[i] *= k * (i > n - fade ? (n - i) / fade : 1);
+  return buf;
+}
+
+const sin = (f, t) => Math.sin(2 * Math.PI * f * t);
+const ex = (t, tau) => Math.exp(-t / tau);
+
+function clickSet(ctx) {
+  const v = (f, bright, fifth) => (t, hp) => sin(f, t) * ex(t, 0.014) + hp * ex(t, 0.0012) * bright + (fifth ? sin(f * 1.5, t) * ex(t, 0.01) * 0.45 : 0);
+  return {
+    perfect: render(ctx, 0.07, 0.5, v(2200, 0.9, true)),
+    great: render(ctx, 0.07, 0.46, v(2000, 0.7, false)),
+    good: render(ctx, 0.07, 0.4, v(1450, 0.35, false)),
+  };
+}
+
+function toySet(ctx) {
+  const v = (body, second) => (t, hp) => {
+    const a = hp * ex(t, 0.0015) + sin(body, t) * ex(t, 0.02) * 0.55 + sin(body * 2.7, t) * ex(t, 0.008) * 0.25;
+    const t2 = t - 0.007;
+    const b = t2 > 0 ? (hp * ex(t2, 0.001) * 0.9 + sin(body * 1.9, t2) * ex(t2, 0.012) * 0.4) * second : 0;
+    return a + b;
+  };
+  return {
+    perfect: render(ctx, 0.09, 0.5, v(920, 1), 3),
+    great: render(ctx, 0.09, 0.46, v(860, 0.65), 4),
+    good: render(ctx, 0.09, 0.4, v(700, 0.3), 5),
+  };
+}
+
+function softSet(ctx) {
+  const v = (f, oct) => (t, hp) => sin(f, t) * ex(t, 0.045) + sin(f * 2.76, t) * ex(t, 0.012) * 0.35 + hp * ex(t, 0.0008) * 0.35 + (oct ? sin(f * 2, t) * ex(t, 0.03) * 0.4 : 0);
+  return {
+    perfect: render(ctx, 0.12, 0.5, v(700, true)),
+    great: render(ctx, 0.12, 0.46, v(660, false)),
+    good: render(ctx, 0.12, 0.4, v(560, false)),
+  };
+}
+
+function classicSet(ctx) {
+  const make = (freq, bright, gain) => (t, hp, noise) => (Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 60) * 0.7 + noise * Math.exp(-t * 900) * bright * 0.5 + Math.sin(2 * Math.PI * freq * 3.01 * t) * Math.exp(-t * 140) * bright * 0.4) * gain;
+  return {
+    perfect: render(ctx, 0.09, 0.55, make(1050, 1, 1)),
+    great: render(ctx, 0.09, 0.5, make(980, 0.8, 1)),
+    good: render(ctx, 0.09, 0.45, make(820, 0.45, 1)),
+  };
+}
+
+/** 所有方案共用：空按、MISS、FAST／SLOW 提示音 */
+function shared(ctx) {
+  return {
+    stray: render(ctx, 0.04, 0.16, (t, hp) => hp * ex(t, 0.0012) + sin(900, t) * ex(t, 0.008) * 0.4, 11),
+    miss: render(ctx, 0.12, 0.3, (t, hp) => sin(150, t) * ex(t, 0.04) + sin(95, t) * ex(t, 0.06) * 0.6 + hp * ex(t, 0.002) * 0.15, 12),
+    fast: render(ctx, 0.035, 0.18, (t) => sin(3300, t) * ex(t, 0.008)),
+    slow: render(ctx, 0.05, 0.2, (t) => sin(520, t) * ex(t, 0.014)),
+  };
+}
+
+function makeHitSchemes(ctx) {
+  const common = shared(ctx);
+  return {
+    click: { ...clickSet(ctx), ...common },
+    toy: { ...toySet(ctx), ...common },
+    soft: { ...softSet(ctx), ...common },
+    classic: { ...classicSet(ctx), ...common },
+  };
+}
+
+return { HIT_SCHEMES, makeHitSchemes };
+})();
+// ── src/app/settings-ui.js ──
+__m['src/app/settings-ui.js'] = (() => {
+// 設定面板（正式遊戲與 Bench 共用）：音量、判定、Marker 速度、延遲補償、輔助、鍵位。
+
+const { MARKER_SPEEDS, saveSettings, keymapFor } = __m['src/app/settings.js'];
+const { RULE_PRESETS } = __m['src/engine/rules.js'];
+const { keymapProblems, keyLabel, cloneKeymap } = __m['src/input/keymap.js'];
+const { LAYOUTS } = __m['src/engine/layouts.js'];
+const { MECHANISMS } = __m['src/marker/mechanisms.js'];
+const { FEEDBACKS } = __m['src/marker/feedback.js'];
+const { JUDGE_STYLES, JUDGE_POS } = __m['src/marker/judge.js'];
+const { HIT_SCHEMES } = __m['src/audio/hitsfx.js'];
+const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else if (v !== false && v != null) el.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) el.append(c);
+  return el;
+};
+
+/**
+ * @param root      容器
+ * @param state     { settings, layoutId }
+ * @param player    Player（鍵位擷取、即時套用）
+ * @param onChange  (settings) => void
+ */
+function mountSettings(root, state, player, onChange) {
+  const s = state.settings;
+  const commit = () => {
+    saveSettings(s);
+    onChange(s);
+  };
+
+  const slider = (label, get, set, min, max, step, fmt) => {
+    const out = h('output', {}, fmt(get()));
+    const input = h('input', { type: 'range', min, max, step, value: get() });
+    input.addEventListener('input', () => {
+      set(Number(input.value));
+      out.textContent = fmt(Number(input.value));
+      commit();
+    });
+    return h('label', { class: 'set-row' }, h('span', {}, label), input, out);
+  };
+  const seg = (label, items, get, set) => {
+    const wrap = h('div', { class: 'chips small' });
+    const draw = () => {
+      wrap.innerHTML = '';
+      for (const it of items) {
+        wrap.append(
+          h('button', { type: 'button', 'aria-pressed': String(get() === it.id), onclick: () => (set(it.id), commit(), draw()) }, it.label),
+        );
+      }
+    };
+    draw();
+    return h('div', { class: 'set-row' }, h('span', {}, label), wrap);
+  };
+  const check = (label, get, set) => {
+    const input = h('input', { type: 'checkbox' });
+    input.checked = get();
+    input.addEventListener('change', () => (set(input.checked), commit()));
+    return h('label', { class: 'set-row check' }, input, h('span', {}, label));
+  };
+
+  root.innerHTML = '';
+  root.append(
+    h('section', { class: 'set-block' },
+      h('h3', {}, '音量'),
+      slider('音樂', () => s.volMusic, (v) => (s.volMusic = v), 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
+      slider('打擊音效', () => s.volSfx, (v) => (s.volSfx = v), 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
+    ),
+    h('section', { class: 'set-block' },
+      h('h3', {}, '判定與 Marker'),
+      seg('判定窗口', Object.values(RULE_PRESETS).map((r) => ({ id: r.id, label: `${r.name} ${r.windowsMs.perfect}/${r.windowsMs.great}/${r.windowsMs.good}` })), () => s.rules, (v) => (s.rules = v)),
+      slider('Marker 速度', () => s.speed, (v) => (s.speed = v), 1, 10, 1, (v) => `${v}（${MARKER_SPEEDS[v - 1].leadMs}ms）`),
+    ),
+    markerBlock(s, player, commit),
+    h('section', { class: 'set-block' },
+      h('h3', {}, '延遲補償'),
+      h('p', { class: 'set-note' }, '正值：我的輸入被記錄得比實際晚，判定時往前修正。可在 RHYTHM BENCH 的 Pulse 關卡量測後自動套用。'),
+      slider('鍵盤', () => s.offsets.keyboard, (v) => (s.offsets.keyboard = v), -100, 100, 1, (v) => `${v} ms`),
+      slider('觸控', () => s.offsets.touch, (v) => ((s.offsets.touch = v), (s.offsets.pen = v)), -100, 100, 1, (v) => `${v} ms`),
+      slider('畫面', () => s.visualOffsetMs, (v) => (s.visualOffsetMs = v), -100, 100, 1, (v) => `${v} ms`),
+      h('p', { class: 'set-note' }, '「畫面」只移動 Marker 的顯示時間，不影響判定。'),
+    ),
+    h('section', { class: 'set-block' },
+      h('h3', {}, '輔助'),
+      check('減少動態效果（關閉擴散、閃動）', () => s.reduceMotion, (v) => (s.reduceMotion = v)),
+      check('在格子上顯示鍵位提示', () => s.keyHints, (v) => (s.keyHints = v)),
+    ),
+    keymapEditor(s, state, player, commit),
+  );
+}
+
+function keymapEditor(s, state, player, commit) {
+  const block = h('section', { class: 'set-block' });
+  let layoutId = state.layoutId || '3x5';
+  let waiting = null;
+  const draw = () => {
+    const L = LAYOUTS[layoutId];
+    const km = keymapFor(s, layoutId);
+    const problems = keymapProblems(km);
+    const bad = new Set(problems.flatMap((p) => p.cells));
+    block.innerHTML = '';
+    const grid = h('div', { class: 'keygrid', style: `grid-template-columns: repeat(${L.cols}, 1fr)` });
+    km.forEach((codes, i) => {
+      grid.append(
+        h(
+          'button',
+          {
+            type: 'button',
+            class: `key${bad.has(i) ? ' bad' : ''}${waiting === i ? ' wait' : ''}`,
+            onclick: () => {
+              waiting = i;
+              draw();
+              player.keyboard.capture = (code) => {
+                waiting = null;
+                if (code !== 'Escape') {
+                  const next = cloneKeymap(km);
+                  next[i] = [code, ...next[i].filter((c) => c !== code)].slice(0, 2);
+                  s.keymaps[layoutId] = next;
+                  commit();
+                }
+                draw();
+              };
+            },
+          },
+          h('b', {}, waiting === i ? '…' : keyLabel(codes[0])),
+          codes[1] ? h('small', {}, keyLabel(codes[1])) : null,
+        ),
+      );
+    });
+    const msgs = problems.map((p) =>
+      p.type === 'conflict' ? `「${keyLabel(p.code)}」同時綁在第 ${p.cells[0] + 1} 與第 ${p.cells[1] + 1} 格` : p.type === 'reserved' ? `「${keyLabel(p.code)}」是保留鍵（暫停、開始用）` : `第 ${p.cells[0] + 1} 格沒有任何鍵`,
+    );
+    block.append(
+      h('h3', {}, '鍵位'),
+      h('div', { class: 'chips small' }, ...Object.values(LAYOUTS).filter((l) => l.id !== 'masterhub-3x5' && !l.internal).map((l) =>
+        h('button', { type: 'button', 'aria-pressed': String(l.id === layoutId), onclick: () => ((layoutId = l.id), draw()) }, l.name),
+      )),
+      h('p', { class: 'set-note' }, waiting != null ? '請按下要指定的鍵（Esc 取消）。新鍵成為主要鍵，原本的主要鍵保留為第二組。' : '點一格後按下新的鍵。每格最多兩個鍵（左右手兩組）。'),
+      grid,
+      msgs.length ? h('p', { class: 'set-warn' }, msgs.join('；')) : h('p', { class: 'set-ok' }, '沒有衝突'),
+      h('button', { type: 'button', class: 'plain small', onclick: () => (delete s.keymaps[layoutId], commit(), draw()) }, '恢復預設'),
+    );
+  };
+  draw();
+  return block;
+}
+
+
+/** Stage 03：Marker 快速設定（完整比較與評分在 MARKER LAB）。依目前的輸入裝置編輯鍵盤或觸控設定檔 */
+function markerBlock(s, player, commit) {
+  const block = h('section', { class: 'set-block' });
+  const draw = () => {
+    const prof = player.forceProfile || player.profile;
+    const mk = s.mk[prof];
+    const seg = (label, items, key) => {
+      const wrap = h('div', { class: 'chips small' });
+      for (const it of items)
+        wrap.append(h('button', { type: 'button', 'aria-pressed': String(mk[key] === it.id), onclick: () => ((mk[key] = it.id), commit(), player.audio.setHitOptions(player.mk()), draw()) }, it.label));
+      return h('div', { class: 'set-row' }, h('span', {}, label), wrap);
+    };
+    block.innerHTML = '';
+    block.append(
+      h('h3', {}, `Marker 與回饋（${prof === 'touch' ? '觸控' : '鍵盤'}設定）`),
+      h('p', { class: 'set-note' }, '鍵盤與 iPad 觸控各自保存一組，依最後一次輸入的裝置自動切換。完整的試玩比較、評分與硬體預覽請到 MARKER LAB。'),
+      seg('預告', [{ id: 'theme', label: '提案原版' }, ...MECHANISMS.map((m) => ({ id: m.id, label: m.zh }))], 'anticip'),
+      seg('命中回饋', FEEDBACKS.map((f) => ({ id: f.id, label: f.name })), 'feedback'),
+      seg('格內判定', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name })), 'judge'),
+      seg('判定位置', JUDGE_POS.map((j) => ({ id: j.id, label: j.name })), 'judgePos'),
+      seg('打擊音效', HIT_SCHEMES.map((j) => ({ id: j.id, label: j.name })), 'sfx'),
+      h('a', { href: 'marker-lab.html', class: 'set-note' }, '開啟 MARKER LAB →'),
+    );
+  };
+  draw();
+  return block;
+}
+
+return { mountSettings };
 })();
 // ── src/lab/music.js ──
 __m['src/lab/music.js'] = (() => {
@@ -4058,6 +5177,7 @@ __m['src/app/stage.js'] = (() => {
 const { THEMES } = __m['src/themes/index.js'];
 const { hitCell } = __m['src/render/kit.js'];
 const { drawHolds } = __m['src/render/holds.js'];
+const { drawMarkerLayer, stripNotes } = __m['src/marker/layer.js'];
 class GameStage {
   constructor(canvas) {
     this.canvas = canvas;
@@ -4103,11 +5223,18 @@ class GameStage {
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.save();
     const e = { ...env, form: 'touch' };
-    this.theme.render(ctx, view.w, view.h, F, e);
+    // Stage 03：選用新的 Marker 時，主題只畫機身、鍵帽與按下狀態；音符、回饋與格內判定由 Marker 圖層負責
+    const own = env.mk && env.mk.anticip !== 'theme';
+    this.theme.render(ctx, view.w, view.h, own ? stripNotes(F) : F, e);
     ctx.restore();
     ctx.save();
     drawHolds(ctx, this.layout(), F, this.theme, e);
     ctx.restore();
+    if (env.mk) {
+      ctx.save();
+      drawMarkerLayer(ctx, this.layout(), F, env.mk, e);
+      ctx.restore();
+    }
     if (env.keyLabels) this.drawKeyHints(env.keyLabels);
   }
   /** 鍵位提示：每格左上角的小標籤，任何主題上都讀得到 */
@@ -4921,18 +6048,27 @@ function labSection(sec) {
  * @param o.held     Set<cell>
  * @param o.info     songInfoOf()
  * @param o.layout   矩陣配置
+ * @param o.fbNow    回饋用時間（ms）：輸入與判定回饋一律用「真實」顯示時間，不受畫面偏移與低更新率量化延後
+ * @param o.feedbackSec 判定後保留在畫面資料裡的秒數（格內判定的顯示時間）
+ * @param o.presses  每格最後一次按下的歌曲時間（ms）：輸入確認用，與是否命中無關
  */
 function buildGameFrame(o) {
   const { game, now, leadMs, stepMs = 0, info, layout } = o;
+  const fbNow = o.fbNow ?? now;
+  const fbSec = Math.max(FEEDBACK_SEC, o.feedbackSec || 0);
   const N = layout.rows * layout.cols;
-  const cells = Array.from({ length: N }, (_, i) => ({ notes: [], stray: null, held: o.held ? o.held.has(i) : false, holds: [] }));
+  const cells = Array.from({ length: N }, (_, i) => {
+    const pt = o.presses ? o.presses[i] : null;
+    const press = pt != null && fbNow >= pt - 0.5 ? (fbNow - pt) / 1000 : null;
+    return { notes: [], stray: null, held: o.held ? o.held.has(i) : false, holds: [], press: press != null && press < 1 ? Math.max(0, press) : null };
+  });
   const lead = leadMs / 1000;
   const good = game ? game.rules.windowsMs.good : 90;
   if (game) {
     const ns = game.notes;
     // 二分搜尋：從「仍可能需要顯示」的音符開始
     if (game.maxLenMs == null) game.maxLenMs = ns.reduce((m, n) => Math.max(m, n.end - n.t), 0);
-    const tmin = now - FEEDBACK_SEC * 1000 - 400 - game.maxLenMs;
+    const tmin = Math.min(now, fbNow) - fbSec * 1000 - 400 - game.maxLenMs;
     let lo = 0;
     let hi = ns.length;
     while (lo < hi) {
@@ -4943,16 +6079,16 @@ function buildGameFrame(o) {
     for (let i = lo; i < ns.length; i++) {
       const n = ns[i];
       if (n.t - leadMs > now) break;
-      let result = n.result && n.at <= now + 0.5 ? n.result : null;
+      let result = n.result && n.at <= fbNow + 0.5 ? n.result : null;
       let at = n.at;
       // 已經超出判定窗口、正在等待正式結算的音符，畫面上先呈現為 MISS
-      if (!result && now > n.t + good) {
+      if (!result && fbNow > n.t + good) {
         result = 'miss';
         at = n.t + good;
       }
-      const age = result ? (now - at) / 1000 : 0;
+      const age = result ? Math.max(0, (fbNow - at) / 1000) : 0;
       if (n.type === 'hold') cells[n.cell].holds.push(holdView(n, now, leadMs, good));
-      if (result && age > FEEDBACK_SEC) continue;
+      if (result && age > fbSec) continue;
       const dt = (now - n.t) / 1000;
       const v = { id: n.i, dt, lead, p: (dt + lead) / lead, result, age, err: (n.err || 0) / 1000, chord: n.chord || 1, type: n.type };
       if (stepMs) {
@@ -4963,11 +6099,11 @@ function buildGameFrame(o) {
       cells[n.cell].notes.push(v);
     }
     for (const s of game.strays) {
-      const a = (now - s.t) / 1000;
-      if (a >= 0 && a < 0.3) cells[s.cell].stray = a;
+      const a = (fbNow - s.t) / 1000;
+      if (a >= -0.0005 && a < 0.3) cells[s.cell].stray = Math.max(0, a);
     }
   }
-  const last = game && game.last && game.last.at <= now + 0.5 ? { result: game.last.grade, err: (game.last.err || 0) / 1000, age: (now - game.last.at) / 1000, kind: game.last.kind } : null;
+  const last = game && game.last && game.last.at <= fbNow + 0.5 ? { result: game.last.grade, err: (game.last.err || 0) / 1000, age: Math.max(0, (fbNow - game.last.at) / 1000), kind: game.last.kind } : null;
   const sec = info ? sectionAt(info, now) : null;
   const playing = !!game && o.state !== 'idle';
   const energy = sec ? sec.energy ?? 0.5 : 0.22;
@@ -5023,6 +6159,7 @@ const { AudioClock } = __m['src/audio/clock.js'];
 const { RhythmGame } = __m['src/engine/game.js'];
 const { RULE_PRESETS } = __m['src/engine/rules.js'];
 const { buildGameFrame } = __m['src/render/runtime.js'];
+const { profileOf, defaultProfile } = __m['src/app/settings.js'];
 class Player {
   constructor({ audio, stage, settings }) {
     this.audio = audio;
@@ -5049,6 +6186,8 @@ class Player {
     this.touch.attach();
     this.lastDisp = null;
     this.idleT0 = performance.now();
+    this.pressAt = []; // 每格最後一次按下的歌曲時間：輸入確認（與是否命中無關）
+    this.profile = defaultProfile(); // 目前使用的 Marker 設定檔：依最後一次輸入的裝置自動切換
 
     // 切到背景、鎖定螢幕、視窗失焦：暫停並清除所有按壓狀態
     document.addEventListener('visibilitychange', () => {
@@ -5074,6 +6213,13 @@ class Player {
     this.settings = s;
     this.mapper.offsets = { ...this.mapper.offsets, ...s.offsets };
     this.audio.setVolumes({ music: s.volMusic, sfx: s.volSfx });
+    this.audio.setHitOptions(this.mk());
+  }
+
+  /** 目前的 Marker 設定（Stage 03）；forceProfile 可由 Marker Lab 鎖定 */
+  mk() {
+    const p = this.forceProfile || this.profile;
+    return (this.settings.mk && this.settings.mk[p]) || null;
   }
 
   setKeymap(km) {
@@ -5095,6 +6241,7 @@ class Player {
     this.level = level;
     this.stage.setGrid(level.chart.layout);
     this.mapper.setCells(level.chart.layout.rows * level.chart.layout.cols);
+    this.pressAt = [];
     this.game = null;
     this.setStatus('idle');
   }
@@ -5119,6 +6266,8 @@ class Player {
     this.mock = autoplay ? new MockAdapter(this.bus, lv.chart.notes.map((n) => ({ atMs: n.t, index: n.cell, holdMs: n.type === 'hold' ? n.end - n.t : 60 }))) : null;
     this.endMs = lv.endMs ?? lv.chart.lastMs + 1200;
     this.inputRecord = [];
+    this.pressAt = [];
+    this.missSeen = 0;
     this.mapper.resetStats();
     this.stage.frames.reset();
     this.setStatus('countdown');
@@ -5175,13 +6324,23 @@ class Player {
 
   onInput(e) {
     this.emit('input', e);
+    if (e.phase === 'down') {
+      if (e.source !== 'mock') {
+        const p = profileOf(e.source);
+        if (p !== this.profile) {
+          this.profile = p;
+          this.audio.setHitOptions(this.mk());
+        }
+      }
+      if (e.t != null) this.pressAt[e.cell] = e.t;
+    }
     if (!this.game) return;
     // 放開與取消永遠交給核心（避免卡住的接觸點）；按下只在遊玩中有效
     if (e.phase === 'down' && this.status !== 'play' && this.status !== 'countdown') return;
     const r = this.game.input(e);
     if (e.phase === 'down') {
       this.inputRecord.push({ t: e.t, cell: e.cell, source: e.source, kind: r.kind, grade: r.grade, err: r.err });
-      if (r.kind === 'hit') this.audio.hit(r.grade);
+      if (r.kind === 'hit') this.audio.hit(r.grade, r.err);
       else if (r.kind === 'stray') this.audio.hit('stray');
     }
   }
@@ -5212,6 +6371,10 @@ class Player {
       if (this.status === 'countdown' && now >= 0) this.setStatus('play');
       if (this.mock) this.mock.tick(now);
       g.update(now);
+      if (g.counts.miss > (this.missSeen || 0)) {
+        this.missSeen = g.counts.miss;
+        if (this.status === 'play') this.audio.miss();
+      }
       if (now >= this.endMs && this.status === 'play') {
         g.update(Infinity);
         this.setStatus('done');
@@ -5220,9 +6383,12 @@ class Player {
     }
     this.stage.fit();
     // 畫面時間：這一幀實際顯示時（約一個更新間隔之後）的音訊時間，再加上玩家的畫面偏移
+    // 回饋時間（fbNow）不加畫面偏移、不量化：輸入與判定回饋永遠在下一幀出現
     let disp = now;
+    let fbNow = now;
     if (g && this.clock && (this.status === 'play' || this.status === 'countdown')) {
-      disp = this.clock.perfToSong(ts + this.stage.frames.interval) + (this.settings.visualOffsetMs || 0);
+      fbNow = this.clock.perfToSong(ts + this.stage.frames.interval);
+      disp = fbNow + (this.settings.visualOffsetMs || 0);
     }
     const info = this.level ? this.level.info : null;
     let stepMs = 0;
@@ -5234,9 +6400,13 @@ class Player {
     }
     if (this.renderMode !== 'smooth' && disp === this.lastDisp && !this.mapper.active && this.status !== 'test') return now;
     this.lastDisp = disp;
+    const mk = this.mk();
     const F = buildGameFrame({
       game: g,
       now: disp,
+      fbNow,
+      feedbackSec: mk ? mk.judgeMs / 1000 + 0.05 : 0,
+      presses: this.pressAt,
       leadMs: this.leadMs || 760,
       stepMs,
       held: this.mapper.held(),
@@ -5245,7 +6415,8 @@ class Player {
       state: g ? this.status : 'idle',
     });
     this.lastFrame = F;
-    this.stage.render(F, { marker: this.settings.marker, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels });
+    const win = g ? g.rules.windowsMs : { perfect: 25, good: 90 };
+    this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels });
     return now;
   }
 }
@@ -5538,6 +6709,7 @@ __m['src/audio/engine.js'] = (() => {
 //           └─ sfx → compressor（打擊音效；同押時不疊加爆音）
 
 const { Synth } = __m['src/audio/synth.js'];
+const { makeHitSchemes } = __m['src/audio/hitsfx.js'];
 class AudioEngine {
   constructor() {
     this.ctx = null;
@@ -5545,6 +6717,14 @@ class AudioEngine {
     this.volumes = { master: 0.9, music: 0.85, sfx: 0.6 };
     this.lastHit = -1;
     this.stats = { hitsPlayed: 0, hitsMerged: 0 };
+    // Stage 03：打擊音效方案與開關（由 Marker 設定檔決定，鍵盤與 iPad 可以不同）
+    this.hitOpts = { scheme: 'click', grade: true, miss: false, fastSlow: false };
+    this.chordN = 0;
+  }
+
+  setHitOptions(mk) {
+    if (!mk) return;
+    this.hitOpts = { scheme: mk.sfx || 'click', grade: mk.sfxGrade !== false, miss: !!mk.sfxMiss, fastSlow: !!mk.sfxFastSlow };
   }
 
   /** 必須在使用者手勢（按鍵、觸碰、點擊）內呼叫：iOS Safari 只允許在手勢中啟動音訊 */
@@ -5568,6 +6748,7 @@ class AudioEngine {
       this.applyVolumes();
       this.synth.attach(ctx);
       this.hitBufs = makeHitBuffers(ctx);
+      this.schemes = makeHitSchemes(ctx);
       // iOS：在手勢中播放一個無聲取樣，確保輸出真正開啟
       const b = ctx.createBuffer(1, 1, ctx.sampleRate);
       const s = ctx.createBufferSource();
@@ -5623,27 +6804,55 @@ class AudioEngine {
   }
 
   /**
-   * 打擊音效：在輸入發生時立即播放（不等畫面）。
-   * 同押時 18ms 內的多個打擊合併成一個稍大聲的音，不會疊加爆音。
+   * 打擊音效：在輸入事件處理的當下立即播放（不等畫面、不排程到未來）。
+   * 實際聽到的延遲＝瀏覽器的輸出延遲（baseLatency＋outputLatency），可在 TIMING LAB 的平台資訊看到。
+   * 同押：18ms 內的多個打擊合併成一個聲音，音量依同押數以對數方式略增（2 鍵 ×1.15、4 鍵 ×1.3），不會疊加爆音。
+   * @param kind 'perfect' | 'great' | 'good' | 'stray'
+   * @param err  偏差 ms（FAST／SLOW 提示音用）
    */
-  hit(kind = 'perfect') {
+  hit(kind = 'perfect', err = null) {
     if (!this.ctx || this.ctx.state !== 'running' || this.volumes.sfx <= 0) return;
+    const o = this.hitOpts;
+    if (o.scheme === 'off') return;
+    const set = this.schemes ? this.schemes[o.scheme] || this.schemes.click : null;
     const now = this.ctx.currentTime;
     if (now - this.lastHit < 0.018) {
       this.stats.hitsMerged++;
-      if (this.lastGain) this.lastGain.gain.setTargetAtTime(Math.min(1.4, this.lastGain.gain.value * 1.15), now, 0.002);
+      this.chordN++;
+      if (this.lastGain) this.lastGain.gain.setTargetAtTime(Math.min(1.35, 1 + 0.15 * Math.log2(this.chordN)), now, 0.002);
       return;
     }
     this.lastHit = now;
+    this.chordN = 1;
+    const key = kind === 'stray' ? 'stray' : o.grade ? kind : 'perfect';
+    const buf = set ? set[key] || set.perfect : this.hitBufs[kind] || this.hitBufs.perfect;
+    this.lastGain = this.play(buf, now);
+    this.stats.hitsPlayed++;
+    if (o.fastSlow && set && err != null && (kind === 'great' || kind === 'good')) this.play(set[err < 0 ? 'fast' : 'slow'], now + 0.035);
+  }
+
+  /** MISS 音效（預設關閉）：由正式引擎記下 MISS 時呼叫 */
+  miss() {
+    if (!this.ctx || this.ctx.state !== 'running' || this.volumes.sfx <= 0 || !this.hitOpts.miss || this.hitOpts.scheme === 'off' || !this.schemes) return;
+    this.play(this.schemes.click.miss, this.ctx.currentTime);
+  }
+
+  play(buf, when) {
     const src = this.ctx.createBufferSource();
-    src.buffer = this.hitBufs[kind] || this.hitBufs.perfect;
+    src.buffer = buf;
     const g = this.ctx.createGain();
     g.gain.value = 1;
     src.connect(g).connect(this.sfx);
-    src.start(now);
+    src.start(when);
     src.onended = () => g.disconnect();
-    this.lastGain = g;
-    this.stats.hitsPlayed++;
+    return g;
+  }
+
+  /** 預聽：Marker Lab 切換音效方案時 */
+  preview(kind = 'perfect', err = null) {
+    this.unlock();
+    this.lastHit = -1;
+    this.hit(kind, err);
   }
 
   suspend() {
