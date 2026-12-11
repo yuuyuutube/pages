@@ -1624,6 +1624,94 @@ function gradeOf(errMs, rules = DEFAULT_RULES) {
 
 return { DEFAULT_RULES, LENIENT_RULES, STRICT_RULES, outerMs, windowLabel, RULE_PRESETS, GRADES, gradeOf };
 })();
+// ── src/engine/occupancy.js ──
+__m['src/engine/occupancy.js'] = (() => {
+// 「一格一音」規則（Stage 03.2）：同一個按鈕裡，同時只會有一個待打的音符。
+//
+// 規則：一顆音符出現（打擊時刻 − 預告時間）時，它的格子必須是空的——
+// 也就是同一格的上一顆音符（長按以結束時間計）已經過了打擊點，再加上 restMs 的空檔。
+//
+// 做法：載入時依「目前的預告時間」重新分配格子。節奏（時間、同押數、長按長度）完全不變，
+// 只有違反規則的音符會被移到最近的空格；優先選「接下來一段時間也不會用到」的格子，避免連鎖搬移。
+// 預告時間越長，需要搬移的音符越多；所以必須在開始遊玩時、知道預告時間之後才套用。
+//
+// 這是純函式：同一份譜面＋同一個預告時間，永遠得到同一個結果（可重現、可測試）。
+
+const CELL_REST_MS = 100;
+
+/**
+ * @param chart   loadChart() 的結果
+ * @param leadMs  預告時間（音符出現到打擊點）
+ * @param restMs  上一顆音符過去之後，格子要空多久才能放下一顆
+ * @returns { chart, moved, unresolved }  moved：被搬移的音符數；unresolved：找不到空格、只好留在原格的音符數
+ */
+function oneNotePerCell(chart, leadMs, restMs = CELL_REST_MS) {
+  const { rows, cols } = chart.layout;
+  const N = rows * cols;
+  const src = chart.notes;
+  // 每一格「原本」的音符時間（用來避開之後會用到的格子）
+  const orig = Array.from({ length: N }, () => []);
+  for (const n of src) orig[n.cell].push(n.t);
+  const nextOrig = (cell, after) => {
+    const a = orig[cell];
+    let lo = 0;
+    let hi = a.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (a[m] <= after) lo = m + 1;
+      else hi = m;
+    }
+    return lo < a.length ? a[lo] : Infinity;
+  };
+  const freeAt = new Array(N).fill(-Infinity); // 這一格可以再出現新音符的最早時間
+  let moved = 0;
+  let unresolved = 0;
+  const out = [];
+  for (const n of src) {
+    const spawn = n.t - leadMs;
+    let cell = n.cell;
+    if (freeAt[cell] > spawn) {
+      const r0 = Math.floor(n.cell / cols);
+      const c0 = n.cell % cols;
+      const busyTill = n.end + restMs + leadMs; // 這顆音符佔住格子、會擋到下一顆的時間點
+      let best = -1;
+      let bestScore = Infinity;
+      for (let k = 0; k < N; k++) {
+        if (freeAt[k] > spawn) continue;
+        const r = Math.floor(k / cols);
+        const c = k % cols;
+        let score = Math.hypot(r - r0, c - c0);
+        if (nextOrig(k, n.t - 1) < busyTill) score += 100; // 會擋到這一格原本的下一顆
+        if (score < bestScore) {
+          bestScore = score;
+          best = k;
+        }
+      }
+      if (best >= 0) {
+        cell = best;
+        moved++;
+      } else unresolved++;
+    }
+    freeAt[cell] = Math.max(freeAt[cell], n.end + restMs);
+    out.push(cell === n.cell ? n : { ...n, cell, row: Math.floor(cell / cols), col: cell % cols, movedFrom: n.cell });
+  }
+  out.sort((a, b) => a.t - b.t || a.cell - b.cell);
+  return { chart: { ...chart, notes: out }, moved, unresolved };
+}
+
+/** 檢查：每一顆音符出現時，它的格子是否已經空了 */
+function cellOverlaps(notes, leadMs, restMs = CELL_REST_MS) {
+  const freeAt = new Map();
+  let bad = 0;
+  for (const n of notes) {
+    if ((freeAt.get(n.cell) ?? -Infinity) > n.t - leadMs) bad++;
+    freeAt.set(n.cell, Math.max(freeAt.get(n.cell) ?? -Infinity, n.end + restMs));
+  }
+  return bad;
+}
+
+return { CELL_REST_MS, oneNotePerCell, cellOverlaps };
+})();
 // ── src/render/kit.js ──
 __m['src/render/kit.js'] = (() => {
 // 繪圖共用小工具。所有 Marker 都是「時間的純函式」：同一個時間點永遠畫出同一個畫面，
@@ -6963,6 +7051,7 @@ const { InputBus, KeyboardAdapter, TouchAdapter } = __m['src/input/adapters.js']
 const { InputMapper } = __m['src/input/mapper.js'];
 const { keyLabel } = __m['src/input/keymap.js'];
 const { RULE_PRESETS, outerMs } = __m['src/engine/rules.js'];
+const { CELL_REST_MS } = __m['src/engine/occupancy.js'];
 const { loadSettings, leadMsOf, MARKER_SPEEDS } = __m['src/app/settings.js'];
 const { setupViewport } = __m['src/app/ui.js'];
 const { buildGameFrame } = __m['src/render/runtime.js'];
@@ -7131,6 +7220,10 @@ function start() {
     seed: (Date.now() & 0xffff) + 1,
   });
   S.plan = plan;
+  // 一格一音：只有一個打擊區，所以預告時間不得超過「最短間隔 − 空檔」，畫面上永遠只有一顆待打音符
+  let minGap = Infinity;
+  for (let i = 1; i < plan.targets.length; i++) minGap = Math.min(minGap, plan.targets[i] - plan.targets[i - 1]);
+  S.lead = Math.max(200, Math.min(lead, minGap - CELL_REST_MS));
   S.session = new TimingSession(plan, rulesOf());
   clock.scheduleStart(0.25);
   if (audible) {
@@ -7201,7 +7294,7 @@ function commonRecord() {
     userOffsets: { input: { ...settings.offsets }, visualMs: settings.visualOffsetMs || 0 },
     marker: P.mode === 'visual' || P.mode === 'av' ? `${m ? `${m.group} ${m.name} ${m.zh}` : P.marker}` : null,
     markerId: P.mode === 'visual' || P.mode === 'av' ? P.marker : null,
-    leadMs: P.mode === 'visual' || P.mode === 'av' ? leadOf() : null,
+    leadMs: P.mode === 'visual' || P.mode === 'av' ? S.lead : null,
     note: '',
   };
 }
@@ -7457,7 +7550,7 @@ function render(ts) {
 function drawMarkerCell(ts, r, now) {
   const fbNow = clock.perfToSong(ts + S.frameDt);
   const disp = fbNow + (P.offsetMode === 'zero' ? 0 : settings.visualOffsetMs || 0);
-  const F = buildGameFrame({ game: S.session.game, now: disp, fbNow, leadMs: leadOf(), info: null, layout: { rows: 1, cols: 1 }, held: mapper.held(), presses: [S.pressAt], state: 'play' });
+  const F = buildGameFrame({ game: S.session.game, now: disp, fbNow, leadMs: S.lead || leadOf(), info: null, layout: { rows: 1, cols: 1 }, held: mapper.held(), presses: [S.pressAt], state: 'play' });
   const cell = F.cells[0];
   if (P.marker.startsWith('theme:')) {
     const [, ti, mi] = P.marker.split(':').map(Number);
@@ -7658,7 +7751,7 @@ function drawSetup(el) {
   if (P.mode === 'visual' || P.mode === 'av') {
     const ch = markerChoices();
     el.append(row('Marker', seg(ch.filter((c) => c.group === 'Stage 03').map((c) => ({ id: c.id, label: `${c.name}` })), P.marker, (v) => (P.marker = v), true), h('p', { class: 'hint-inline' }, 'Stage 00 既有 Marker：'), seg(ch.filter((c) => c.group === 'Stage 00').map((c) => ({ id: c.id, label: `${c.name}·${c.zh}` })), P.marker, (v) => (P.marker = v), true)));
-    el.append(row('預告', seg(MARKER_SPEEDS.map((m) => ({ id: m.id, label: String(m.id) })), P.speed, (v) => (P.speed = v)), h('p', { class: 'hint-inline' }, `Marker 速度 ${P.speed}：音符出現到打擊點 ${leadOf()}ms（正式遊戲目前為 ${leadMsOf(settings)}ms）`)));
+    el.append(row('預告', seg(MARKER_SPEEDS.map((m) => ({ id: m.id, label: String(m.id) })), P.speed, (v) => (P.speed = v)), h('p', { class: 'hint-inline' }, `Marker 速度 ${P.speed}：音符出現到打擊點 ${leadOf()}ms（正式遊戲目前為 ${leadMsOf(settings)}ms）。一格一音：若拍與拍的間隔比這更短，預告會自動縮短到「間隔 − ${CELL_REST_MS}ms」，打擊區裡永遠只有一顆待打的音符。`)));
   }
   el.append(row('補償', seg([{ id: 'zero', label: 'Zero Offset' }, { id: 'current', label: '使用目前設定' }], P.offsetMode, (v) => (P.offsetMode = v)), h('p', { class: 'hint-inline' }, P.offsetMode === 'zero' ? '輸入補償與畫面偏移全部為 0，只保留引擎必要的音訊時鐘映射（詳見「說明」）。不會改動正式遊戲的設定。' : `套用正式遊戲目前的補償：鍵盤 ${settings.offsets.keyboard}ms、觸控 ${settings.offsets.touch}ms、畫面 ${settings.visualOffsetMs || 0}ms。`)));
   const out = h('select', {}, OUTPUTS.map((o) => h('option', { value: o, ...(o === P.output ? { selected: true } : {}) }, o || '未標記')));

@@ -6312,6 +6312,94 @@ function holdView(n, now, leadMs, good) {
 
 return { FEEDBACK_SEC, songInfoOf, barOf, buildGameFrame };
 })();
+// ── src/engine/occupancy.js ──
+__m['src/engine/occupancy.js'] = (() => {
+// 「一格一音」規則（Stage 03.2）：同一個按鈕裡，同時只會有一個待打的音符。
+//
+// 規則：一顆音符出現（打擊時刻 − 預告時間）時，它的格子必須是空的——
+// 也就是同一格的上一顆音符（長按以結束時間計）已經過了打擊點，再加上 restMs 的空檔。
+//
+// 做法：載入時依「目前的預告時間」重新分配格子。節奏（時間、同押數、長按長度）完全不變，
+// 只有違反規則的音符會被移到最近的空格；優先選「接下來一段時間也不會用到」的格子，避免連鎖搬移。
+// 預告時間越長，需要搬移的音符越多；所以必須在開始遊玩時、知道預告時間之後才套用。
+//
+// 這是純函式：同一份譜面＋同一個預告時間，永遠得到同一個結果（可重現、可測試）。
+
+const CELL_REST_MS = 100;
+
+/**
+ * @param chart   loadChart() 的結果
+ * @param leadMs  預告時間（音符出現到打擊點）
+ * @param restMs  上一顆音符過去之後，格子要空多久才能放下一顆
+ * @returns { chart, moved, unresolved }  moved：被搬移的音符數；unresolved：找不到空格、只好留在原格的音符數
+ */
+function oneNotePerCell(chart, leadMs, restMs = CELL_REST_MS) {
+  const { rows, cols } = chart.layout;
+  const N = rows * cols;
+  const src = chart.notes;
+  // 每一格「原本」的音符時間（用來避開之後會用到的格子）
+  const orig = Array.from({ length: N }, () => []);
+  for (const n of src) orig[n.cell].push(n.t);
+  const nextOrig = (cell, after) => {
+    const a = orig[cell];
+    let lo = 0;
+    let hi = a.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (a[m] <= after) lo = m + 1;
+      else hi = m;
+    }
+    return lo < a.length ? a[lo] : Infinity;
+  };
+  const freeAt = new Array(N).fill(-Infinity); // 這一格可以再出現新音符的最早時間
+  let moved = 0;
+  let unresolved = 0;
+  const out = [];
+  for (const n of src) {
+    const spawn = n.t - leadMs;
+    let cell = n.cell;
+    if (freeAt[cell] > spawn) {
+      const r0 = Math.floor(n.cell / cols);
+      const c0 = n.cell % cols;
+      const busyTill = n.end + restMs + leadMs; // 這顆音符佔住格子、會擋到下一顆的時間點
+      let best = -1;
+      let bestScore = Infinity;
+      for (let k = 0; k < N; k++) {
+        if (freeAt[k] > spawn) continue;
+        const r = Math.floor(k / cols);
+        const c = k % cols;
+        let score = Math.hypot(r - r0, c - c0);
+        if (nextOrig(k, n.t - 1) < busyTill) score += 100; // 會擋到這一格原本的下一顆
+        if (score < bestScore) {
+          bestScore = score;
+          best = k;
+        }
+      }
+      if (best >= 0) {
+        cell = best;
+        moved++;
+      } else unresolved++;
+    }
+    freeAt[cell] = Math.max(freeAt[cell], n.end + restMs);
+    out.push(cell === n.cell ? n : { ...n, cell, row: Math.floor(cell / cols), col: cell % cols, movedFrom: n.cell });
+  }
+  out.sort((a, b) => a.t - b.t || a.cell - b.cell);
+  return { chart: { ...chart, notes: out }, moved, unresolved };
+}
+
+/** 檢查：每一顆音符出現時，它的格子是否已經空了 */
+function cellOverlaps(notes, leadMs, restMs = CELL_REST_MS) {
+  const freeAt = new Map();
+  let bad = 0;
+  for (const n of notes) {
+    if ((freeAt.get(n.cell) ?? -Infinity) > n.t - leadMs) bad++;
+    freeAt.set(n.cell, Math.max(freeAt.get(n.cell) ?? -Infinity, n.end + restMs));
+  }
+  return bad;
+}
+
+return { CELL_REST_MS, oneNotePerCell, cellOverlaps };
+})();
 // ── src/app/player.js ──
 __m['src/app/player.js'] = (() => {
 // Player：把音訊、時鐘、輸入、遊戲核心與畫面接在一起的執行層。正式遊戲與 RHYTHM BENCH 共用。
@@ -6326,6 +6414,7 @@ const { AudioClock } = __m['src/audio/clock.js'];
 const { RhythmGame } = __m['src/engine/game.js'];
 const { RULE_PRESETS } = __m['src/engine/rules.js'];
 const { buildGameFrame } = __m['src/render/runtime.js'];
+const { oneNotePerCell } = __m['src/engine/occupancy.js'];
 const { profileOf, defaultProfile } = __m['src/app/settings.js'];
 class Player {
   constructor({ audio, stage, settings }) {
@@ -6421,7 +6510,11 @@ class Player {
     const ctx = this.audio.unlock();
     if (!this.clock || this.clock.ctx !== ctx) this.clock = new AudioClock(ctx);
     const rules = lv.rules || RULE_PRESETS[this.settings.rules] || RULE_PRESETS.standard;
-    this.game = new RhythmGame(lv.chart, rules);
+    // 一格一音：依目前的預告時間重新分配格子，同一個按鈕裡同時只會有一個待打的音符（節奏不變）
+    const placed = lv.keepCells ? { chart: lv.chart, moved: 0, unresolved: 0 } : oneNotePerCell(lv.chart, this.leadMs || 760);
+    this.chart = placed.chart;
+    this.placement = { moved: placed.moved, unresolved: placed.unresolved };
+    this.game = new RhythmGame(this.chart, rules);
     const beatSec = lv.info.beatMs / 1000;
     const countIn = lv.countInBeats ?? 4;
     const t0 = this.clock.scheduleStart(countIn * beatSec + 0.12);
@@ -6430,7 +6523,7 @@ class Player {
     this.sources = [this.audio.playEvents(ticks, t0)];
     if (lv.music.buffer) this.sources.push(this.audio.playBuffer(lv.music.buffer, t0 + (lv.music.offsetMs || 0) / 1000));
     if (lv.music.events) this.sources.push(this.audio.playEvents(lv.music.events, t0));
-    this.mock = autoplay ? new MockAdapter(this.bus, lv.chart.notes.map((n) => ({ atMs: n.t, index: n.cell, holdMs: n.type === 'hold' ? n.end - n.t : 60 }))) : null;
+    this.mock = autoplay ? new MockAdapter(this.bus, this.chart.notes.map((n) => ({ atMs: n.t, index: n.cell, holdMs: n.type === 'hold' ? n.end - n.t : 60 }))) : null;
     this.endMs = lv.endMs ?? lv.chart.lastMs + 1200;
     this.inputRecord = [];
     this.pressAt = [];
