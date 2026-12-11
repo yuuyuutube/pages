@@ -501,7 +501,7 @@ const eBack = (t) => {
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 };
-const isHit = (r) => r === 'perfect' || r === 'great' || r === 'good';
+const isHit = (r) => r === 'perfect' || r === 'great' || r === 'good' || r === 'poor';
 
 function hash(n) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -564,6 +564,7 @@ const JUDGE_WORD = {
   perfect: 'PERFECT',
   great: 'GREAT',
   good: 'GOOD',
+  poor: 'POOR',
   bad: 'BAD',
   miss: 'MISS',
 };
@@ -1080,7 +1081,7 @@ __m['src/marker/feedback.js'] = (() => {
 
 const { clamp, eOut, TAU, rr } = __m['src/render/kit.js'];
 const { PAPER, GOLD, INK } = __m['src/marker/mechanisms.js'];
-const STRENGTH = { perfect: 1, great: 0.78, good: 0.55 };
+const STRENGTH = { perfect: 1, great: 0.78, good: 0.55, poor: 0.3 };
 
 /** 輸入確認：按住時格子外緣一圈內凹的米白框；剛按下的 90ms 內加粗 */
 function drawPress(ctx, r, cell, o = {}) {
@@ -1239,20 +1240,20 @@ __m['src/marker/judge.js'] = (() => {
 //
 // 判定一律來自正式 Rhythm Engine（note.result、note.err），這裡只負責畫，不推算任何結果。
 // 命中等級與時間方向是兩個獨立的視覺通道：
-//   等級  形狀／字形的完整度：實心標籤 → 底線 → 素字 → 刪除線；或 實心菱形 → 粗框 → 細框 → 叉號
+//   等級  形狀／字形的完整度：實心標籤 → 底線 → 素字 → 虛線底線 → 刪除線；或 實心菱形 → 粗框 → 細框 → 虛線框 → 叉號
 //   方向  空間位置：FAST 永遠靠左、SLOW 永遠靠右；圖形版是一把以 0 為中心的時間尺
 // 顏色只是第三層提示，關掉顏色（或色弱）也讀得出來。
 
 const { clamp, rr } = __m['src/render/kit.js'];
 const { PAPER, GOLD, RED, INK } = __m['src/marker/mechanisms.js'];
-const GRADE_WORD = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS' };
-const GRADE_COL = { perfect: GOLD, great: PAPER, good: '#AFC0F5', miss: RED };
+const GRADE_WORD = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', poor: 'POOR', miss: 'MISS' };
+const GRADE_COL = { perfect: GOLD, great: PAPER, good: '#AFC0F5', poor: '#9A958C', miss: RED };
 const FONT = '"Avenir Next Condensed", "Avenir Next", "Helvetica Neue", "Arial Narrow", Arial, sans-serif';
 
 const JUDGE_STYLES = [
-  { id: 'hybrid', name: '文字＋時間尺', desc: '精簡的判定字（PERFECT 為實心標籤、GREAT 有底線、GOOD 為素字、MISS 加刪除線），下方一把以 0 為中心的時間尺標出早晚與偏差大小。' },
+  { id: 'hybrid', name: '文字＋時間尺', desc: '精簡的判定字（PERFECT 為實心標籤、GREAT 有底線、GOOD 為素字、POOR 為灰字加虛線、MISS 加刪除線），下方一把以 0 為中心的時間尺標出早晚與偏差大小。' },
   { id: 'type', name: '文字', desc: '以高可讀性的短文字為主：等級字放大，FAST 一律靠左、SLOW 一律靠右，可選顯示毫秒。' },
-  { id: 'graphic', name: '圖形', desc: '不讀字也看得懂：實心菱形＝PERFECT、粗框＝GREAT、細框＝GOOD、叉號＝MISS；下方的時間尺用左右位置表示早晚。' },
+  { id: 'graphic', name: '圖形', desc: '不讀字也看得懂：實心菱形＝PERFECT、粗框＝GREAT、細框＝GOOD、虛線框＝POOR、叉號＝MISS；下方的時間尺用左右位置表示早晚。' },
   { id: 'off', name: '不顯示', desc: '關閉格內判定（只看畫面上方的總判定）。' },
 ];
 const JUDGE_POS = [
@@ -1309,7 +1310,7 @@ function glyph(ctx, cx, cy, a, result) {
   }
   ctx.translate(cx, cy);
   ctx.rotate(Math.PI / 4);
-  const w = result === 'good' ? a * 1.05 : a * 1.3;
+  const w = result === 'good' || result === 'poor' ? a * 1.05 : a * 1.3;
   if (result === 'perfect') {
     ctx.fillStyle = GOLD;
     ctx.fillRect(-w / 2, -w / 2, w, w);
@@ -1318,6 +1319,7 @@ function glyph(ctx, cx, cy, a, result) {
     ctx.strokeRect(-w / 2, -w / 2, w, w);
   } else {
     ctx.strokeStyle = GRADE_COL[result];
+    if (result === 'poor') ctx.setLineDash([a * 0.32, a * 0.22]);
     ctx.lineWidth = Math.max(result === 'great' ? 2.5 : 1.2, a * (result === 'great' ? 0.3 : 0.12));
     ctx.strokeRect(-w / 2, -w / 2, w, w);
   }
@@ -1365,7 +1367,7 @@ function drawJudgment(ctx, r, j, mk, o = {}) {
   if (j.age > dur) return;
   const fade = j.age > dur * 0.7 ? 1 - (j.age - dur * 0.7) / (dur * 0.3) : 1;
   const { s } = r;
-  const dirOn = mk.detail !== 'grade' && (j.result === 'great' || j.result === 'good');
+  const dirOn = mk.detail !== 'grade' && (j.result === 'great' || j.result === 'good' || j.result === 'poor');
   const msOn = mk.detail === 'ms' && j.result !== 'miss' && j.errMs != null;
   const early = j.errMs != null && j.errMs < 0;
   ctx.save();
@@ -1417,7 +1419,7 @@ function drawJudgment(ctx, r, j, mk, o = {}) {
   const hybrid = style === 'hybrid';
   const wordH = hybrid ? z.h * 0.46 : dirOn || msOn ? z.h * 0.56 : z.h * 0.8;
   const wy = z.y + (hybrid ? z.h * 0.3 : dirOn || msOn ? z.h * 0.34 : z.h * 0.5);
-  const px = fitFont(ctx, word, z.w * (hybrid ? 0.8 : 0.92), wordH, j.result === 'good' ? 600 : 800);
+  const px = fitFont(ctx, word, z.w * (hybrid ? 0.8 : 0.92), wordH, j.result === 'good' || j.result === 'poor' ? 600 : 800);
   const tw = ctx.measureText(word).width;
   ctx.textAlign = 'center';
   const cx = z.x + z.w / 2;
@@ -1430,6 +1432,7 @@ function drawJudgment(ctx, r, j, mk, o = {}) {
     ctx.fillStyle = GRADE_COL[j.result];
     ctx.fillText(word, cx, wy + px * 0.04);
     if (j.result === 'great') ctx.fillRect(cx - tw / 2, wy + px * 0.5, tw, Math.max(1.5, px * 0.12));
+    if (j.result === 'poor') for (let i = 0; i < 5; i++) ctx.fillRect(cx - tw / 2 + (i * tw) / 4.6, wy + px * 0.5, tw / 9, Math.max(1.5, px * 0.1));
     if (j.result === 'miss') {
       ctx.fillStyle = PAPER;
       ctx.fillRect(cx - tw / 2 - px * 0.1, wy - Math.max(1, px * 0.05), tw + px * 0.2, Math.max(2, px * 0.1));
@@ -1673,19 +1676,22 @@ __m['src/engine/rules.js'] = (() => {
 // 遊戲規則參數：判定窗口、長按、計分。全部集中在這裡，以資料表示，可整份替換。
 // 時間一律為毫秒（ms），以歌曲音訊時間軸起點為 0。
 //
-// 這些是 Stage 01A 的初始測試值，需要依實際手感調整，不是最終規則。
+// Stage 03.1：依使用者實測（純目押時 ±25/50/90 太嚴格）改為接近 60fps 音樂遊戲的嚴格程度，
+// 並加入 POOR：命中但斷 Combo（不再變成「空按＋MISS」兩次懲罰）。
 
 const DEFAULT_RULES = Object.freeze({
   id: 'standard',
   name: '標準',
   /** 絕對偏差 ≤ 此值即得該判定。超出 good 的按壓不屬於任何音符（記為誤按） */
-  windowsMs: Object.freeze({ perfect: 25, great: 50, good: 90 }),
+  windowsMs: Object.freeze({ perfect: 42, great: 83, good: 133, poor: 200 }),
   /**
    * 音符超過 good 窗口後，再等多久才正式判定 MISS。
    * 輸入事件送達程式需要時間：時間戳在窗口內、但稍晚才被處理的按壓，仍然要能命中。
    * 這段等待只影響「何時記下 MISS」，不影響判定結果。
    */
   missSettleMs: 70,
+  /** 製譜檢查：同一格兩個音符的最短間隔（與判定窗口分開，譜面設計規則） */
+  chartMinGapMs: 90,
   hold: Object.freeze({
     /** 在結束時間前這麼多毫秒內放開，仍視為完成 */
     releaseToleranceMs: 90,
@@ -1694,9 +1700,9 @@ const DEFAULT_RULES = Object.freeze({
   }),
   /** 分數：每個判定物件（單點、長按頭、長按尾）等權，滿分 1,000,000 */
   scoreMax: 1000000,
-  scoreWeights: Object.freeze({ perfect: 1, great: 0.7, good: 0.3, miss: 0 }),
+  scoreWeights: Object.freeze({ perfect: 1, great: 0.7, good: 0.3, poor: 0.1, miss: 0 }),
   /** 準確率：與分數分開，用來表達「打得多準」 */
-  accuracyWeights: Object.freeze({ perfect: 1, great: 0.75, good: 0.4, miss: 0 }),
+  accuracyWeights: Object.freeze({ perfect: 1, great: 0.75, good: 0.4, poor: 0.1, miss: 0 }),
 });
 
 /** 寬鬆版：用於練習或觸控初次校正前 */
@@ -1704,12 +1710,31 @@ const LENIENT_RULES = Object.freeze({
   ...DEFAULT_RULES,
   id: 'lenient',
   name: '寬鬆',
-  windowsMs: Object.freeze({ perfect: 35, great: 70, good: 120 }),
+  windowsMs: Object.freeze({ perfect: 50, great: 100, good: 160, poor: 240 }),
 });
 
-const RULE_PRESETS = { standard: DEFAULT_RULES, lenient: LENIENT_RULES };
+/** 嚴格版：Stage 01–03 的原始窗口（沒有 POOR） */
+const STRICT_RULES = Object.freeze({
+  ...DEFAULT_RULES,
+  id: 'strict',
+  name: '嚴格',
+  windowsMs: Object.freeze({ perfect: 25, great: 50, good: 90 }),
+});
 
-const GRADES = ['perfect', 'great', 'good', 'miss'];
+/** 最外層判定窗口：超出此範圍的按壓不屬於任何音符；音符超過此範圍未按即為 MISS */
+function outerMs(rules = DEFAULT_RULES) {
+  return rules.windowsMs.poor ?? rules.windowsMs.good;
+}
+
+/** 判定窗口的簡短標示，例如 42/83/133/200 */
+function windowLabel(rules) {
+  const w = rules.windowsMs;
+  return [w.perfect, w.great, w.good, w.poor].filter((v) => v != null).join('/');
+}
+
+const RULE_PRESETS = { standard: DEFAULT_RULES, lenient: LENIENT_RULES, strict: STRICT_RULES };
+
+const GRADES = ['perfect', 'great', 'good', 'poor', 'miss'];
 
 /** 依偏差（ms，負值＝提早）決定判定；超出有效範圍回傳 null */
 function gradeOf(errMs, rules = DEFAULT_RULES) {
@@ -1718,10 +1743,11 @@ function gradeOf(errMs, rules = DEFAULT_RULES) {
   if (a <= w.perfect) return 'perfect';
   if (a <= w.great) return 'great';
   if (a <= w.good) return 'good';
+  if (w.poor != null && a <= w.poor) return 'poor';
   return null;
 }
 
-return { DEFAULT_RULES, LENIENT_RULES, RULE_PRESETS, GRADES, gradeOf };
+return { DEFAULT_RULES, LENIENT_RULES, STRICT_RULES, outerMs, windowLabel, RULE_PRESETS, GRADES, gradeOf };
 })();
 // ── src/engine/layouts.js ──
 __m['src/engine/layouts.js'] = (() => {
@@ -1872,7 +1898,7 @@ __m['src/app/settings-ui.js'] = (() => {
 // 設定面板（正式遊戲與 Bench 共用）：音量、判定、Marker 速度、延遲補償、輔助、鍵位。
 
 const { MARKER_SPEEDS, saveSettings, keymapFor } = __m['src/app/settings.js'];
-const { RULE_PRESETS } = __m['src/engine/rules.js'];
+const { RULE_PRESETS, windowLabel } = __m['src/engine/rules.js'];
 const { keymapProblems, keyLabel, cloneKeymap } = __m['src/input/keymap.js'];
 const { LAYOUTS } = __m['src/engine/layouts.js'];
 const { MECHANISMS } = __m['src/marker/mechanisms.js'];
@@ -1943,7 +1969,7 @@ function mountSettings(root, state, player, onChange) {
     ),
     h('section', { class: 'set-block' },
       h('h3', {}, '判定與 Marker'),
-      seg('判定窗口', Object.values(RULE_PRESETS).map((r) => ({ id: r.id, label: `${r.name} ${r.windowsMs.perfect}/${r.windowsMs.great}/${r.windowsMs.good}` })), () => s.rules, (v) => (s.rules = v)),
+      seg('判定窗口', Object.values(RULE_PRESETS).map((r) => ({ id: r.id, label: `${r.name} ${windowLabel(r)}` })), () => s.rules, (v) => (s.rules = v)),
       slider('Marker 速度', () => s.speed, (v) => (s.speed = v), 1, 10, 1, (v) => `${v}（${MARKER_SPEEDS[v - 1].leadMs}ms）`),
     ),
     markerBlock(s, player, commit),
@@ -5052,7 +5078,7 @@ class GameStage {
     const e = { ...env, form: 'touch' };
     // Stage 03：選用新的 Marker 時，主題只畫機身、鍵帽與按下狀態；音符、回饋與格內判定由 Marker 圖層負責
     const own = env.mk && env.mk.anticip !== 'theme';
-    this.theme.render(ctx, view.w, view.h, own ? stripNotes(F) : F, e);
+    this.theme.render(ctx, view.w, view.h, own ? stripNotes(F) : legacyView(F), e);
     ctx.restore();
     ctx.save();
     drawHolds(ctx, this.layout(), F, this.theme, e);
@@ -5140,6 +5166,14 @@ class FrameMeter {
     const avg = this.dts.slice(-n).reduce((a, b) => a + b, 0) / n;
     return 1000 / avg;
   }
+}
+
+/** Stage 00 的主題不認得 POOR：交給主題時當作 GOOD 畫（格內判定仍顯示 POOR） */
+function legacyView(F) {
+  let any = false;
+  for (const c of F.cells) for (const n of c.notes) if (n.result === 'poor') any = true;
+  if (!any) return F;
+  return { ...F, cells: F.cells.map((c) => ({ ...c, notes: c.notes.map((n) => (n.result === 'poor' ? { ...n, result: 'good' } : n)) })) };
 }
 
 return { GameStage, FrameMeter };
@@ -5527,7 +5561,7 @@ __m['src/engine/game.js'] = (() => {
 //
 // 判定物件：單點音符 1 個；長按音符 2 個（按下＝頭，放開／撐到底＝尾）。
 
-const { DEFAULT_RULES, gradeOf } = __m['src/engine/rules.js'];
+const { DEFAULT_RULES, gradeOf, outerMs } = __m['src/engine/rules.js'];
 const { cellCount } = __m['src/engine/layouts.js'];
 class RhythmGame {
   /**
@@ -5577,7 +5611,7 @@ class RhythmGame {
     this.judged = 0;
     this.scoreSum = 0;
     this.accSum = 0;
-    this.counts = { perfect: 0, great: 0, good: 0, miss: 0 };
+    this.counts = { perfect: 0, great: 0, good: 0, poor: 0, miss: 0 };
     this.early = 0;
     this.late = 0;
     this.strays = [];
@@ -5634,17 +5668,25 @@ class RhythmGame {
     return { kind: 'hit', note: n, grade, err };
   }
 
-  /** 該格目前可以被這次按壓命中的音符：判定窗口內、最早的那一個 */
+  /**
+   * 該格目前可以被這次按壓命中的音符：
+   *   1. GOOD 窗口內最早的未判定音符（連打時不會跳過前一顆）
+   *   2. 沒有的話，POOR 窗口內最接近的未判定音符
+   */
   candidate(cell, t) {
     const list = this.byCell[cell];
     const good = this.rules.windowsMs.good;
+    const outer = outerMs(this.rules);
+    let near = null;
     for (let k = this.cursor[cell]; k < list.length; k++) {
       const n = list[k];
-      if (n.t - t > good) return null; // 之後的音符都還太早
+      if (n.t - t > outer) break; // 之後的音符都還太早
       if (n.result) continue;
-      if (t - n.t <= good) return n;
+      const a = Math.abs(t - n.t);
+      if (a <= good) return n;
+      if (a <= outer && (!near || a < Math.abs(t - near.t))) near = n;
     }
-    return null;
+    return near;
   }
 
   advance(cell) {
@@ -5690,7 +5732,7 @@ class RhythmGame {
 
   update(now) {
     this.now = now;
-    const w = this.rules.windowsMs.good;
+    const w = outerMs(this.rules);
     const settle = this.rules.missSettleMs;
     // 超過判定窗口仍未被按的音符 → MISS（記在窗口結束的時刻）
     const ns = this.notes;
@@ -5722,7 +5764,7 @@ class RhythmGame {
     this.judged++;
     this.scoreSum += this.rules.scoreWeights[grade];
     this.accSum += this.rules.accuracyWeights[grade];
-    if (grade === 'miss') this.combo = 0;
+    if (grade === 'miss' || grade === 'poor') this.combo = 0; // POOR：命中但斷 Combo
     else {
       this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
@@ -5751,7 +5793,7 @@ class RhythmGame {
   }
 
   get fullCombo() {
-    return this.finished && this.counts.miss === 0;
+    return this.finished && this.counts.miss === 0 && !this.counts.poor;
   }
 
   get allPerfect() {
@@ -5801,7 +5843,7 @@ __m['src/render/runtime.js'] = (() => {
 //   { id, dt, lead, p, result, age, err, chord, K, k, type }
 //     dt     目前時間 − 擊打時間（負值＝尚未到）
 //     p      進度：0 出現，1 擊打瞬間，>1 已過
-//     result 'perfect' | 'great' | 'good' | 'miss' | null
+//     result 'perfect' | 'great' | 'good' | 'poor' | 'miss' | null
 //     age    判定後經過的秒數（回饋動畫進度）
 //     K, k   低更新率模式下：總步數與剩餘步數
 // 每一格另有 held（是否被按住）、stray（誤按後經過秒數）、holds（長按狀態）。
@@ -5809,6 +5851,7 @@ __m['src/render/runtime.js'] = (() => {
 // Marker 只負責畫，不決定是否命中，也不提供任何判定時間。
 // 同一份資料可以餵給：流暢 Web Renderer、低更新率版本、72×72 小螢幕（theme.renderSmall）、未來的 LED 裝置。
 
+const { outerMs } = __m['src/engine/rules.js'];
 const FEEDBACK_SEC = 0.6;
 
 function songInfoOf(pkg) {
@@ -5890,7 +5933,7 @@ function buildGameFrame(o) {
     return { notes: [], stray: null, held: o.held ? o.held.has(i) : false, holds: [], press: press != null && press < 1 ? Math.max(0, press) : null };
   });
   const lead = leadMs / 1000;
-  const good = game ? game.rules.windowsMs.good : 90;
+  const good = game ? outerMs(game.rules) : 90; // 最外層窗口（含 POOR）
   if (game) {
     const ns = game.notes;
     // 二分搜尋：從「仍可能需要顯示」的音符開始
@@ -6242,8 +6285,8 @@ class Player {
       state: g ? this.status : 'idle',
     });
     this.lastFrame = F;
-    const win = g ? g.rules.windowsMs : { perfect: 25, good: 90 };
-    this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels });
+    const win = g ? g.rules.windowsMs : { perfect: 42, good: 133, poor: 200 };
+    this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.poor ?? win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels });
     return now;
   }
 }
@@ -6276,7 +6319,7 @@ function isTouchOnly() {
 /**
  * 偏差分布：中央為 0，左＝提早、右＝偏晚。背景帶狀標出判定窗口。
  * @param hist  engine/stats.js histogram()
- * @param win   { perfect, great, good }
+ * @param win   { perfect, great, good, poor? }
  */
 function drawHistogram(canvas, hist, win, opts = {}) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -6296,7 +6339,8 @@ function drawHistogram(canvas, hist, win, opts = {}) {
   const padB = 18;
   const x = (ms) => ((ms + hist.range) / (hist.range * 2)) * W;
   if (win) {
-    for (const [k, a] of [['good', 0.05], ['great', 0.08], ['perfect', 0.12]]) {
+    for (const [k, a] of [['poor', 0.03], ['good', 0.05], ['great', 0.08], ['perfect', 0.12]]) {
+      if (win[k] == null) continue;
       ctx.fillStyle = `rgba(236,233,226,${a})`;
       ctx.fillRect(x(-win[k]), 0, x(win[k]) - x(-win[k]), H - padB);
     }
@@ -6651,11 +6695,11 @@ class AudioEngine {
     }
     this.lastHit = now;
     this.chordN = 1;
-    const key = kind === 'stray' ? 'stray' : o.grade ? kind : 'perfect';
+    const key = kind === 'stray' ? 'stray' : !o.grade ? 'perfect' : kind === 'poor' ? 'good' : kind;
     const buf = set ? set[key] || set.perfect : this.hitBufs[kind] || this.hitBufs.perfect;
     this.lastGain = this.play(buf, now);
     this.stats.hitsPlayed++;
-    if (o.fastSlow && set && err != null && (kind === 'great' || kind === 'good')) this.play(set[err < 0 ? 'fast' : 'slow'], now + 0.035);
+    if (o.fastSlow && set && err != null && (kind === 'great' || kind === 'good' || kind === 'poor')) this.play(set[err < 0 ? 'fast' : 'slow'], now + 0.035);
   }
 
   /** MISS 音效（預設關閉）：由正式引擎記下 MISS 時呼叫 */
@@ -7043,6 +7087,7 @@ function showResults(sum) {
     ['PERFECT', c.perfect],
     ['GREAT', c.great],
     ['GOOD', c.good],
+    ['POOR', c.poor || 0],
     ['MISS', c.miss],
     ['MAX COMBO', sum.maxCombo],
     ['準確率', `${(sum.accuracy * 100).toFixed(2)}%`],
@@ -7051,7 +7096,7 @@ function showResults(sum) {
   ];
   $('resGrid').innerHTML = cells.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   const st = offsetStats(sum.offsets);
-  drawHistogram($('resHist'), histogram(sum.offsets, 100, 25), state.chart ? player.game.rules.windowsMs : null);
+  drawHistogram($('resHist'), histogram(sum.offsets, 210, 42), state.chart ? player.game.rules.windowsMs : null);
   $('resDistText').textContent = st.n ? `平均偏差 ${st.mean >= 0 ? '+' : ''}${st.mean.toFixed(1)}ms（${st.mean < 0 ? '偏早' : '偏晚'}）· 波動 ±${st.sd.toFixed(1)}ms · 共 ${st.n} 次命中` : '沒有命中紀錄';
 }
 
