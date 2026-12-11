@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#140b0c">
+  <meta name="otama-song-base" content="songs/turkish-march/toy-machine-mix/">
+  <title>OTAMA VIRTUOSO — PERFORMANCE LAB</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="演奏舞台：上下移動控制音高，按住滑鼠或空白鍵發聲"></canvas>
+
+  <header class="bar">
+    <div class="brand"><b>OTAMA VIRTUOSO</b><span>PERFORMANCE LAB</span></div>
+    <div class="now" id="nowLabel"></div>
+    <button class="icon" id="panelBtn" title="實驗設定（L）" aria-label="實驗設定"></button>
+  </header>
+
+  <nav class="transport" aria-label="演奏控制">
+    <button id="startBtn" class="primary"></button>
+    <button id="stopBtn"></button>
+    <button id="replayBtn" disabled></button>
+    <button id="demoBtn"></button>
+  </nav>
+
+  <div class="touch" id="touchLayer" hidden>
+    <div class="ribbon" id="ribbon" aria-label="琴頸（音高）"><i class="mark" id="ribbonMark"></i></div>
+    <div class="pad" id="pad" aria-label="嘴（發聲與開合）"><span></span></div>
+  </div>
+
+  <aside class="panel" id="panel" hidden aria-label="Performance Lab 設定"></aside>
+
+  <section class="results" id="results" hidden aria-live="polite"></section>
+
+  <div class="gate" id="gate">
+    <div>
+      <h1>OTAMA VIRTUOSO</h1>
+      <p>連續音高演奏實驗室</p>
+      <button id="gateBtn">開始</button>
+      <small>滑鼠上下移動控制音高，按住滑鼠或空白鍵發聲。觸控裝置：一手滑琴頸，一手按嘴。</small>
+    </div>
+  </div>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

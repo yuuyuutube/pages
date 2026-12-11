@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Piano Sonata No. 11 in A major, K. 331 — III. Rondo alla Turca",
+    "composer": "Wolfgang Amadeus Mozart (1756–1791)",
+    "year": 1783,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "The Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
+    "id": "Mutopia-2015/08/13-108",
+    "maintainers": "Rune Zedeler, Chris Sawer",
+    "engraving": "LilyPond 2.16.2",
+    "basedOn": "IMSLP",
+    "license": "Public Domain",
+    "licenseUrl": "http://creativecommons.org/licenses/publicdomain/",
+    "files": [
+      "source/original.mid",
+      "source/original-lilypond.zip",
+      "source/original-a4.pdf",
+      "source/mutopia-piece-info.html"
+    ],
+    "downloadedAt": "2026-12-11"
+  },
+  "arrangement": {
+    "id": "toy-machine-mix",
+    "title": "TURKISH MARCH — TOY MACHINE MIX",
+    "arranger": "TEMPOFORM（Stage 01B，Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "tools/remix/*.mjs（編曲與渲染）",
+      "WILD COMPOSER 01 MELODY PAINT 音色與鼓組引擎（唯讀重用）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont、無第三方音色檔",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "chipLead：發條方波主奏（tempoform）；chipPulse：窄脈衝副奏（tempoform）；musicBox：音樂盒（tempoform）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；toyPiano：玩具鋼琴（tempoform）；brassStab：銅管齊奏（wild-composer:l1-brass）；sawPad：機械鋪底（tempoform）；bell：玻璃微光（wild-composer:glass）；riser：上升雜訊（tempoform）；fmBass：齒輪 FM 低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "WILD COMPOSER 為使用者自有專案；其餘為本專案新增配方"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（drums.ts，原創、無取樣）",
+      "license": "使用者自有專案"
+    }
+  ],
+  "notes": "原曲樂譜為公有領域。未使用任何商業錄音或其他音樂遊戲的音樂。"
+}
