@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cdc7bc">
+<title>POCKET WEIRDO 02｜口袋相機</title>
+<meta name="description" content="選個色盤，按下快門，再加上相框與彩色貼紙。">
+<link rel="icon" type="image/svg+xml" href="pocket-weirdo-icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="pocket-weirdo-icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="pocket-weirdo-apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="POCKET WEIRDO 02｜口袋相機">
+<meta property="og:description" content="選個色盤，按下快門，再加上相框與彩色貼紙。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/pocket-weirdo/">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/pocket-weirdo/pocket-weirdo-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="POCKET WEIRDO 口袋相機：灰米色底上的像素標題，搭配綠色人像、方眼睛、藍色汗滴與飛碟貼紙。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="POCKET WEIRDO 02｜口袋相機">
+<meta name="twitter:description" content="選個色盤，按下快門，再加上相框與彩色貼紙。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/pocket-weirdo/pocket-weirdo-og.png">
+<meta name="twitter:image:alt" content="POCKET WEIRDO 口袋相機：灰米色底上的像素標題，搭配綠色人像、方眼睛、藍色汗滴與飛碟貼紙。">
+<link rel="stylesheet" href="style.css?v=f04266716137">
+</head>
+<body>
+<main id="machine">
+  <header class="top">
+    <div class="brand">POCKET WEIRDO
+      <small>口袋相機 / 02</small>
+    </div>
+    <div class="top-actions">
+      <button id="fitBtn" aria-pressed="false"></button>
+      <button id="flipBtn" aria-label="切換前後鏡頭">↻ 鏡頭</button>
+      <button id="helpBtn" aria-label="使用說明">?</button>
+    </div>
+  </header>
+
+  <div class="bezel">
+    <div class="screen-wrap" id="screenWrap">
+      <canvas id="screen" width="128" height="112"
+              aria-label="像素相機畫面"></canvas>
+      <div id="selectionBox" hidden></div>
+      <div id="startOverlay" hidden>
+        <h1>HELLO,<br>THERE!</h1>
+        <p id="startDescription">
+          選個色盤，再按快門。<br>照片在裝置上處理，不上傳。
+        </p>
+        <button id="startBtn">開啟自拍相機</button>
+        <button id="startImportBtn">先用照片玩</button>
+      </div>
+      <div id="countdown" hidden><canvas id="countdownDigit" role="img"></canvas></div>
+      <canvas id="shutterFx" hidden aria-hidden="true"></canvas>
+    </div>
+    <div class="lcd-ui">
+      <section id="liveUI" aria-label="拍照前設定">
+        <button id="styleMenuBtn" class="style-readout" aria-expanded="true" aria-controls="styleStrip">
+          <span class="lcd-kicker">FILM <span id="styleNumber">01 / 06</span></span>
+          <span id="styleName">老掌機</span><span id="styleColors" aria-hidden="true"></span>
+          <span aria-hidden="true">▾</span>
+        </button>
+        <div class="strip" id="styleStrip" aria-label="相機風格"></div>
+        <section id="settingsPanel" aria-label="拍前調整" hidden>
+          <div class="setting-nav">
+            <button id="settingPrevBtn" aria-label="上一個設定">◀</button>
+            <span id="settingTitle">明暗 · 1 / 5</span>
+            <button id="settingNextBtn" aria-label="下一個設定">▶</button>
+          </div>
+          <div class="setting" data-setting="明暗">
+            <div class="setting-head"><label for="brightness">暗一點 ↔ 亮一點</label><output id="brightnessValue">0</output></div>
+            <input id="brightness" type="range" min="-80" max="80" value="0">
+          </div>
+          <div class="setting" data-setting="細節" hidden>
+            <div class="setting-head"><label for="smooth">細節多 ↔ 細節少</label><output id="smoothValue">0</output></div>
+            <input id="smooth" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="setting" data-setting="顆粒" hidden>
+            <div class="setting-head"><label for="dither">少一點 ↔ 多一點</label><output id="ditherValue">36</output></div>
+            <input id="dither" type="range" min="0" max="100" value="36">
+            <button id="matrixBtn" class="lcd-option">BAYER 4×4</button>
+          </div>
+          <div class="setting" data-setting="進階：次暗分界" hidden>
+            <div class="setting-head"><label for="darkPoint">最暗色的範圍</label><output id="darkValue">25%</output></div>
+            <input id="darkPoint" type="range" min="3" max="94" value="25">
+          </div>
+          <div class="setting" data-setting="進階：次亮分界" hidden>
+            <div class="setting-head"><label for="lightPoint">最亮色的起點</label><output id="lightValue">75%</output></div>
+            <input id="lightPoint" type="range" min="6" max="97" value="75">
+          </div>
+          <canvas id="ramp" width="256" height="12" aria-label="明暗色階分布" hidden></canvas>
+          <div class="setting-buttons" id="settingPresets" hidden>
+            <button id="smoothPresetBtn">平滑配方</button>
+            <button id="resetBtn">還原配方</button>
+          </div>
+        </section>
+      </section>
+      <section id="reviewUI" aria-label="照片裝飾" hidden>
+        <div class="tabs" role="group" aria-label="裝飾工具">
+          <button data-tab="frame" class="active" aria-pressed="true">相框</button>
+          <button data-tab="sticker" aria-pressed="false">貼紙</button>
+          <button data-tab="text" aria-pressed="false">文字</button>
+        </div>
+        <div id="toolPanel">
+          <div class="strip" id="framePanel" aria-label="相框款式"></div>
+          <div class="strip" id="stickerPanel" aria-label="彩色貼紙" hidden></div>
+          <div id="textPanel" hidden>
+            <div class="strip" id="textStylePanel" aria-label="文字框樣式"></div>
+            <div class="text-row">
+              <input id="textInput" type="text" maxlength="20" placeholder="寫點什麼" aria-label="照片文字">
+              <button id="addTextBtn">加入</button>
+            </div>
+          </div>
+        </div>
+        <div id="objectControls" hidden>
+          <button id="smallerBtn" aria-label="縮小裝飾">−</button>
+          <button id="largerBtn" aria-label="放大裝飾">＋</button>
+          <button id="deleteObjectBtn">刪除</button>
+          <button id="deselectBtn">完成</button>
+        </div>
+        <p id="reviewHint">貼紙可以直接拖移。</p>
+      </section>
+      <div id="message" role="status" aria-live="polite">左右選色盤。選好了就拍。</div>
+    </div>
+    <div class="bezel-bottom">
+      <span class="power"><i class="led" id="led"></i><span id="powerText">STANDBY</span></span>
+      <button id="sizeBtn" class="secret" title="點一下切換像素尺寸" aria-label="切換像素尺寸">經典 · 128 × 112</button>
+      <button id="tonesBtn" class="secret" title="點一下切換色階" aria-label="切換色階">4 TONES</button>
+    </div>
+  </div>
+
+  <section class="hardware" aria-label="掌機操作鍵">
+    <div class="deck">
+      <div class="direction-unit">
+        <div class="dpad" role="group" aria-label="方向鍵">
+          <svg class="dpad-shape" viewBox="0 0 110 110" aria-hidden="true" focusable="false">
+            <path d="M39 0H71Q81 0 81 10V29H100Q110 29 110 39V71Q110 81 100 81H81V100Q81 110 71 110H39Q29 110 29 100V81H10Q0 81 0 71V39Q0 29 10 29H29V10Q29 0 39 0Z"/>
+          </svg>
+          <button id="padUp" class="pad up" aria-label="方向鍵：上"><span aria-hidden="true">▲</span></button>
+          <button id="padLeft" class="pad left" aria-label="方向鍵：左"><span aria-hidden="true">◀</span></button>
+          <button id="padRight" class="pad right" aria-label="方向鍵：右"><span aria-hidden="true">▶</span></button>
+          <button id="padDown" class="pad down" aria-label="方向鍵：下"><span aria-hidden="true">▼</span></button>
+        </div>
+        <small id="dpadHint">左右換色盤 · 上下調明暗</small>
+      </div>
+      <div class="action-unit">
+        <div class="hardware-key key-b">
+          <button id="diceBtn" class="round" aria-label="隨機風格">
+            <svg class="dice-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <rect x="4" y="4" width="24" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="3"/>
+              <g fill="currentColor"><circle cx="10" cy="10" r="2.3"/><circle cx="22" cy="10" r="2.3"/><circle cx="16" cy="16" r="2.3"/><circle cx="10" cy="22" r="2.3"/><circle cx="22" cy="22" r="2.3"/></g>
+            </svg>
+            <svg class="undo-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <path d="M12 6L5 13L12 20M6 13H20A7 7 0 0 1 20 27H16" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <span id="diceLabel">B · 抽一組</span>
+        </div>
+        <div class="hardware-key key-a">
+          <button id="shutter" aria-label="拍照" disabled></button>
+          <span id="shutterLabel">A · 拍照</span>
+        </div>
+      </div>
+    </div>
+    <div id="liveHardware" class="utility-keys">
+      <div class="hardware-key"><button id="settingsBtn" aria-label="拍前調整" aria-expanded="false" aria-controls="settingsPanel">TUNE</button><span>調一調</span></div>
+      <div class="hardware-key"><button id="previousStyleBtn" disabled>BACK</button><span>上一組</span></div>
+      <div class="hardware-key"><button id="timerBtn" aria-label="切換三秒倒數" aria-pressed="false">3s</button><span id="timerLabel">倒數關閉</span></div>
+      <div class="hardware-key"><button id="importBtn">PHOTO</button><span>匯入</span></div>
+      <div class="hardware-key"><button id="mirrorBtn" class="active" aria-label="自拍鏡像" aria-pressed="true"><svg viewBox="0 0 22 14" aria-hidden="true" focusable="false"><path d="M2 7H20M7 2L2 7L7 12M15 2L20 7L15 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span>鏡像</span></div>
+    </div>
+    <div id="reviewHardware" hidden>
+      <div class="utility-keys review-keys">
+        <div class="hardware-key"><button id="retakeBtn">NEXT</button><span id="nextLabel">拍下一張</span></div>
+        <div class="hardware-key"><button id="undoBtn" disabled>UNDO</button><span>復原裝飾</span></div>
+        <div class="hardware-key"><button id="shareBtn" disabled>準備中</button><span>分享</span></div>
+        <div class="hardware-key"><button id="saveBtn">SAVE</button><span>保存 PNG</span></div>
+      </div>
+      <details class="export-options"><summary>其他保存方式</summary><div class="actions">
+        <button id="originalBtn">下載原始尺寸</button><button id="viewImageBtn">開圖／長按保存</button>
+      </div></details>
+    </div>
+    <div class="shell-bottom"><span>PW—02</span><div class="speaker" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+  </section>
+</main>
+
+<video id="video" autoplay muted playsinline></video>
+<input id="fileInput" type="file" accept="image/*" hidden>
+
+<dialog id="helpDialog">
+  <h2>口袋相機 02</h2>
+  <p><strong>開相機 → 拍照 → 保存。</strong><br>拍照前選風格，拍照後加相框、貼紙或文字。</p>
+  <ul>
+    <li>拍照前點螢幕下方尺寸：粗粗 64×56、經典 128×112、細細 160×144。</li>
+    <li>點 TONES：4、8、12、16 階明暗。增加色階時，色盤會生成過渡色。</li>
+    <li>128×112 呼應 Game Boy Camera 照片；Game Boy、Pocket、Color 的螢幕都是 160×144。</li>
+    <li>這些是風格選項，不是完整的原機顯色模擬。</li>
+    <li>按 TUNE 調一調：上下選設定，左右調數值。也可以直接拖動滑桿；預覽會一直留在上方。</li>
+    <li>一般模式左右換風格、上下調明暗。色盤預設展開；點風格名稱可收合或展開。</li>
+    <li>先開啟相機或匯入照片，再按 B「抽一組」隨機換色盤、明暗與顆粒；尺寸與色階不變。按 BACK「上一組」可還原。</li>
+    <li>匯入照片會自動中央裁切，不套自拍鏡像。先選好風格，再按快門定案。</li>
+    <li>按快門後影像就定案，只能加裝飾。貼紙可直接拖移，或用十字鍵一格一格移動；A 保存，保存後再按 A 拍下一張；B 復原裝飾。</li>
+    <li>保存預設 4 倍放大，也能下載原始像素 PNG。</li>
+  </ul>
+  <p>
+    平滑是整張圖的亮度柔化，可能一起減少眼睛、鼻子、頭髮細節。
+    正面柔和光線通常比側光容易藏陰影。
+  </p>
+  <p>
+    相機需要 HTTPS 與權限。建議 Safari／Chrome；
+    部分 App 內建瀏覽器不支援。離開到背景會關閉相機。
+    分享與相簿保存方式依瀏覽器而異。
+  </p>
+  <p>
+    無照片上傳、無第三方分析、無自動自拍草稿。
+    動畫圖片只取靜態畫面，不拆解影格。
+  </p>
+  <button id="closeHelp">知道了，繼續玩</button>
+</dialog>
+
+<dialog id="imageDialog">
+  <h2>這張照片</h2>
+  <img id="savedImage" alt="完成的像素照片">
+  <p>手機可嘗試長按圖片保存或分享。操作依瀏覽器而異。</p>
+  <button id="closeImage">關閉</button>
+</dialog>
+
+<script src="app.js?v=deb876eaeb3f"></script>
+</body>
+</html>
