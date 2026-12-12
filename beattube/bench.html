@@ -243,6 +243,69 @@ body.bench { display: flex; }
   .bench-panel { width: 360px; }
 }
 </style>
+    <style>
+/* 測試頁手機版：遊玩畫面全螢幕，面板改為全螢幕燈箱（src/app/lightbox.js）。
+   寬螢幕時燈箱按鈕全部隱藏，版面維持左右並排。 */
+
+.lb-head, .lb-dock { display: none; }
+
+@media (max-width: 980px) {
+  body.lbx { flex-direction: column; height: var(--app-h, 100vh); overflow: hidden; }
+
+  /* 遊玩畫面佔滿：取消原本「畫面 56–58%、面板在下」的分割 */
+  .lbx .cl-stage, .lbx .tl-main, .lbx .bench-stage { flex: 1 1 auto !important; min-height: 0; display: flex; flex-direction: column; }
+  .lbx .bench-stage .stage-wrap { position: relative; flex: 1; min-height: 0; }
+  .lbx .cl-bar, .lbx .tl-bar { min-height: 0; padding-top: calc(var(--sat) + 12px); padding-bottom: 10px; padding-right: calc(var(--sar) + 16px); padding-left: calc(var(--sal) + 18px); }
+  .lbx .cl-now h2, .lbx .tl-bar h2 { font-size: 17px; }
+
+  /* 底部分頁列：每一顆打開燈箱的對應分頁 */
+  .lbx .lb-dock {
+    display: flex; flex: none; flex-wrap: wrap; gap: 6px;
+    padding: 8px calc(var(--sar) + 12px) calc(var(--sab) + 8px) calc(var(--sal) + 12px);
+    border-top: 1px solid var(--line); background: var(--panel);
+  }
+  .lb-tab {
+    flex: 1 0 auto; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: none; color: #cfcac1; font-size: 13.5px; letter-spacing: 0.04em; white-space: nowrap; cursor: pointer;
+  }
+  .lb-tab:active { background: var(--fg); color: var(--bg); }
+
+  /* 燈箱：整個螢幕、單一捲動區 */
+  .lbx .lb-panel {
+    position: fixed !important; inset: 0; z-index: 40; width: auto !important; height: auto; max-height: none;
+    border: 0 !important; margin: 0;
+    padding: 0 calc(var(--sar) + 20px) 0 calc(var(--sal) + 20px) !important;
+    visibility: hidden; transform: translateY(24px); opacity: 0; pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.16s;
+  }
+  .lbx.lb-open .lb-panel {
+    visibility: visible; transform: none; opacity: 1; pointer-events: auto;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+  }
+  .lbx .lb-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none;
+    position: sticky; top: 0; z-index: 2; background: var(--panel);
+    padding: calc(var(--sat) + 12px) 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+  }
+  .lb-title { font-size: 15px; font-weight: 600; letter-spacing: 0.12em; }
+  .lb-close {
+    min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--fg); background: var(--fg); color: var(--bg);
+    font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .lbx .lb-panel .topline { flex-wrap: wrap; row-gap: 8px; }
+  .lbx .lb-panel .topline nav { flex-wrap: wrap; justify-content: flex-start; }
+  .lbx .lb-panel .cl-tabs { margin-top: 12px; }
+
+  /* 燈箱裡只留一個捲動區：取消面板內部的小捲動盒 */
+  .lbx .plist, .lbx .json-peek { max-height: none !important; }
+  .lbx .bench-panel { overflow-y: auto; padding-bottom: calc(var(--sab) + 40px) !important; }
+
+  /* 結果與設定也用整個螢幕，不再塞在上半部的畫面裡 */
+  .lbx .tl-results { position: fixed; z-index: 35; padding-top: calc(var(--sat) + 18px); padding-right: calc(var(--sar) + 20px); padding-left: calc(var(--sal) + 20px); }
+  .lbx .sheet { position: fixed; z-index: 50; width: 100%; border-left: 0; }
+  .lbx .cl-result { max-height: calc(100% - 24px); overflow-y: auto; min-width: 0; width: calc(100% - 24px); padding: 20px; }
+}
+</style>
   </head>
   <body class="app bench">
     <div class="bench-stage">
@@ -1893,13 +1956,21 @@ function drawCellLayer(ctx, r, cell, mk, env = {}) {
 
 const judgmentOf = (n) => ({ result: n.result, errMs: n.result === 'miss' ? null : n.err * 1000, age: n.age });
 
-/** 整個矩陣：L 是主題的版面（cells: [{x,y,s}]） */
+/**
+ * 整個矩陣：L 是主題的版面（cells: [{x,y,s}]）
+ * env.mkCells（選用）：每一格各自覆寫的 Marker 設定，例如 MARKER LAB「全種類同場」每格一種 Marker
+ */
 function drawMarkerLayer(ctx, L, F, mk, env = {}) {
   for (let i = 0; i < L.cells.length; i++) {
     const cell = F.cells[i];
     if (!cell) continue;
-    drawCellLayer(ctx, L.cells[i], cell, mk, env);
+    drawCellLayer(ctx, L.cells[i], cell, cellMk(mk, env.mkCells, i), env);
   }
+}
+
+/** 第 i 格實際使用的 Marker 設定 */
+function cellMk(mk, mkCells, i) {
+  return mkCells && mkCells[i] ? { ...mk, ...mkCells[i] } : mk;
 }
 
 /** 主題要畫的資料：使用 Stage 03 Marker 時，主題只畫底圖與按下狀態，音符交給本圖層 */
@@ -1907,7 +1978,7 @@ function stripNotes(F) {
   return { ...F, cells: F.cells.map((c) => ({ ...c, notes: [], stray: null })) };
 }
 
-return { MK_DEFAULT, MK_PROFILES_DEFAULT, normalizeMk, planCell, drawCellLayer, drawMarkerLayer, stripNotes };
+return { MK_DEFAULT, MK_PROFILES_DEFAULT, normalizeMk, planCell, drawCellLayer, drawMarkerLayer, cellMk, stripNotes };
 })();
 // ── src/app/settings.js ──
 __m['src/app/settings.js'] = (() => {
@@ -5327,7 +5398,7 @@ __m['src/app/stage.js'] = (() => {
 const { THEMES } = __m['src/themes/index.js'];
 const { hitCell } = __m['src/render/kit.js'];
 const { drawHolds } = __m['src/render/holds.js'];
-const { drawMarkerLayer, stripNotes } = __m['src/marker/layer.js'];
+const { drawMarkerLayer, stripNotes, cellMk } = __m['src/marker/layer.js'];
 class GameStage {
   constructor(canvas) {
     this.canvas = canvas;
@@ -5375,7 +5446,10 @@ class GameStage {
     const e = { ...env, form: 'touch' };
     // Stage 03：選用新的 Marker 時，主題只畫機身、鍵帽與按下狀態；音符、回饋與格內判定由 Marker 圖層負責
     const own = env.mk && env.mk.anticip !== 'theme';
-    this.theme.render(ctx, view.w, view.h, own ? stripNotes(F) : legacyView(F), e);
+    let TF = own ? stripNotes(F) : legacyView(F);
+    // 每格不同 Marker 時：只有使用「提案原版」的格子交給主題畫音符
+    if (env.mk && env.mkCells) TF = legacyView({ ...F, cells: F.cells.map((c, i) => (cellMk(env.mk, env.mkCells, i).anticip === 'theme' ? c : { ...c, notes: [], stray: null })) });
+    this.theme.render(ctx, view.w, view.h, TF, e);
     ctx.restore();
     ctx.save();
     drawHolds(ctx, this.layout(), F, this.theme, e);
@@ -5386,6 +5460,31 @@ class GameStage {
       ctx.restore();
     }
     if (env.keyLabels) this.drawKeyHints(env.keyLabels);
+    if (env.captions) this.drawCaptions(env.captions);
+  }
+  /** 格子名稱：每格下緣的小標籤（MARKER LAB 全種類同場標示 Marker 名稱） */
+  drawCaptions(captions) {
+    const { ctx } = this;
+    const L = this.layout();
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    for (let i = 0; i < L.cells.length; i++) {
+      const c = L.cells[i];
+      const t = captions[i];
+      if (!t) continue;
+      const fs = Math.max(9, Math.min(13, c.s * 0.13));
+      ctx.font = `600 ${fs}px -apple-system, "PingFang TC", "Noto Sans TC", sans-serif`;
+      const w = Math.min(c.s - 4, ctx.measureText(t).width + fs * 0.9);
+      const h = fs * 1.5;
+      const x = c.x + c.s / 2;
+      const y = c.y + c.s - h / 2 - 2;
+      ctx.fillStyle = 'rgba(16,16,15,0.72)';
+      ctx.fillRect(x - w / 2, y - h / 2, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillText(t, x, y + 0.5, c.s - 8);
+    }
+    ctx.restore();
   }
   /** 鍵位提示：每格左上角的小標籤，任何主題上都讀得到 */
   drawKeyHints(labels) {
@@ -6676,7 +6775,7 @@ class Player {
     });
     this.lastFrame = F;
     const win = g ? g.rules.windowsMs : { perfect: 42, good: 133, poor: 200 };
-    this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.poor ?? win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels });
+    this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.poor ?? win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels, mkCells: this.mkCells || null, captions: this.captions || null });
     return now;
   }
 }
@@ -6755,6 +6854,94 @@ function drawHistogram(canvas, hist, win, opts = {}) {
 }
 
 return { setupViewport, isTouchOnly, drawHistogram };
+})();
+// ── src/app/lightbox.js ──
+__m['src/app/lightbox.js'] = (() => {
+// 測試頁的手機版：窄螢幕（≤ 980px，手機與 iPad 直向）時遊玩畫面佔滿整個螢幕，
+// 研究面板不再擠在下方的小捲動區，而是由畫面底部的分頁列打開「全螢幕燈箱」。
+// 寬螢幕維持原本的左右並排，本模組只加上 CSS 會隱藏的按鈕，不改變任何行為。
+//
+// 用法：const lb = mountLightbox({ panel, stage, tabs }); 開始遊玩時呼叫 lb.close()。
+//   panel  研究面板（.cl-panel／.tl-panel／.bench-panel）
+//   stage  遊玩畫面所在的容器（分頁列加在它底部）
+//   tabs   面板的分頁列（可省略：沒有分頁時底部只有一顆「面板」按鈕）
+
+const LB_QUERY = '(max-width: 980px)';
+
+function mountLightbox({ panel, stage, tabs = null, label = '面板' }) {
+  document.body.classList.add('lbx');
+  panel.classList.add('lb-panel');
+  panel.setAttribute('aria-modal', 'true');
+
+  const closeBtn = el('button', 'lb-close', '✕ 關閉');
+  closeBtn.type = 'button';
+  closeBtn.addEventListener('click', () => close());
+  const head = el('div', 'lb-head');
+  head.append(el('span', 'lb-title', ''), closeBtn);
+  panel.prepend(head);
+
+  const dock = el('nav', 'lb-dock');
+  dock.setAttribute('aria-label', '開啟面板');
+  stage.append(dock);
+
+  const narrow = () => matchMedia(LB_QUERY).matches;
+  const isOpen = () => document.body.classList.contains('lb-open');
+
+  function open(i = -1) {
+    if (tabs && i >= 0 && tabs.children[i] && tabs.children[i].getAttribute('aria-selected') !== 'true') tabs.children[i].click();
+    document.body.classList.add('lb-open');
+    syncTitle();
+    const body = panel.querySelector('.cl-body, .tl-body');
+    (body || panel).scrollTop = 0;
+  }
+  function close() {
+    document.body.classList.remove('lb-open');
+  }
+
+  function syncTitle() {
+    const sel = tabs && [...tabs.children].find((b) => b.getAttribute('aria-selected') === 'true');
+    head.firstChild.textContent = sel ? sel.textContent : label;
+  }
+
+  // 分頁列每次重畫時，底部分頁列跟著更新
+  function drawDock() {
+    dock.innerHTML = '';
+    const items = tabs && tabs.children.length ? [...tabs.children].map((b) => b.textContent) : [label];
+    items.forEach((name, i) => {
+      const b = el('button', 'lb-tab', name);
+      b.type = 'button';
+      b.addEventListener('click', () => open(tabs && tabs.children.length ? i : -1));
+      dock.append(b);
+    });
+    syncTitle();
+  }
+  if (tabs) new MutationObserver(drawDock).observe(tabs, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+  drawDock();
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code === 'Escape' && isOpen() && narrow()) {
+        close();
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+  // 旋轉或變寬回到並排版面時，取消燈箱狀態
+  matchMedia(LB_QUERY).addEventListener?.('change', (m) => !m.matches && close());
+
+  return { open, close, isOpen: () => isOpen() && narrow() };
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+return { LB_QUERY, mountLightbox };
 })();
 // ── src/audio/synth.js ──
 __m['src/audio/synth.js'] = (() => {
@@ -7226,6 +7413,7 @@ const { mountSettings } = __m['src/app/settings-ui.js'];
 const { GameStage } = __m['src/app/stage.js'];
 const { Player } = __m['src/app/player.js'];
 const { setupViewport, isTouchOnly, drawHistogram } = __m['src/app/ui.js'];
+const { mountLightbox } = __m['src/app/lightbox.js'];
 const { AudioEngine } = __m['src/audio/engine.js'];
 const { LAYOUTS } = __m['src/engine/layouts.js'];
 const { gradeOf, RULE_PRESETS } = __m['src/engine/rules.js'];
@@ -7270,7 +7458,10 @@ function prepare() {
   return lv;
 }
 
+const lb = mountLightbox({ panel: $('panel'), stage: document.querySelector('.bench-stage'), label: '關卡與紀錄' });
+
 function start() {
+  lb.close();
   audio.unlock();
   prepare();
   player.start({ autoplay: bench.autoplay });
