@@ -1,0 +1,416 @@
+{
+  "format": "wild-music",
+  "version": "0.1.0",
+  "kind": "melody",
+  "id": "lite-second-9664445-2",
+  "title": "我的另一句",
+  "ppq": 960,
+  "tempoBpm": 120,
+  "meter": [
+    4,
+    4
+  ],
+  "lengthTicks": 15360,
+  "tracks": [
+    {
+      "id": "melody-mx91ambg-10o",
+      "name": "新的旋律",
+      "patchId": "l01-prism-pluck-lite-lead-v1",
+      "gain": 0.66
+    }
+  ],
+  "patches": [
+    {
+      "id": "l01-prism-pluck-lite-lead-v1",
+      "name": "稜鏡短弦",
+      "portable": {
+        "partials": [
+          {
+            "ratio": 1,
+            "amplitude": 0.81
+          },
+          {
+            "ratio": 3,
+            "amplitude": 0.13
+          },
+          {
+            "ratio": 6,
+            "amplitude": 0.06
+          }
+        ],
+        "attackSec": 0.005,
+        "decaySec": 0.34,
+        "sustain": 0.08,
+        "releaseSec": 0.06,
+        "gain": 0.74
+      },
+      "extensions": {
+        "codex.paint": {
+          "description": "短撥的原創合成音色；清楚起音、泛音逐漸收回"
+        },
+        "codex.library": {
+          "version": 1,
+          "batch": 2,
+          "family": "短撥",
+          "style": "合成器樂",
+          "use": "音色",
+          "moods": [
+            "清楚"
+          ],
+          "range": [
+            48,
+            88
+          ],
+          "tempoRange": [
+            50,
+            150
+          ],
+          "expression": "linear velocity amplitude; fixed authored spectrum and ADSR; portable synthetic instrument",
+          "variantOf": null,
+          "license": "CC0-1.0",
+          "origin": "original synthesis design; no external recordings"
+        },
+        "codex.liteLead": {
+          "version": 1,
+          "sourceId": "l01-prism-pluck",
+          "policy": "harmonic spectrum and short monophonic release"
+        }
+      }
+    }
+  ],
+  "notes": [
+    {
+      "id": "growth-mx91ambm-11v",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 0,
+      "durationTicks": 480,
+      "pitch": 77,
+      "velocity": 0.7297266359618896,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-11w",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 480,
+      "durationTicks": 480,
+      "pitch": 84,
+      "velocity": 0.7449864704204089,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-11x",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 1440,
+      "durationTicks": 360,
+      "pitch": 84,
+      "velocity": 0.6938290160118111,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-11y",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 1920,
+      "durationTicks": 480,
+      "pitch": 84,
+      "velocity": 0.7051075449805305,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-11z",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 2880,
+      "durationTicks": 480,
+      "pitch": 81,
+      "velocity": 0.7024572024731677,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-120",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 3840,
+      "durationTicks": 480,
+      "pitch": 86,
+      "velocity": 0.6766497850134269,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197002,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-121",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 4320,
+      "durationTicks": 480,
+      "pitch": 86,
+      "velocity": 0.7797259593525423,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197002,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-122",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 5280,
+      "durationTicks": 360,
+      "pitch": 86,
+      "velocity": 0.6746717750042509,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197002,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-123",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 5760,
+      "durationTicks": 480,
+      "pitch": 86,
+      "velocity": 0.7984214355083346,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197002,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-124",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 6720,
+      "durationTicks": 480,
+      "pitch": 86,
+      "velocity": 0.8312279952872534,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197002,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-125",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 7680,
+      "durationTicks": 480,
+      "pitch": 79,
+      "velocity": 0.6756728110758237,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-126",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 8160,
+      "durationTicks": 480,
+      "pitch": 83,
+      "velocity": 0.7449864704204089,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-127",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 9120,
+      "durationTicks": 360,
+      "pitch": 88,
+      "velocity": 0.6938290160118111,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-128",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 9840,
+      "durationTicks": 226,
+      "pitch": 88,
+      "velocity": 0.5288306587353979,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-129",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 10560,
+      "durationTicks": 286,
+      "pitch": 83,
+      "velocity": 0.7586537786710211,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650196989,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-12a",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 11760,
+      "durationTicks": 720,
+      "pitch": 88,
+      "velocity": 0.508952799666475,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197028,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-12b",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 12960,
+      "durationTicks": 286,
+      "pitch": 81,
+      "velocity": 0.88,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197028,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91ambm-12c",
+      "trackId": "melody-mx91ambg-10o",
+      "startTick": 14640,
+      "durationTicks": 226,
+      "pitch": 88,
+      "velocity": 0.6227034697418476,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1650197028,
+          "template": "lite-anime-m2",
+          "intent": "靈感"
+        }
+      }
+    }
+  ],
+  "assistance": {
+    "mode": "greenhouse",
+    "pitchSnap": "scale",
+    "timeSnapTicks": 120,
+    "rootPitchClass": 0,
+    "scaleIntervals": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ]
+  },
+  "extensions": {
+    "codex.liteGenre": {
+      "id": "anime",
+      "version": 1
+    },
+    "codex.liteMaterial": {
+      "id": "lite-anime-d3",
+      "version": 2
+    },
+    "codex.liteHarmonyFit": {
+      "version": 3,
+      "sourceId": "selection-mx91ambm-12d",
+      "policy": "actual chord tones, stable long notes, maximum nearby melodic leap; unknown regions remain unharmonized"
+    },
+    "codex.gardenOperation": {
+      "operation": "dance",
+      "amount": "sister",
+      "seed": 9664447,
+      "algorithm": "garden-1.1"
+    },
+    "codex.gardenSelection": {
+      "sourceId": "lite-theme-1650195980-1",
+      "startTick": 15360,
+      "endTick": 30720,
+      "trackIds": [
+        "melody-mx91ambg-10o"
+      ]
+    }
+  },
+  "strokes": []
+}

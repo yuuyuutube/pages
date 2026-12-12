@@ -1,0 +1,10 @@
+{
+  "loops": 32,
+  "cycleSec": 9.6,
+  "maxAbsErrMs": 0,
+  "lastErrMs": 0,
+  "playheadCycle": 1516.8000000000466,
+  "playing": true,
+  "bpm": 100,
+  "length": 15360
+}

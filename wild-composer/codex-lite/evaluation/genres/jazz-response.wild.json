@@ -1,0 +1,376 @@
+{
+  "format": "wild-music",
+  "version": "0.1.0",
+  "kind": "melody",
+  "id": "lite-second-4284631703-2",
+  "title": "我的另一句",
+  "ppq": 960,
+  "tempoBpm": 88,
+  "meter": [
+    4,
+    4
+  ],
+  "lengthTicks": 15360,
+  "tracks": [
+    {
+      "id": "melody-mx91al82-4c",
+      "name": "新的旋律",
+      "patchId": "l01-soft-reed-lite-lead-v1",
+      "gain": 0.66
+    }
+  ],
+  "patches": [
+    {
+      "id": "l01-soft-reed-lite-lead-v1",
+      "name": "柔簧",
+      "portable": {
+        "partials": [
+          {
+            "ratio": 1,
+            "amplitude": 0.62
+          },
+          {
+            "ratio": 3,
+            "amplitude": 0.23
+          },
+          {
+            "ratio": 5,
+            "amplitude": 0.1
+          },
+          {
+            "ratio": 7,
+            "amplitude": 0.035
+          },
+          {
+            "ratio": 9,
+            "amplitude": 0.015
+          }
+        ],
+        "attackSec": 0.05,
+        "decaySec": 0.3,
+        "sustain": 0.68,
+        "releaseSec": 0.06,
+        "gain": 0.69
+      },
+      "extensions": {
+        "codex.paint": {
+          "description": "吹氣的原創合成音色；清楚起音、泛音逐漸收回"
+        },
+        "codex.library": {
+          "version": 1,
+          "batch": 1,
+          "family": "吹氣",
+          "style": "合成器樂",
+          "use": "音色",
+          "moods": [
+            "清楚"
+          ],
+          "range": [
+            48,
+            88
+          ],
+          "tempoRange": [
+            50,
+            150
+          ],
+          "expression": "linear velocity amplitude; fixed authored spectrum and ADSR; portable synthetic instrument",
+          "variantOf": null,
+          "license": "CC0-1.0",
+          "origin": "original synthesis design; no external recordings"
+        },
+        "codex.liteLead": {
+          "version": 1,
+          "sourceId": "l01-soft-reed",
+          "policy": "harmonic spectrum and short monophonic release"
+        }
+      }
+    }
+  ],
+  "notes": [
+    {
+      "id": "growth-mx91al8b-5d",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 0,
+      "durationTicks": 360,
+      "pitch": 74,
+      "velocity": 0.5687619678411865,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5e",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 720,
+      "durationTicks": 240,
+      "pitch": 76,
+      "velocity": 0.6802671515453258,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5f",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 1920,
+      "durationTicks": 360,
+      "pitch": 74,
+      "velocity": 0.6836722838457208,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5g",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 2640,
+      "durationTicks": 240,
+      "pitch": 76,
+      "velocity": 0.650264598921116,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5h",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 3840,
+      "durationTicks": 360,
+      "pitch": 79,
+      "velocity": 0.5695995655243168,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196964,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5i",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 4560,
+      "durationTicks": 240,
+      "pitch": 74,
+      "velocity": 0.7100506640042876,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196964,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5j",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 5760,
+      "durationTicks": 360,
+      "pitch": 74,
+      "velocity": 0.667248037440062,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196964,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5k",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 6480,
+      "durationTicks": 240,
+      "pitch": 76,
+      "velocity": 0.7302662197439931,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196964,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5l",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 7680,
+      "durationTicks": 360,
+      "pitch": 79,
+      "velocity": 0.5687619678411865,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5m",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 8400,
+      "durationTicks": 240,
+      "pitch": 76,
+      "velocity": 0.6802671515453258,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5n",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 9600,
+      "durationTicks": 199,
+      "pitch": 79,
+      "velocity": 0.7383660665533784,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5o",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 10320,
+      "durationTicks": 270,
+      "pitch": 79,
+      "velocity": 0.487698449190837,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196951,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5p",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 11520,
+      "durationTicks": 286,
+      "pitch": 81,
+      "velocity": 0.6169767417618236,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196990,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5q",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 13200,
+      "durationTicks": 270,
+      "pitch": 79,
+      "velocity": 0.4525257666916586,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196990,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    },
+    {
+      "id": "growth-mx91al8b-5r",
+      "trackId": "melody-mx91al82-4c",
+      "startTick": 14400,
+      "durationTicks": 286,
+      "pitch": 81,
+      "velocity": 0.6851515081990439,
+      "extensions": {
+        "codex.inspiration": {
+          "version": "1.1.0",
+          "seed": 1630196990,
+          "template": "lite-jazz-m2",
+          "intent": "靈感"
+        }
+      }
+    }
+  ],
+  "assistance": {
+    "mode": "greenhouse",
+    "pitchSnap": "scale",
+    "timeSnapTicks": 120,
+    "rootPitchClass": 0,
+    "scaleIntervals": [
+      0,
+      2,
+      4,
+      5,
+      7,
+      9,
+      11
+    ]
+  },
+  "extensions": {
+    "codex.liteGenre": {
+      "id": "jazz",
+      "version": 1
+    },
+    "codex.liteMaterial": {
+      "id": "lite-jazz-d3",
+      "version": 2
+    },
+    "codex.liteHarmonyFit": {
+      "version": 3,
+      "sourceId": "selection-mx91al8b-5s",
+      "policy": "actual chord tones, stable long notes, maximum nearby melodic leap; unknown regions remain unharmonized"
+    },
+    "codex.gardenOperation": {
+      "operation": "dance",
+      "amount": "sister",
+      "seed": 4284631705,
+      "algorithm": "garden-1.1"
+    },
+    "codex.gardenSelection": {
+      "sourceId": "lite-theme-1630195942-1",
+      "startTick": 15360,
+      "endTick": 30720,
+      "trackIds": [
+        "melody-mx91al82-4c"
+      ]
+    }
+  },
+  "strokes": []
+}

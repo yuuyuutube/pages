@@ -1,0 +1,53 @@
+[
+  {
+    "id": "jazz",
+    "name": "輕柔 Jazz",
+    "seed": 713,
+    "bpm": 88,
+    "bars": 8,
+    "seconds": 21.897278911564626,
+    "rawPeak": 0.1251004934310913,
+    "rawRms": 0.02622832446947663,
+    "previewMatch": {
+      "rmsBefore": 0.02622832446947663,
+      "gain": 1.334435222529425,
+      "estimatedRmsAfter": 0.035,
+      "policy": "bounded RMS approximation, not perceptual loudness certification"
+    },
+    "humanListening": "NOT TESTED"
+  },
+  {
+    "id": "city-pop",
+    "name": "夜晚 City Pop",
+    "seed": 713,
+    "bpm": 104,
+    "bars": 8,
+    "seconds": 19.039433106575963,
+    "rawPeak": 0.16178110241889954,
+    "rawRms": 0.03377991477818266,
+    "previewMatch": {
+      "rmsBefore": 0.03377991477818266,
+      "gain": 1.0361186589672913,
+      "estimatedRmsAfter": 0.035,
+      "policy": "bounded RMS approximation, not perceptual loudness certification"
+    },
+    "humanListening": "NOT TESTED"
+  },
+  {
+    "id": "anime",
+    "name": "明亮動漫流行",
+    "seed": 713,
+    "bpm": 120,
+    "bars": 8,
+    "seconds": 16,
+    "rawPeak": 0.19302897155284882,
+    "rawRms": 0.03664441882185657,
+    "previewMatch": {
+      "rmsBefore": 0.03664441882185657,
+      "gain": 0.9551249856123861,
+      "estimatedRmsAfter": 0.035,
+      "policy": "bounded RMS approximation, not perceptual loudness certification"
+    },
+    "humanListening": "NOT TESTED"
+  }
+]
