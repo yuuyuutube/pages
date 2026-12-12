@@ -17,7 +17,7 @@ export const copy = {
   welcomeBack: '生辰卡收好囉！想換一張也行。',
   empty: '抽屜空空的。來放第一張生辰卡吧～',
   closed: '這扇門還在準備中。我幫你留盞燈～',
-  privacy: '生辰卡留在這台裝置。匯出的檔案要收好喔。',
+  privacy: '匯出會下載含生辰資料的 JSON 檔。請妥善保管，換裝置時可用它還原。',
   storageUnavailable: '這台裝置鎖住抽屜了。這次只會暫存在分頁。',
   save: '生辰卡收好囉！',
   guest: '先用訪客身分坐坐吧～',

@@ -1,4 +1,6 @@
-import { birthStorageNotice } from '../../app/site.js';
+import { openBirthBackup } from '../../cloud/birth-dialog.js';
+import { cloudEvents, cloudStatus } from '../../cloud/client.js';
+import { staticSite, birthStorageNotice } from '../../app/site.js';
 import { config } from '../../app/config.js';
 import { copy } from '../../app/copy.js';
 import { profileTagBadges } from '../../ui/profile-tags.js';
@@ -72,7 +74,7 @@ export function mount({ store, signal }) {
   const importButton = iconButton('import', '匯入生辰卡', () => importInput.click());
   const exportButton = iconButton('export', '匯出所有生辰卡', () => exportProfiles());
   const clearButton = iconButton('trash', '清除本機資料', () => confirmAction({
-    title: '清除本機資料', message: '這台裝置上的生辰卡與音效偏好會一起清除喔。', submit: '清除', signal, returnFocus: create,
+    title: '清除本機資料', message: '會清除目前瀏覽器的生辰卡並重設音效及探索進度。雲端生辰卡副本會保留。', submit: '清除', signal, returnFocus: create,
     run: async () => {
       await store.clear();
       resetSound();
@@ -85,10 +87,17 @@ export function mount({ store, signal }) {
   const previous = iconButton('left', '上一頁', () => flip(-1));
   const next = iconButton('right', '下一頁', () => flip(1));
   const pager = el('div', { class: 'book-pager' }, previous, pagerText, next);
+  const cloud = button('雲端備份', 'outline', () => openBirthBackup(store, cloud, signal));
+  function updateCloud() {
+    const state = cloudStatus();
+    cloud.hidden = staticSite || !state.account || !state.birthBackups;
+  }
+  updateCloud();
+  if (!staticSite) cloudEvents.addEventListener('change', updateCloud, { signal });
   const book = el('div', { class: 'profile-book paper', 'aria-label': '生辰卡冊' }, list, noMatch, empty, pager);
   const node = el('section', { class: 'content-wrap profile-page' },
     el('div', { class: 'page-heading' }, title,
-      el('div', { class: 'page-actions' }, importInput, importButton, exportButton, clearButton)),
+      el('div', { class: 'page-actions' }, importInput, importButton, exportButton, clearButton, cloud)),
     search.node, book, insights,
     el('div', { class: 'page-footer' }, create));
   node.addEventListener('create-profile', () => { editProfile(store, signal, undefined, create); });

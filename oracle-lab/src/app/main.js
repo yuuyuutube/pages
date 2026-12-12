@@ -1,3 +1,4 @@
+import { cloudNotice } from '../cloud/availability.js';
 import { staticSite } from './site.js';
 import { bondApp } from './bond-apps.js';
 import { href, routes } from './config.js';
@@ -66,9 +67,10 @@ if (login) {
   login.addEventListener('click', () => openCloudDialog(login, page?.signal));
   cloudEvents.addEventListener('change', () => {
     const state = cloudStatus();
-    login.textContent = state.account ? '已登入' : state.configured ? 'LINE 登入' : '進度同步';
-    login.dataset.state = state.account ? state.status === '已同步' ? 'synced' : 'pending' : state.configured ? 'ready' : 'local';
-    login.title = state.account ? state.status === '訪客' ? '準備同步' : state.status : '登入與進度同步';
+    const paused = state.availability !== 'ready';
+    login.textContent = paused ? '雲端暫停' : state.account ? '已登入' : state.configured ? 'LINE 登入' : '進度同步';
+    login.dataset.state = paused ? 'pending' : state.account ? state.status === '已同步' ? 'synced' : 'pending' : state.configured ? 'ready' : 'local';
+    login.title = paused ? cloudNotice(state.availability) : state.account ? state.status === '訪客' ? '準備同步' : state.status : '登入與進度同步';
   });
 }
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },

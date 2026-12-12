@@ -228,8 +228,21 @@ svg { display: block; }
 }
 .dialog-header h2 { overflow-wrap: anywhere; }
 .dialog-body { padding: 16px; }
+/* Form controls participate in a vertical rhythm even when an optional error is hidden. */
+.dialog-body:where(:has(> .field, > .checkbox)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.dialog-body > .checkbox, .dialog-body [role="group"] > .checkbox {
+  max-inline-size: 100%;
+  text-align: start;
+  white-space: normal;
+}
+.checkbox > .check-mark { flex: none; }
 .dialog-copy { overflow-wrap: anywhere; }
-.dialog-actions { display: flex; justify-content: flex-end; align-items: center; gap: 9px; margin-top: 18px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 9px; margin-top: 18px; }
+.dialog-body:where(:has(> .field, > .checkbox)) > :where(p, .dialog-actions) { margin-block: 0; }
 .quick-body { display: grid; gap: 14px; }
 .quick-options { display: grid; }
 .quick-option {
@@ -432,3 +445,18 @@ svg { display: block; }
 .cloud-status-item > span, .cloud-storage-hint { color: var(--mute); font-size: .8125rem; }
 .cloud-status-item[data-state="synced"] { background: #e9f1e9; border-inline-start-color: #30634c; color: #234c39; }
 .cloud-status-item[data-state="pending"] { background: #f8efe0; border-inline-start-color: #8a5e27; color: #654216; }
+
+.profile-page .page-actions:has(.button:not([hidden])) { flex-wrap: wrap; }
+.birth-backup-sections { display: grid; gap: 1rem; margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.birth-backup-sections section + section { border-top: 1px solid var(--line); padding-top: .75rem; }
+.birth-backup-sections h3 { margin: 0; }
+.birth-backup-list { display: grid; gap: 6px; margin-block: .75rem; }
+.birth-backup-card, .birth-backup-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .6rem;
+  overflow-wrap: anywhere;
+}
+.birth-backup-card { border: 1px solid var(--line); background: var(--card); padding: .5rem; }
+.birth-backup-label { flex: 1; min-width: min(12rem, 100%); }

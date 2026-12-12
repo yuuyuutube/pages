@@ -477,9 +477,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .bazi-cycles button[aria-pressed="true"] { background: #e3edf0; border-color: var(--blue); }
 .bazi-year-form { display: flex; align-items: end; gap: 8px; margin-bottom: 12px; }
 .bazi-year-content { display: grid; gap: 7px; }
-.bazi-export { display: grid; }
-.bazi-export .inline-tools, .bazi-export input { margin-top: 8px; }
-.bazi-export .inline-tools { flex-wrap: wrap; }
 .bazi-reveal .bazi-pillar { animation: bazi-seal .5s calc(var(--seal) * 340ms + 140ms) both var(--ease-out); }
 .bazi-reveal .bazi-detail { animation: bazi-reveal-facts .44s 1.55s both; }
 .bazi-output:has(.bazi-reveal) .bazi-grid { animation: bazi-reveal-facts .44s 1.92s both; }
@@ -623,8 +620,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .zi-schedule small { font-size: 11px; color: var(--mute); }
 .zi-book-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 7px 7px; gap: 4px 8px; }
 .zi-book > a { display: inline-block; margin-top: 9px; font-size: 13px; }
-.zi-export { display: grid; gap: 4px; }
-.zi-export .inline-tools { flex-wrap: wrap; margin-top: 8px; }
 .zi-map-output[data-reveal="0"] .zi-palace { animation: zi-palace-in .22s calc(var(--reveal) * 16ms) both var(--ease-out); }
 .zi-map-output[data-reveal="0"] :is(.zi-chart-badges, .zi-center, .zi-purple-star),
 .zi-map-output:is([data-reveal="0"], [data-reveal="1"]) .zi-purple-star,
@@ -829,7 +824,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .directions-references { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 12px; font-size: 13px; }
 .directions-references a { text-decoration: underline; text-underline-offset: .18em; }
 .directions-source { margin-top: 8px; }
-.directions-export .inline-tools { flex-wrap: wrap; margin-top: 8px; }
 @media (max-width: 720px) {
   .directions-chart { grid-template-columns: minmax(0, 1fr); }
   .directions-sector { order: -1; border-top: 0; border-bottom: 1px solid var(--line); }
@@ -1022,7 +1016,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
   font-size: 14px;
 }
 .astro-window ul { margin-top: 8px; }
-.astro-export .inline-tools { flex-wrap: wrap; margin-top: 8px; }
 @media (max-width: 730px) { .astro-chart-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) {
   .astro-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1119,7 +1112,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .hd-channel-meaning, .hd-knowledge-sources { font-size: 13px; }
 .hd-knowledge-sources { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 5px; }
 .hd-knowledge-sources a { text-decoration: underline; text-underline-offset: .18em; }
-.hd-export .inline-tools { margin-block-start: 8px; flex-wrap: wrap; }
 @media (max-width: 720px) {
   .hd-graph-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1190,7 +1182,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .suyao-sources a { text-decoration: underline; text-underline-offset: .18em; }
 .suyao-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 5px; margin-top: 7px; padding: 0; list-style: none; }
 .suyao-dates .button { justify-content: space-between; width: 100%; padding-inline: 8px; font-size: 12px; }
-.suyao-export-actions { margin-top: 8px; }
 @media (max-width: 710px) {
   .suyao-diagram { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1268,7 +1259,6 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .num-method-differences dd { margin: 0; }
 .num-sources { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; }
 .num-sources a { text-decoration: underline; text-underline-offset: .18em; }
-.num-export-actions { flex-wrap: wrap; margin-top: 8px; }
 @media (max-width: 480px) {
   .num-card, .num-cycle-summary > div { padding: 8px; }
   .num-card-grid, .num-birth-layout { grid-template-columns: 1fr; }
@@ -1927,8 +1917,7 @@ a.chapter:hover { border-color: var(--blue); background: #fff; }
 .group-member-options { display: grid; gap: 2px; max-height: 36vh; overflow-y: auto; }
 .member-fiction { display: inline-flex; margin-inline-start: 6px; color: var(--mute); }
 .member-fiction .icon { width: 14px; height: 14px; }
-.bond-export { display: grid; gap: 12px; }
-.bond-export .export-options { display: grid; gap: 2px; }
+.bond-export .export-options { display: grid; gap: 8px; }
 .bond-export .export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .bond-legend { padding: 12px 16px; border: 1px solid var(--line); background: var(--paper); }

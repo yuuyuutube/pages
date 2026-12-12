@@ -1,3 +1,4 @@
+import { cloudNotice } from './availability.js';
 import { staticSite, formalSiteUrl, birthStorageNotice } from '../app/site.js';
 import { el } from '../ui/dom.js';
 import { button } from '../ui/buttons.js';
@@ -17,8 +18,10 @@ export function openCloudDialog(trigger, signal) {
   const storageHint = el('p', { class: 'cloud-storage-hint' });
   const feedback = el('p', { role: 'status' });
   const login = el('a', { class: 'button primary', href: loginUrl.href }, '使用 LINE 登入');
+  const blockedLogin = el('button', { class: 'button primary', type: 'button', disabled: true, hidden: true }, 'LINE 登入暫停');
   const logout = button('登出', 'outline', () => perform(logoutCloud, '已登出。'));
   const retry = button('重新同步', 'outline', () => { void refreshCloud(); });
+  const check = button('重試連線', 'outline', () => { void refreshCloud(); });
   const file = el('input', { type: 'file', accept: '.json,application/json', 'aria-label': '匯入進度檔' });
   file.hidden = true;
   const chooseFile = button('匯入進度檔', 'outline', () => file.click());
@@ -32,27 +35,38 @@ export function openCloudDialog(trigger, signal) {
   const dialog = openDialog({ title: staticSite ? '本機進度備份' : 'LINE 登入與進度同步', signal, returnFocus: trigger,
     content: el('div', { class: 'dialog-body cloud-dialog' }, staticSite ? null : status, storageHint,
       el('p', {}, staticSite ? '匯出這個瀏覽器的探索進度、導覽紀錄和音效偏好。生辰卡請在「我的生辰卡」另外備份。' : birthStorageNotice),
-      el('div', { class: 'inline-tools' }, login, retry, logout, staticSite ? el('a', { class: 'button outline', href: formalSiteUrl }, '前往正式站') : null),
+      el('div', { class: 'inline-tools' }, login, blockedLogin, retry, logout, check, staticSite ? el('a', { class: 'button outline', href: formalSiteUrl }, '前往正式站') : null),
       el('div', { class: 'inline-tools' }, download, chooseFile, file), fileName, feedback, policies) });
+
+  let busy = false;
 
   /** @param {() => Promise<unknown>} action @param {string} done */
   async function perform(action, done) {
-    logout.disabled = chooseFile.disabled = file.disabled = download.disabled = true;
+    busy = true;
+    render();
     feedback.textContent = '';
     try { await action(); feedback.textContent = done; }
-    catch { feedback.textContent = '操作未完成，請檢查網路或進度檔後重試。'; }
-    finally { logout.disabled = chooseFile.disabled = file.disabled = download.disabled = false; }
+    catch (error) { feedback.textContent = error instanceof Error && action === logoutCloud ? error.message : '操作未完成，請檢查網路或進度檔後重試。'; }
+    finally { busy = false; render(); }
   }
 
   function render() {
     const state = cloudStatus();
-    identity.textContent = state.account ? '已使用 LINE 登入' : '訪客';
-    syncValue.textContent = !state.account ? '僅此裝置' : state.status === '訪客' ? '準備同步' : state.status.split('，')[0];
-    sync.dataset.state = !state.account ? 'local' : state.status === '已同步' ? 'synced' : 'pending';
-    storageHint.textContent = state.status.includes('，') ? '進度已儲存在此裝置，恢復連線後會再同步。' : '';
-    retry.disabled = state.status === '同步中';
-    login.hidden = !state.configured || Boolean(state.account);
+    const paused = state.availability !== 'ready';
+    const blocked = state.availability === 'quota' || state.availability === 'offline';
+    identity.textContent = state.account ? paused ? '使用本機帳號資料' : '已使用 LINE 登入'
+      : state.expired ? '登入已過期' : '訪客';
+    syncValue.textContent = paused ? '雲端暫停' : !state.account ? '僅此裝置' : state.status === '訪客' ? '準備同步' : state.status;
+    sync.dataset.state = paused ? 'pending' : !state.account ? 'local' : state.status === '已同步' ? 'synced' : 'pending';
+    storageHint.textContent = staticSite ? '' : paused ? cloudNotice(state.availability)
+      : state.expired && !state.account ? '請重新登入同一個 LINE 帳號，以開啟既有的帳號資料。' : '';
+    login.hidden = staticSite || paused || !state.configured || Boolean(state.account);
+    blockedLogin.hidden = staticSite || !paused || Boolean(state.account);
     logout.hidden = retry.hidden = !state.account;
+    check.hidden = staticSite || state.availability !== 'unavailable';
+    logout.disabled = busy || paused;
+    retry.disabled = busy || blocked || state.status === '同步中';
+    chooseFile.disabled = file.disabled = download.disabled = busy;
   }
   cloudEvents.addEventListener('change', render, { signal: scope.signal });
   dialog.addEventListener('close', () => scope.abort(), { once: true });

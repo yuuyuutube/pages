@@ -1,4 +1,4 @@
-import { birthStorageNotice } from './site.js';
+import { birthStorageNotice, staticSite } from './site.js';
 // 各頁的導覽腳本。店員講主要內容，小鳥在 aside 補一句旁白。
 // 改了某頁的腳本、想讓看過的人再看一次時，把那一頁的 version 加 1。
 import { bondApp, bondApps } from './bond-apps.js';
@@ -167,7 +167,7 @@ const systems = {
 /** @type {Record<string, Tour>} */
 const pageTours = {
   home: {
-    id: 'home', version: 1, steps: [
+    id: 'home', version: 2, steps: [
       { target: '.desk', title: '歡迎來到生辰篇', text: '我是這裡的櫃台員。這個網站用公開的曆法與天文資料，把各種命理體系的排盤攤開給你看。',
         aside: '啾！（小鳥說：點書堆可以聽小知識，點我會跟你打招呼。）' },
       { target: ['.desk-action', '.home-mine'], title: '先留一張生辰卡', text: birthStorageNotice },
@@ -175,19 +175,23 @@ const pageTours = {
       { target: '.chapter-bond', title: '緣分篇', text: '想看兩個人或一群人的關係，從這裡進去。' },
       { target: '.profile-trigger', title: '切換人物', text: '不管在哪一頁，按這裡都能換成另一張生辰卡，頁面會用新的人重算。' },
       { target: '[aria-label="展示所有篇目"]', title: '篇目選單', text: '在任何一頁都能從這裡跳到其他篇。' },
-      { target: '.nav-login', title: '登入', text: '登入和購買報告還在準備中，免費排盤不需要登入。' },
+      { target: '.nav-login', title: staticSite ? '進度備份' : 'LINE 登入與同步', text: staticSite
+        ? '可在這裡匯出或匯入探索進度。生辰卡另在「我的生辰卡」備份。'
+        : '免費排盤可用訪客模式。用 LINE 登入後可同步探索進度、導覽紀錄和音效；生辰卡可在卡冊手動備份。' },
       replay,
     ],
   },
   profiles: {
-    id: 'profiles', version: 1, steps: [
+    id: 'profiles', version: 2, steps: [
       { target: 'main .page-heading h1', title: '我的生辰卡', text: birthStorageNotice },
       { target: byText('main button, main a', /^新增生辰卡$/), title: '新增生辰卡', text: '填暱稱和出生日期就能開始；補上出生時間、傳統排盤參數和出生地，可以算的篇會更多。' },
       { target: 'main .profile-book', title: '卡片本', text: '左右翻頁瀏覽卡片。每張卡可以編輯、複製、設成預設，或單獨匯出。' },
       { target: 'main .profile-complete', title: '資料完整度', text: '看看還缺哪些資料，以及補上之後能多算哪幾篇。' },
       { target: 'main .profile-coincidence', title: '卡片之間的巧合', text: '有兩張以上的卡時，這裡會列出彼此生日的巧合。' },
-      { target: ['main [aria-label="匯出所有生辰卡"]', 'main label:has(input[type=file])'], title: '備份與匯入', text: '換裝置或清瀏覽器前，記得先匯出備份；之後可以再匯入回來。',
+      { target: ['main [aria-label="匯出所有生辰卡"]', 'main [aria-label="匯入生辰卡"]'], title: '備份與匯入', text: '換裝置或清瀏覽器前，記得先匯出備份；之後可以再匯入回來。',
         aside: '啾！（小鳥說：清除瀏覽器資料會連生辰卡一起清掉喔。）' },
+      { target: byText('main button', /^雲端備份$/), title: '手動備份生辰卡',
+        text: '可勾選或全選生辰卡，確認後上傳到目前的 LINE 帳號，最多 10 張。換裝置後，用同一帳號在這裡還原。刪除雲端副本會保留本機卡片。' },
       replay,
     ],
   },

@@ -162,6 +162,29 @@ export class ProfileStore extends EventTarget {
     return this.#write((state) => mergeProfiles(state, backup));
   }
 
+  /** @param {{ card: import('./contracts.js').Profile; expectedUpdatedAt: string | null }[]} entries */
+  restoreCloudCards(entries) {
+    return this.#write((state) => {
+      const profiles = new Map(state.profiles.map((card) => [card.id, card]));
+      for (const { card, expectedUpdatedAt } of entries) {
+        const existing = profiles.get(card.id);
+        if ((existing?.updatedAt ?? null) !== expectedUpdatedAt) {
+          throw new Error('本機的生辰卡已變更。請重新開啟備份視窗後再還原。');
+        }
+        if (!existing) {
+          profiles.set(card.id, card);
+          continue;
+        }
+        const oldPlace = existing.birth.place;
+        const place = card.birth.place;
+        const samePlace = oldPlace.timeZone === place.timeZone
+          && oldPlace.latitude === place.latitude && oldPlace.longitude === place.longitude;
+        profiles.set(card.id, makeProfile(card.nickname, { ...card.birth, place: samePlace ? oldPlace : place }, existing, card.tags));
+      }
+      return { ...state, profiles: [...profiles.values()] };
+    });
+  }
+
   clear() { return this.#write(emptyProfiles); }
 }
 
