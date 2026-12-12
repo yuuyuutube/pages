@@ -1,3 +1,4 @@
+import { staticSite } from './site.js';
 import { bondApp } from './bond-apps.js';
 import { href, routes } from './config.js';
 import { openChapterMenu } from './chapter-menu.js';
@@ -59,13 +60,15 @@ function renderSound() {
 renderSound();
 window.addEventListener('oracle:soundchange', renderSound);
 const login = commerceMode() === 'off'
-  ? el('button', { class: 'nav-login', type: 'button', 'aria-haspopup': 'dialog' }, '進度同步')
+  ? el('button', { class: 'nav-login', type: 'button', 'aria-haspopup': 'dialog' }, staticSite ? '進度備份' : '進度同步')
   : null;
 if (login) {
   login.addEventListener('click', () => openCloudDialog(login, page?.signal));
   cloudEvents.addEventListener('change', () => {
     const state = cloudStatus();
     login.textContent = state.account ? '已登入' : state.configured ? 'LINE 登入' : '進度同步';
+    login.dataset.state = state.account ? state.status === '已同步' ? 'synced' : 'pending' : state.configured ? 'ready' : 'local';
+    login.title = state.account ? state.status === '訪客' ? '準備同步' : state.status : '登入與進度同步';
   });
 }
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
@@ -79,7 +82,7 @@ document.querySelector('.skip-link')?.addEventListener('click', (event) => {
   main.focus();
 });
 
-if (login) {
+if (login && !staticSite) {
   startCloud();
   await new Promise((resolve) => { void refreshCloud(() => resolve(undefined)); });
   if (new URL(location.href).searchParams.get('line') === 'failed') {
@@ -89,8 +92,8 @@ if (login) {
     announce('LINE 登入未完成，請再試一次。');
   }
 }
-const localAccount = login ? cloudStatus().account : null;
-if (login) cloudEvents.addEventListener('change', () => {
+const localAccount = login && !staticSite ? cloudStatus().account : null;
+if (login && !staticSite) cloudEvents.addEventListener('change', () => {
   if (cloudStatus().account !== localAccount) location.reload();
 });
 const store = await ProfileStore.open(localAccount ?? '');

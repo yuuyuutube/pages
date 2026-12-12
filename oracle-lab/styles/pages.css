@@ -177,7 +177,8 @@
   gap: 10px;
   margin-bottom: 18px;
 }
-.page-actions, .inline-tools { display: flex; gap: 6px; align-items: center; }
+.page-actions, .inline-tools { display: flex; gap: 8px 6px; align-items: center; }
+.inline-tools:has(> .button.outline) { flex-wrap: wrap; }
 .page-footer { display: flex; justify-content: center; margin-top: 22px; }
 .profile-book { min-height: 255px; padding: clamp(12px, 3vw, 23px); touch-action: pan-y; }
 .profile-empty { min-height: 225px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }

@@ -1,3 +1,4 @@
+import { birthStorageNotice } from '../../app/site.js';
 import { config } from '../../app/config.js';
 import { copy } from '../../app/copy.js';
 import { profileTagBadges } from '../../ui/profile-tags.js';
@@ -202,7 +203,7 @@ export function mount({ store, signal }) {
         el('span', { class: 'profile-meter', 'aria-hidden': 'true' }, el('span', { style: `inline-size: ${(ready / total * 100).toFixed(1)}%` })),
         gaps.length ? el('ul', {}, ...gaps.map(({ item, chapters: names }) =>
           el('li', {}, el('strong', {}, `缺${item}`), `：影響 ${names.join('、')}`))) : el('p', {}, '所有已開放篇目都能完整計算。'),
-        npcTip('profiles-local', '生辰卡只存在這台裝置的瀏覽器裡，不會上傳。換裝置或清除瀏覽器資料前，記得先匯出備份。')));
+        npcTip('profiles-local', birthStorageNotice)));
     }
     if (state.profiles.length > 1) {
       /** @type {Map<string, number>} */

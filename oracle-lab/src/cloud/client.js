@@ -1,3 +1,4 @@
+import { staticSite } from '../app/site.js';
 import { accountFormat, validateProgress } from './schema.js';
 import { activate, activeAccount, apply, progressEvents, snapshot } from './local.js';
 
@@ -30,7 +31,7 @@ const headers = (account) => ({ 'Content-Type': 'application/json', 'X-Oracle-Ac
 
 /** @param {() => void} [sessionReady] */
 export async function refreshCloud(sessionReady) {
-  if (stopped) { sessionReady?.(); return; }
+  if (staticSite || stopped) { sessionReady?.(); return; }
   if (running) { queued = true; sessionReady?.(); return; }
   running = true;
   const version = generation;
@@ -47,6 +48,7 @@ export async function refreshCloud(sessionReady) {
     sessionReady?.();
     if (stopped || version !== generation) return;
     if (!account) { report('訪客'); return; }
+    report('同步中');
     const result = await request('progress', {
       method: 'POST', headers: headers(account), body: JSON.stringify(snapshot(account)),
     });
@@ -96,7 +98,11 @@ export function startCloud() {
   window.addEventListener('online', schedule);
   window.addEventListener('pageshow', schedule);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
-  progressEvents.addEventListener('edit', () => { if (activeAccount()) schedule(); });
+  progressEvents.addEventListener('edit', () => {
+    if (!activeAccount()) return;
+    report('待同步');
+    schedule();
+  });
   progressEvents.addEventListener('change', () => cloudEvents.dispatchEvent(new Event('change')));
 }
 

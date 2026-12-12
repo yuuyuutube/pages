@@ -1,3 +1,4 @@
+import { birthStorageNotice } from './site.js';
 // 各頁的導覽腳本。店員講主要內容，小鳥在 aside 補一句旁白。
 // 改了某頁的腳本、想讓看過的人再看一次時，把那一頁的 version 加 1。
 import { bondApp, bondApps } from './bond-apps.js';
@@ -169,7 +170,7 @@ const pageTours = {
     id: 'home', version: 1, steps: [
       { target: '.desk', title: '歡迎來到生辰篇', text: '我是這裡的櫃台員。這個網站用公開的曆法與天文資料，把各種命理體系的排盤攤開給你看。',
         aside: '啾！（小鳥說：點書堆可以聽小知識，點我會跟你打招呼。）' },
-      { target: ['.desk-action', '.home-mine'], title: '先留一張生辰卡', text: '生辰卡只存在你的瀏覽器裡，不會傳到伺服器。資料越完整，能算的篇就越多。' },
+      { target: ['.desk-action', '.home-mine'], title: '先留一張生辰卡', text: birthStorageNotice },
       { target: '.chapter-index', title: '生辰篇目', text: '每一篇是一種體系。上方是今天的曆法小卡，下面依序列出各篇，看過的會記下來。' },
       { target: '.chapter-bond', title: '緣分篇', text: '想看兩個人或一群人的關係，從這裡進去。' },
       { target: '.profile-trigger', title: '切換人物', text: '不管在哪一頁，按這裡都能換成另一張生辰卡，頁面會用新的人重算。' },
@@ -180,7 +181,7 @@ const pageTours = {
   },
   profiles: {
     id: 'profiles', version: 1, steps: [
-      { target: 'main .page-heading h1', title: '我的生辰卡', text: '所有生辰卡都放在這裡，只存在這台裝置的瀏覽器中。' },
+      { target: 'main .page-heading h1', title: '我的生辰卡', text: birthStorageNotice },
       { target: byText('main button, main a', /^新增生辰卡$/), title: '新增生辰卡', text: '填暱稱和出生日期就能開始；補上出生時間、傳統排盤參數和出生地，可以算的篇會更多。' },
       { target: 'main .profile-book', title: '卡片本', text: '左右翻頁瀏覽卡片。每張卡可以編輯、複製、設成預設，或單獨匯出。' },
       { target: 'main .profile-complete', title: '資料完整度', text: '看看還缺哪些資料，以及補上之後能多算哪幾篇。' },

@@ -375,3 +375,60 @@ svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.cloud-file-name {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--mute);
+  font-size: .85rem;
+}
+.cloud-policy-links, .policy-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+}
+.cloud-policy-links {
+  border-top: 1px solid var(--line);
+  padding-top: .8rem;
+  font-size: .85rem;
+}
+.cloud-policy-links a, .policy-page a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.policy-page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 64px) var(--edge);
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.policy-page article {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--paper-shadow);
+  margin-top: 1.5rem;
+  padding: clamp(16px, 4vw, 40px);
+}
+.policy-page h1 { margin: 0; }
+.policy-page h2 { margin: 1.5rem 0 .5rem; font-size: 1.1rem; }
+.policy-page p { margin: .5rem 0; }
+.policy-date { color: var(--mute); font-size: .9rem; }
+
+.cloud-dialog { display: grid; gap: 12px; }
+.cloud-dialog > p { margin: 0; }
+.cloud-dialog > p:empty { display: none; }
+.cloud-dialog .inline-tools { gap: 10px 8px; }
+.cloud-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cloud-status-item {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-inline-start-width: 3px;
+  padding: 8px 10px;
+  background: var(--card);
+}
+.cloud-status-item > span, .cloud-storage-hint { color: var(--mute); font-size: .8125rem; }
+.cloud-status-item[data-state="synced"] { background: #e9f1e9; border-inline-start-color: #30634c; color: #234c39; }
+.cloud-status-item[data-state="pending"] { background: #f8efe0; border-inline-start-color: #8a5e27; color: #654216; }

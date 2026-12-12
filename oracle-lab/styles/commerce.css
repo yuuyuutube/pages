@@ -56,10 +56,13 @@
 }
 .account-order-id { font-size: .8125rem; color: var(--mute); }
 
-/* 公開網站的登入預告：停用狀態，兩行小字。 */
-.nav-login { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 36px; padding: 2px 10px;
-  border: 1px dashed rgb(36 34 31 / .35); border-radius: 999px; background: transparent; color: var(--mute); font: inherit; font-size: .8125rem; line-height: 1.15; cursor: not-allowed; white-space: nowrap; }
-.nav-login small { font-size: .6875rem; }
+/* 登入與進度同步入口。 */
+.nav-login { display: inline-flex; gap: 5px; align-items: center; justify-content: center; min-height: 36px; padding: 2px 10px;
+  border: 1px dashed rgb(36 34 31 / .35); border-radius: 999px; background: transparent; color: var(--mute); font: inherit; font-size: .8125rem; line-height: 1.15; cursor: pointer; white-space: nowrap; }
+.nav-login:hover { background: var(--paper); color: var(--ink); }
+.nav-login:is([data-state="synced"], [data-state="pending"]) { border-style: solid; color: var(--ink); }
+.nav-login:is([data-state="synced"], [data-state="pending"])::before { content: ""; inline-size: 7px; block-size: 7px; border: 1px solid currentColor; border-radius: 50%; }
+.nav-login[data-state="synced"]::before { background: #30634c; color: #30634c; }
 .report-entry-soon .button[disabled] { cursor: not-allowed; opacity: .6; }
 @media (max-width: 420px) { .nav-login { padding: 2px 6px; font-size: .75rem; } .nav-login small { font-size: .625rem; } }
 @media (max-width: 360px) { .nav-login { padding: 1px 4px; font-size: .6875rem; } .nav-login small { font-size: .5625rem; }

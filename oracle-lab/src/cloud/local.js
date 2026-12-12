@@ -1,3 +1,4 @@
+import { staticSite } from '../app/site.js';
 import { accountFormat, chapterIds, fields, mergeProgress, tourIds, validateProgress } from './schema.js';
 
 /** @typedef {import('./schema.js').Progress} Progress */
@@ -25,6 +26,7 @@ function read(key) {
 }
 
 export function activeAccount() {
+  if (staticSite) return null;
   const account = get(activeKey);
   return account && accountFormat.test(account) ? account : null;
 }
