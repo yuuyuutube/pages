@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<script>
+  // Relative paths (css/, js/, media/) need the folder URL to end with "/".
+  if (/\/showroom$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>從白晝走進暗房 — 線上展間</title>
+<meta name="description" content="一間線上 3D 美術館：從敞向天空的白晝展廳走進全黑的暗房，觀看十八件 p5.js 生成式作品與十七件 GLSL 即時運算作品。">
+<meta name="theme-color" content="#efede8">
+<link rel="canonical" href="https://yuuyuutube.github.io/pages/artworks/showroom/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="從白晝走進暗房">
+<meta property="og:title" content="從白晝走進暗房 — 線上 3D 展間">
+<meta property="og:description" content="一間線上 3D 美術館：從敞向天空的白晝展廳走進全黑的暗房，觀看十八件 p5.js 生成式作品與十七件 GLSL 即時運算作品。">
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/artworks/showroom/">
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/artworks/showroom/assets/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="從白晝走進暗房：沙色地面的露天展廳，取景窗外的沙原上有兩只被沙半掩的紅色陶罐，天空劃過流動的風之光跡，右牆掛著色面作品，左側長廊通向暗房。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="從白晝走進暗房 — 線上 3D 展間">
+<meta name="twitter:description" content="一間線上 3D 美術館：從敞向天空的白晝展廳走進全黑的暗房，觀看十八件 p5.js 生成式作品與十七件 GLSL 即時運算作品。">
+<meta name="twitter:image" content="https://yuuyuutube.github.io/pages/artworks/showroom/assets/og-image.jpg">
+<meta name="twitter:image:alt" content="從白晝走進暗房：沙色地面的露天展廳，取景窗外的沙原上有兩只被沙半掩的紅色陶罐，天空劃過流動的風之光跡，右牆掛著色面作品，左側長廊通向暗房。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%23efede8'/%3E%3Crect x='16' width='16' height='32' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/showroom.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+
+<!-- Entrance: title, statement, loading progress -->
+<section id="lobby" aria-labelledby="ex-title">
+  <div class="lobby-inner">
+    <p class="overline"><span id="ex-kicker">線上展覽</span> · <span id="ex-year">2026</span></p>
+    <h1 id="ex-title">從白晝走進暗房</h1>
+    <p class="title-en" id="ex-title-en">FROM DAYLIGHT INTO THE DARKROOM</p>
+    <p class="statement" id="ex-statement"></p>
+    <div class="progress" role="progressbar" aria-label="展間載入進度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="bar"><i id="progress-bar"></i></span>
+      <span class="progress-label" id="progress-label">展間準備中</span>
+    </div>
+    <div class="lobby-actions">
+      <button type="button" id="enter" class="primary" disabled>進入展覽</button>
+      <button type="button" id="lobby-list" class="quiet">作品列表</button>
+    </div>
+    <p class="notice" id="notice" role="alert" hidden></p>
+  </div>
+</section>
+
+<!-- Corner controls: only three entries -->
+<nav id="corner" aria-label="展間工具" hidden>
+  <button type="button" id="btn-mode" aria-pressed="false"><span class="mode-a">點擊移動</span><span class="sep" aria-hidden="true">／</span><span class="mode-b">自由行走</span></button>
+  <button type="button" id="btn-list" aria-haspopup="dialog">作品列表</button>
+</nav>
+
+<p id="hint" role="status" aria-live="polite" hidden></p>
+<button type="button" id="minimap" aria-label="小地圖：開啟導覽圖" aria-haspopup="dialog" hidden></button>
+<nav id="strip" aria-label="本廳作品" hidden>
+  <p id="strip-hall" aria-live="polite"></p>
+  <div class="strip-row">
+    <button type="button" id="strip-prev" class="strip-arrow" aria-label="前五件">‹</button>
+    <div id="strip-track"></div>
+    <button type="button" id="strip-next" class="strip-arrow" aria-label="後五件">›</button>
+  </div>
+</nav>
+<div id="crosshair" aria-hidden="true" hidden></div>
+<div id="joystick" aria-hidden="true" hidden><span class="knob"></span></div>
+<aside id="walkhelp" aria-label="自由行走操作說明" hidden>
+  <p class="wh-keys"><span class="row"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動</span><span class="row"><kbd>Q</kbd><kbd>E</kbd> 轉向</span><span class="row"><kbd>Shift</kbd> 快走</span></p>
+  <p class="wh-mouse"><span class="free">點一下畫面，用滑鼠環顧</span><span class="locked">中央小點對準作品，點擊觀看　<kbd>Esc</kbd> 釋放滑鼠</span></p>
+  <p class="wh-touch"><span>搖桿行走・拖曳畫面環顧</span><span>輕點作品觀看</span></p>
+</aside>
+
+<!-- Museum label for the focused work -->
+<aside id="card" role="dialog" aria-modal="false" aria-labelledby="card-title" hidden>
+  <p class="card-num" id="card-num"></p>
+  <h2 id="card-title"></h2>
+  <p class="card-en" id="card-en"></p>
+  <dl class="card-meta">
+    <div><dt class="sr-only">藝術家</dt><dd id="card-artist"></dd></div>
+    <div><dt class="sr-only">年份</dt><dd id="card-year"></dd></div>
+    <div><dt class="sr-only">媒材</dt><dd id="card-medium"></dd></div>
+  </dl>
+  <p class="card-statement" id="card-statement"></p>
+  <div class="card-actions">
+    <button type="button" id="card-enter" class="primary">進入作品</button>
+    <button type="button" id="card-back">返回</button>
+    <span class="card-step">
+      <button type="button" id="card-prev" aria-label="上一件">‹</button>
+      <button type="button" id="card-next" aria-label="下一件">›</button>
+    </span>
+  </div>
+</aside>
+
+<!-- Plan view -->
+<section id="mapview" class="sheet" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+  <header class="sheet-head">
+    <h2 id="map-title">導覽圖</h2>
+    <button type="button" class="close" data-close>關閉</button>
+  </header>
+  <p class="sheet-note">點選作品即前往該作品前方。</p>
+  <div id="map-svg"></div>
+</section>
+
+<!-- Accessible 2D list -->
+<section id="listview" class="sheet full" role="dialog" aria-modal="true" aria-labelledby="list-title" hidden>
+  <header class="sheet-head">
+    <h2 id="list-title">作品列表</h2>
+    <button type="button" class="close" data-close>關閉</button>
+  </header>
+  <div id="list-body"></div>
+</section>
+
+<!-- Full-screen work viewer -->
+<section id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+  <header>
+    <span id="viewer-title"></span>
+    <button type="button" id="viewer-close">返回展間</button>
+  </header>
+  <iframe id="viewer-frame" title="作品" allow="fullscreen"></iframe>
+</section>
+
+<noscript><p class="noscript">這個展間需要 JavaScript。</p></noscript>
+<script>
+  // ES modules cannot run from file:// — explain instead of failing silently.
+  if (location.protocol === 'file:') {
+    document.addEventListener('DOMContentLoaded', function () {
+      var n = document.getElementById('notice');
+      n.textContent = '此展間需要透過本機伺服器開啟（ES module 無法以 file:// 執行）。請在 repo 根目錄執行「npx serve .」或「python3 -m http.server」，再開啟 /showroom/。';
+      n.hidden = false;
+      document.getElementById('progress-label').textContent = '無法以 file:// 開啟';
+    });
+  }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
