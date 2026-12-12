@@ -1,33 +1,24 @@
 import { chapters } from '../../app/config.js';
+import { saveField, snapshot } from '../../cloud/local.js';
 
 /** @typedef {import('../../app/config.js').Requirement} Requirement */
 /** @typedef {import('../../core/contracts.js').Profile} Profile */
 
-// 探索進度只存篇目 ID，不存任何生辰資料。
-const storageKey = 'oracle-lab.explored';
-const liveIds = new Set(chapters.filter(({ load }) => load).map(({ id }) => id));
+const liveIds = chapters.filter(({ load }) => load).map(({ id }) => id);
 
-/** @returns {string[]} */
 export function exploredIds() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string' && liveIds.has(/** @type {any} */ (id))) : [];
-  } catch {
-    return [];
-  }
+  const progress = snapshot();
+  return liveIds.filter((id) => progress['explored:' + id]?.value === true);
 }
 
-/** 由網址記錄造訪過的篇目。 @param {string} hash */
+/** @param {string} hash */
 export function recordVisit(hash) {
   const id = hash.replace(/^#\/?/, '').split('/')[0];
-  if (!liveIds.has(/** @type {any} */ (id))) return;
-  const seen = exploredIds();
-  if (seen.includes(id)) return;
-  try { localStorage.setItem(storageKey, JSON.stringify([...seen, id])); } catch { /* 儲存功能受限制時不記錄。 */ }
+  if (liveIds.some((key) => key === id) && !exploredIds().some((key) => key === id)) saveField('explored:' + id, true);
 }
 
 export function clearExplored() {
-  try { localStorage.removeItem(storageKey); } catch { /* 儲存功能受限制。 */ }
+  for (const id of exploredIds()) saveField('explored:' + id, false);
 }
 
 const requirementNames = /** @type {const} */ ({ date: '日期', time: '確切時辰', place: '經緯度', parameter: '排盤參數' });

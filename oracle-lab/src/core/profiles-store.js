@@ -8,9 +8,9 @@ export const databaseName = 'oracle-lab';
 export const objectStore = 'documents';
 const key = 'profiles';
 
-export function openDatabase() {
+export function openDatabase(name = databaseName) {
   return /** @type {Promise<IDBDatabase>} */ (new Promise((resolve, reject) => {
-    const request = indexedDB.open(databaseName, 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(objectStore);
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -64,7 +64,7 @@ export class ProfileStore extends EventTarget {
         this.dispatchEvent(new Event('storageerror'));
       };
       if (typeof BroadcastChannel === 'function') {
-        this.#updates = new BroadcastChannel(databaseName);
+        this.#updates = new BroadcastChannel(db.name);
         this.#updates.onmessage = () => {
           transact(db).then((next) => this.#publish(next)).catch(() => this.dispatchEvent(new Event('storageerror')));
         };
@@ -72,16 +72,18 @@ export class ProfileStore extends EventTarget {
     }
   }
 
-  static async open() {
+  static async open(account = '') {
     let database;
     try {
-      database = await openDatabase();
+      database = await openDatabase(account ? `${databaseName}.account.${account}` : databaseName);
       return new ProfileStore(database, await transact(database));
     } catch {
       database?.close();
       return new ProfileStore(null, emptyProfiles());
     }
   }
+
+  get localDatabaseName() { return this.#db?.name ?? databaseName; }
 
   get persistent() { return this.#db !== null; }
   get current() { return this.#state; }

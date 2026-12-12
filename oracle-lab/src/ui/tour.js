@@ -3,6 +3,8 @@
 // 找不到目標的步驟（例如還沒選生辰卡，結果區不存在）會自動略過。
 import { birdFace, face } from './art.js';
 import { el, idFor } from './dom.js';
+import { saveField, snapshot } from '../cloud/local.js';
+import { tourIds } from '../cloud/schema.js';
 
 /** 目標可以是選擇器（多個時取第一個看得到的），或回傳元素的函式（例如依按鈕文字找）。
  * @typedef {{ target?: string | string[] | ((scope: ParentNode) => Element | null | undefined); title: string; text: string; aside?: string }} TourStep */
@@ -34,10 +36,18 @@ function readSeen(store) {
 }
 
 /** @param {Tour} tour @param {KeyStore | null} [store] */
-export const tourSeen = (tour, store = storage()) => (readSeen(store)[tour.id] ?? 0) >= tour.version;
+export const tourSeen = (tour, store) => {
+  if (store !== undefined || !tourIds.includes(tour.id)) return (readSeen(store ?? storage())[tour.id] ?? 0) >= tour.version;
+  return Number(snapshot()['tour:' + tour.id]?.value ?? 0) >= tour.version;
+};
 
 /** @param {Tour} tour @param {KeyStore | null} [store] */
-export function markTourSeen(tour, store = storage()) {
+export function markTourSeen(tour, store) {
+  if (store === undefined && tourIds.includes(tour.id)) {
+    if (!tourSeen(tour)) saveField('tour:' + tour.id, tour.version);
+    return;
+  }
+  if (store === undefined) store = storage();
   try {
     store?.setItem(seenKey, JSON.stringify({ ...readSeen(store), [tour.id]: tour.version }));
   } catch {

@@ -1,33 +1,27 @@
-const key = 'oracle-lab:sound';
-let enabled = false;
+import { progressEvents, saveField, snapshot } from '../cloud/local.js';
+
 /** @type {AudioContext | undefined} */
 let context;
-try { enabled = localStorage.getItem(key) === 'on'; } catch { /* 偏好不可用時保持靜音。 */ }
-window.addEventListener('storage', (event) => {
-  if (event.key !== key && event.key !== null) return;
-  enabled = event.newValue === 'on';
-  window.dispatchEvent(new Event('oracle:soundchange'));
-});
 
-export function soundEnabled() { return enabled; }
+export function soundEnabled() { return snapshot().sound?.value === true; }
+
+for (const type of ['change', 'edit']) {
+  progressEvents.addEventListener(type, () => window.dispatchEvent(new Event('oracle:soundchange')));
+}
 
 export function toggleSound() {
-  enabled = !enabled;
-  try {
-    if (enabled) localStorage.setItem(key, 'on');
-    else localStorage.removeItem(key);
-  } catch { /* 拒絕持久化時，本次操作仍有效。 */ }
+  const enabled = !soundEnabled();
+  saveField('sound', enabled);
   tapSound();
   return enabled;
 }
 
 export function resetSound() {
-  enabled = false;
-  try { localStorage.removeItem(key); } catch { /* 儲存功能受限制。 */ }
+  saveField('sound', false);
 }
 
 export function tapSound() {
-  if (!enabled || typeof AudioContext !== 'function') return;
+  if (!soundEnabled() || typeof AudioContext !== 'function') return;
   try {
     context ??= new AudioContext();
     void context.resume().catch(() => {});

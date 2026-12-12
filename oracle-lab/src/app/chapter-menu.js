@@ -3,11 +3,9 @@ import { chapters, href } from './config.js';
 import { openDialog } from '../ui/dialog.js';
 import { el, idFor } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { exploredIds, recordVisit, requirementLabel } from '../modules/home/progress.js';
+import { exploredIds, requirementLabel } from '../modules/home/progress.js';
 
 // 探索進度：網站一載入就記錄目前與之後造訪的篇目（只存篇目 ID）。
-recordVisit(location.hash);
-window.addEventListener('hashchange', () => recordVisit(location.hash));
 
 const chapterPreviews = /** @type {const} */ ([
   ['時序篇', 'TIME', 'timeline', ['萬年曆', '奇門時空儀', '傳統擇日', '日本吉日曆', '大六壬', '小六壬', '太乙神數', '金口訣', '三式合一', '個人命理日曆']],

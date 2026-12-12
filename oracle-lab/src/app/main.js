@@ -2,6 +2,9 @@ import { bondApp } from './bond-apps.js';
 import { href, routes } from './config.js';
 import { openChapterMenu } from './chapter-menu.js';
 import { copy } from './copy.js';
+import { cloudEvents, cloudStatus, refreshCloud, startCloud } from '../cloud/client.js';
+import { openCloudDialog } from '../cloud/dialog.js';
+import { recordVisit } from '../modules/home/progress.js';
 import { commerceMode } from '../commerce/mode.js';
 import { ProfileStore } from '../core/profiles-store.js';
 import { iconButton, iconLink } from '../ui/buttons.js';
@@ -55,13 +58,18 @@ function renderSound() {
 
 renderSound();
 window.addEventListener('oracle:soundchange', renderSound);
-// 公開網站只預告登入功能：按鈕停用並標示即將開放。Mock 模式從會員中心登入。
-const loginSoon = commerceMode() === 'off'
-  ? el('button', { class: 'nav-login', type: 'button', disabled: '', title: '登入功能即將開放' },
-    el('span', {}, '登入'), el('small', {}, '即將開放'))
+const login = commerceMode() === 'off'
+  ? el('button', { class: 'nav-login', type: 'button', 'aria-haspopup': 'dialog' }, '進度同步')
   : null;
+if (login) {
+  login.addEventListener('click', () => openCloudDialog(login, page?.signal));
+  cloudEvents.addEventListener('change', () => {
+    const state = cloudStatus();
+    login.textContent = state.account ? '已登入' : state.configured ? 'LINE 登入' : '進度同步';
+  });
+}
 const nav = el('nav', { class: 'site-nav', 'aria-label': '全站導覽' },
-  el('div', { class: 'nav-side' }, homeLink, backLink, loginSoon),
+  el('div', { class: 'nav-side' }, homeLink, backLink, login),
   el('div', { class: 'nav-center' }, userButton),
   el('div', { class: 'nav-side nav-tools' }, tourButton, soundButton, chapterButton));
 
@@ -71,7 +79,21 @@ document.querySelector('.skip-link')?.addEventListener('click', (event) => {
   main.focus();
 });
 
-const store = await ProfileStore.open();
+if (login) {
+  startCloud();
+  await new Promise((resolve) => { void refreshCloud(() => resolve(undefined)); });
+  if (new URL(location.href).searchParams.get('line') === 'failed') {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('line');
+    history.replaceState(null, '', clean);
+    announce('LINE 登入未完成，請再試一次。');
+  }
+}
+const localAccount = login ? cloudStatus().account : null;
+if (login) cloudEvents.addEventListener('change', () => {
+  if (cloudStatus().account !== localAccount) location.reload();
+});
+const store = await ProfileStore.open(localAccount ?? '');
 if (!store.persistent) announce(copy.storageUnavailable);
 store.addEventListener('storageerror', () => announce('生辰卡資料庫正在更新。請重新載入。'));
 const updateUser = () => {
@@ -140,6 +162,7 @@ function unavailable(name, found = true) {
 
 /** @param {boolean} [initial] */
 async function navigate(initial = false) {
+  recordVisit(location.hash);
   page?.abort();
   closeTour();
   const currentPage = new AbortController();

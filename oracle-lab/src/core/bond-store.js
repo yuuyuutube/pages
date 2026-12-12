@@ -1,6 +1,6 @@
 import { emptyBond, pruneBond, readBondState } from './bond-model.js';
 import { pairCache } from './bond-engines.js';
-import { databaseName, objectStore, openDatabase } from './profiles-store.js';
+import { objectStore, openDatabase } from './profiles-store.js';
 
 /** @typedef {import('./contracts.js').BondState} BondState */
 /** @typedef {import('./profiles-store.js').ProfileStore} ProfileStore */
@@ -8,7 +8,6 @@ import { databaseName, objectStore, openDatabase } from './profiles-store.js';
 
 // 與生辰卡共用同一個資料庫與 object store，只多一把鑰匙；不升級資料庫版本，也不複製出生資料。
 const key = 'bond';
-const channelName = `${databaseName}-bond`;
 
 /** @param {IDBDatabase} db @param {Change} [change] */
 function transact(db, change) {
@@ -57,7 +56,7 @@ export class BondStore extends EventTarget {
     this.#profiles = profiles;
     this.#versions = new Map(profiles.current.profiles.map(({ id, updatedAt }) => [id, updatedAt]));
     if (db && typeof BroadcastChannel === 'function') {
-      this.#updates = new BroadcastChannel(channelName);
+      this.#updates = new BroadcastChannel(`${db.name}-bond`);
       this.#updates.onmessage = () => { transact(db).then((next) => this.#publish(next)).catch(() => {}); };
     }
     profiles.addEventListener('change', () => this.#syncProfiles());
@@ -79,7 +78,7 @@ export class BondStore extends EventTarget {
     let state = emptyBond();
     if (profiles.persistent) {
       try {
-        database = await openDatabase();
+        database = await openDatabase(profiles.localDatabaseName);
         state = await transact(database);
       } catch {
         database?.close();
