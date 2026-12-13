@@ -11,3 +11,7 @@
 先在來源 repo 產生／確認新的正式發布產物，再將完整公開檔案同步到此目錄，保留目錄結構、音檔、作品資料與 `.nojekyll`。重新將 `https://yuuyuutube.github.io/wild-composer/` 及根相對路徑 `/wild-composer/` 改成此站新網址；檢查主入口與各作品、試聽頁後 commit、push pages main。不要直接把尚未建置的開發分支覆蓋到這裡。
 
 此次遷移核對全部 35 個 HTML 頁面的本地引用，沒有缺漏。瀏覽器存檔仍依各作品原有機制運作；發布檔不包含使用者本機存檔。
+
+## CLAUDE LITE
+
+`claude-lite/` 是 `yuuyuutube/wild-composer` 的 `claude/lite` 建置結果（`npm run build` 的 `dist/`）。來源 commit 與共用程式的雜湊記在 `claude-lite/build-info.json`。更新時整個資料夾換成新的 `dist/`。
