@@ -1,9 +1,9 @@
 {
   "app": "claude-lite",
-  "rev": "d7c5707",
+  "rev": "c43d9e1",
   "core": "85b1d843389f0c9d",
   "collage": "b073c498135dbc90",
-  "at": "2026-12-13T06:49:54.776Z",
+  "at": "2026-12-13T09:32:31.823Z",
   "coreDir": "../01-melody-paint/src",
   "collageDir": "../04-music-collage/src"
 }
