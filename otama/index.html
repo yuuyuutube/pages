@@ -37,8 +37,15 @@
   </nav>
 
   <div class="touch" id="touchLayer" hidden>
-    <div class="ribbon" id="ribbon" aria-label="琴頸（音高）"><i class="mark" id="ribbonMark"></i></div>
-    <div class="pad" id="pad" aria-label="嘴（發聲與開合）"><span></span></div>
+    <div class="ribbon" id="ribbon" aria-label="琴頸（音高）"><i class="mark" id="ribbonMark"></i>
+      <b class="hint end top" id="ribbonHi" aria-hidden="true"></b>
+      <b class="hint mid" id="ribbonHint" aria-hidden="true"></b>
+      <b class="hint end bottom" id="ribbonLo" aria-hidden="true"></b>
+    </div>
+    <div class="pad" id="pad" aria-label="嘴（發聲與開合）"><span></span>
+      <b class="hint main" id="padHint" aria-hidden="true"></b>
+      <b class="hint sub" id="padSub" aria-hidden="true"></b>
+    </div>
   </div>
 
   <aside class="panel" id="panel" hidden aria-label="Performance Lab 設定"></aside>
@@ -50,7 +57,7 @@
       <h1>OTAMA VIRTUOSO</h1>
       <p>連續音高演奏實驗室</p>
       <button id="gateBtn">開始</button>
-      <small>滑鼠上下移動控制音高，按住滑鼠或空白鍵發聲。觸控裝置：一手滑琴頸，一手按嘴。</small>
+      <small id="gateNote">滑鼠上下移動控制音高，按住滑鼠或空白鍵發聲。觸控裝置：一手滑琴頸，一手按嘴。</small>
     </div>
   </div>
 

@@ -14,6 +14,7 @@ import { VOICES, VOICE_IDS } from '../audio/voices.js';
 import { CharacterBody } from '../character/body.js';
 import { MouseAdapter, KeyboardAdapter, TouchAdapter, mockPlayerState, MOCK_STYLES } from '../input/adapters.js';
 import { icon } from './icons.js';
+import { parseUrlOptions } from './url-options.js';
 import concert from '../render/themes/concert.js';
 import toy from '../render/themes/toy.js';
 import textbook from '../render/themes/textbook.js';
@@ -33,12 +34,24 @@ const defaults = {
   challenge: 'turkish-simplified', judge: 'standard', slider: 'off', mouth: 0.6, vibrato: 0,
   levels: { master: 0.9, backing: 0.75, synth: 1 }, touch: 'auto', scheme: 'two-hand', hand: 'right', mock: 'maestro',
 };
-let S = load();
+// URL options (?hand=left, ?mode=auto, ?touch=on) override saved settings for
+// this visit only; save() keeps the stored value for keys a URL pinned until
+// the player changes that setting in the panel.
+const URLOPT = parseUrlOptions(location.search);
+const AUTO = URLOPT.mode === 'auto';
+const stored = load();
+const pinned = new Set(['hand', 'touch'].filter(k => URLOPT[k]));
+let S = { ...stored, ...Object.fromEntries([...pinned].map(k => [k, URLOPT[k]])) };
 function load() {
   try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return { ...defaults, ...s, params: { ...defaults.params, ...(s.params || {}) }, levels: { ...defaults.levels, ...(s.levels || {}) } }; } catch { /* ignore */ }
   return JSON.parse(JSON.stringify(defaults));
 }
-const save = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch { /* private mode */ } };
+const save = () => {
+  const out = { ...S };
+  for (const k of pinned) out[k] = stored[k];
+  try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* private mode */ }
+};
+const unpin = k => pinned.delete(k);
 
 // ── Song Package (read-only) ──────────────────────────────────────────────
 const song = { melody: null, backingUrl: null, startOffsetMs: 0, error: null };
@@ -94,6 +107,7 @@ setInterval(() => { for (const ev of sim.pump(performance.now())) bus.inject(ev)
 
 function applyModel() {
   engine.setModel(S.model, S.params[S.model]);
+  updateTouchHints();
 }
 function applySlider() {
   const p = SLIDER_PRESETS[S.slider] || SLIDER_PRESETS.off;
@@ -294,7 +308,23 @@ function applyTouch() {
   $('touchLayer').hidden = !on;
   $('touchLayer').className = `touch ${S.hand === 'left' ? 'left' : ''}`;
   document.body.classList.toggle('touchmode', on);
+  updateTouchHints();
   resize();
+}
+// Always-on operating hints on the two touch surfaces. They follow the touch
+// scheme (who sounds the note) and the neck direction (invert = down is high).
+const TOUCH_HINTS = {
+  'two-hand': { neck: '上下滑動<br>改變音高', mouth: '按住發聲', mouthSub: '往下拖・嘴張大' },
+  'one-hand': { neck: '按住發聲<br>上下換音', mouth: '控制嘴形', mouthSub: '往下拖・嘴張大' },
+};
+function updateTouchHints() {
+  const t = TOUCH_HINTS[S.scheme] || TOUCH_HINTS['two-hand'];
+  const inv = !!(S.params[S.model] || {}).invert;
+  $('ribbonHint').innerHTML = t.neck;
+  $('ribbonHi').textContent = `▲ ${inv ? '低音' : '高音'}`;
+  $('ribbonLo').textContent = `${inv ? '高音' : '低音'} ▼`;
+  $('padHint').textContent = t.mouth;
+  $('padSub').textContent = t.mouthSub;
 }
 function updateTouchMarks(player) {
   if ($('touchLayer').hidden) return;
@@ -321,7 +351,23 @@ $('replayBtn').onclick = blurAfter(startReplay);
 $('demoBtn').onclick = blurAfter(() => start({ mock: S.mock }));
 $('panelBtn').innerHTML = icon('sliders');
 $('panelBtn').onclick = blurAfter(togglePanel);
-$('gateBtn').onclick = async () => { try { await unlock(); } catch (e) { toast(e.message); } $('gate').remove(); };
+$('gateBtn').onclick = async () => {
+  try { await unlock(); } catch (e) { toast(e.message); }
+  $('gate').remove();
+  if (AUTO) startAuto();
+};
+// ?mode=auto: the 開始 button (still needed — browsers only allow sound after
+// a tap) goes straight into the automatic performer on a song chart.
+async function startAuto() {
+  await songReady;
+  if (S.challenge === 'free') S.challenge = song.melody ? 'turkish-simplified' : 'scale';
+  start({ mock: S.mock });
+}
+if (AUTO) {
+  $('gateBtn').textContent = '開始自動演奏';
+  $('gateNote').textContent = '自動演奏模式：按下後由自動演奏者示範整首曲子，隨時可按「停止」或「演奏」自己接手。';
+  $('demoBtn').classList.add('primary'); $('startBtn').classList.remove('primary');
+}
 
 function togglePanel() { const p = $('panel'); p.hidden = !p.hidden; if (!p.hidden) renderPanel(); }
 
@@ -390,9 +436,9 @@ function renderPanel() {
     h('p', { class: 'note' }, '只模擬解析度、更新頻率、延遲與抖動等能力，用來比較控制模型；不是 MasterHUB 或 Pico 的實測效能。'),
 
     h('h2', {}, '輸入與音量'),
-    select('觸控版面', S.touch, [['auto', '自動（觸控裝置開啟）'], ['on', '開啟'], ['off', '關閉']], v => { S.touch = v; save(); applyTouch(); }),
-    select('觸控方式', S.scheme, [['two-hand', '雙手：琴頸＋嘴發聲'], ['one-hand', '單手：按琴頸即發聲']], v => { S.scheme = v; save(); }),
-    select('慣用手', S.hand, [['right', '右手琴頸'], ['left', '左手琴頸']], v => { S.hand = v; save(); applyTouch(); }),
+    select('觸控版面', S.touch, [['auto', '自動（觸控裝置開啟）'], ['on', '開啟'], ['off', '關閉']], v => { S.touch = v; unpin('touch'); save(); applyTouch(); }),
+    select('觸控方式', S.scheme, [['two-hand', '雙手：琴頸＋嘴發聲'], ['one-hand', '單手：按琴頸即發聲']], v => { S.scheme = v; save(); updateTouchHints(); }),
+    select('慣用手', S.hand, [['right', '右手琴頸'], ['left', '左手琴頸']], v => { S.hand = v; unpin('hand'); save(); applyTouch(); }),
     select('自動示範', S.mock, Object.entries(MOCK_STYLES).map(([k, m]) => [k, m.label]), v => { S.mock = v; save(); }),
     slider('總音量', S.levels.master, 0, 1, 0.01, v => `${Math.round(v * 100)}`, v => { S.levels.master = v; save(); applyAudio(); }),
     slider('伴奏', S.levels.backing, 0, 1, 0.01, v => `${Math.round(v * 100)}`, v => { S.levels.backing = v; save(); applyAudio(); }),
@@ -503,6 +549,6 @@ window.addEventListener('blur', () => engine.releaseAll());
 // ── Boot ──────────────────────────────────────────────────────────────────
 applyModel(); applySlider(); applyTheme(); applyTouch();
 updateTransport();
-loadSong().then(() => { if (S.challenge.startsWith('turkish') && !song.melody) S.challenge = 'scale'; if (phase === 'idle') chart = buildChart(S.challenge); renderPanel(); updateTransport(); });
+const songReady = loadSong().then(() => { if (S.challenge.startsWith('turkish') && !song.melody) S.challenge = 'scale'; if (phase === 'idle') chart = buildChart(S.challenge); renderPanel(); updateTransport(); });
 requestAnimationFrame(frame);
 window.__otama = { engine, rig, bus, sim, body, get phase() { return phase; }, get lastLog() { return lastLog; }, get lastResult() { return lastResult; }, start, stop, replay: () => startReplay(), setChallenge: id => { S.challenge = id; chart = buildChart(id); updateTransport(); }, setTheme: id => { theme = THEMES.find(t => t.id === id); applyTheme(); } };

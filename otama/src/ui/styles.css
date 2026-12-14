@@ -56,6 +56,12 @@ select option { color: #111; }
 .touch .pad span { width: 60%; height: 8%; border-radius: 50%; background: var(--accent); transition: height .05s; }
 .touch.left .ribbon { right: auto; left: calc(10px + var(--safe-l)); }
 .touch.left .pad { left: auto; right: calc(16px + var(--safe-r)); }
+.touch .hint { position: absolute; left: 0; right: 0; pointer-events: none; text-align: center; font-weight: 500; font-size: 12px; line-height: 1.35; letter-spacing: .12em; color: var(--dim); white-space: nowrap; }
+.touch .ribbon .hint.top { top: 16px; }
+.touch .ribbon .hint.bottom { bottom: 16px; }
+.touch .ribbon .hint.mid { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); writing-mode: vertical-rl; font-size: 14px; letter-spacing: .28em; color: var(--ink); opacity: .72; }
+.touch .pad .hint.main { top: 26px; font-size: 14px; color: var(--ink); opacity: .8; letter-spacing: .2em; }
+.touch .pad .hint.sub { bottom: 26px; }
 body.touchmode .transport { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
 
 .results { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(760px, calc(100vw - 24px)); max-height: calc(100dvh - 100px); overflow-y: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
