@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Chromatic Anatomy</title>
+<meta name="theme-color" content="#e8e4dc" />
+<meta name="description" content="把照片切開、抽出顏色、拉長像素，重組成一張新的影像。" />
+<link rel="icon" href="./icon.svg" type="image/svg+xml" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Chromatic Anatomy" />
+<meta property="og:description" content="把照片切開、抽出顏色、拉長像素，重組成一張新的影像。" />
+<meta property="og:url" content="https://yuuyuutube.github.io/pages/chromatic-anatomy/" />
+<meta property="og:image" content="https://yuuyuutube.github.io/pages/chromatic-anatomy/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+  <script type="module" crossorigin src="./assets/index-DhQSwgDs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BW4fXIxY.css">
+</head>
+<body>
+<h1 class="sr">Chromatic Anatomy</h1>
+<div id="app">
+  <header class="bar">
+    <div class="grp">
+      <button class="ib" id="open" aria-label="開啟"></button>
+    </div>
+    <div class="grp">
+      <button class="ib" id="undo" aria-label="復原"></button>
+      <button class="ib" id="redo" aria-label="重做"></button>
+    </div>
+    <div class="grp">
+      <button class="ib" id="fit" aria-label="符合畫面"></button>
+      <button class="ib" id="actual" aria-label="實際大小"></button>
+      <button class="ib" id="save" aria-label="匯出"></button>
+    </div>
+  </header>
+  <main class="stage" id="stage"><canvas id="view"></canvas><div class="drop" aria-hidden="true"></div>
+    <nav class="rail" aria-label="工具">
+      <div class="tools" role="radiogroup" aria-label="工具">
+        <button class="tool" data-tool="hand" role="radio" aria-label="平移"></button>
+        <button class="tool" data-tool="select" role="radio" aria-label="矩形選取"></button>
+        <button class="tool" data-tool="brush" role="radio" aria-label="遮罩筆刷"></button>
+      </div>
+      <div class="ops" id="ops"></div>
+    </nav>
+  </main>
+  <aside class="panel" aria-label="圖層">
+    <ol class="layers" id="layers" role="listbox" aria-label="圖層"></ol>
+    <div class="params" id="brush" hidden></div>
+    <div class="params" id="params" hidden></div>
+    <div class="props" id="props"></div>
+    <div class="foot">
+      <button class="ib flat" id="dup" aria-label="複製圖層"></button>
+      <button class="ib flat" id="del" aria-label="刪除圖層"></button>
+    </div>
+  </aside>
+  <input type="file" id="file" accept="image/*" hidden />
+  <input type="file" id="recipeFile" accept="application/json,.json" hidden />
+</div>
+</body>
+</html>
