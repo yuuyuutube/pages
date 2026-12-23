@@ -37,10 +37,10 @@ export { noteName };
 
 // Scale tones inside the range, for guide lines.
 export function guidePitches(vm) {
-  const out = [], scale = vm.chart && vm.chart.scale;
+  const out = [], scale = vm.chart && vm.chart.scale, tonic = vm.chart && vm.chart.tonic != null ? vm.chart.tonic : 9;
   for (let m = vm.range.lowMidi; m <= vm.range.highMidi; m++) {
     const pc = ((m % 12) + 12) % 12;
-    if (!scale || scale.includes(pc)) out.push({ midi: m, tonic: pc === 9, name: noteName(m) });
+    if (!scale || scale.includes(pc)) out.push({ midi: m, tonic: pc === tonic, name: noteName(m) });
   }
   return out;
 }

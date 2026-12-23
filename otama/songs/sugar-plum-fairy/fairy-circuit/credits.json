@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "The Nutcracker Suite, Op. 71a — II b. Danse de la Fée Dragée",
+    "composer": "Pyotr Ilyich Tchaikovsky (1840–1893)",
+    "year": 1892,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "IMSLP",
+    "url": "https://imslp.org/wiki/The_Nutcracker_(suite),_Op.71a_(Tchaikovsky,_Pyotr)",
+    "fileUrls": [
+      "https://imslp.org/wiki/File:PMLP03607-Tchaikovsky_op71_Nutcracker_(pf).pdf",
+      "https://imslp.org/wiki/File:Tchaikovsky-Op71aFS.pdf"
+    ],
+    "edition": "柴可夫斯基本人的鋼琴獨奏改編版：P. Jurgenson, Moscow 1892（D. Rahter, Hamburg 1898 重印）；對照組曲總譜 P. Jurgenson 1892（Dover 1987 重印）",
+    "files": [
+      "source/score-piano-jurgenson1892-p13-15.pdf",
+      "source/score-full-jurgenson1892-p50-56.pdf",
+      "source/nutcracker.mjs"
+    ],
+    "license": "Public Domain（作曲者 1893 年逝世；兩個版本皆 1892–1898 年出版）",
+    "transcription": "無電腦可讀樂譜；由編曲者依掃描譜逐小節自行記譜（source/nutcracker.mjs，附逐音檢查碼）",
+    "downloadedAt": "2026-12-14",
+    "imslpFiles": [
+      "IMSLP57454：PMLP03607-Tchaikovsky_op71_Nutcracker_(pf).pdf（鋼琴版，第 13–15 頁＝〈糖梅仙子之舞〉）",
+      "IMSLP03208：Tchaikovsky-Op71aFS.pdf（組曲總譜，第 50–56 頁）"
+    ],
+    "licenseUrl": "https://imslp.org/wiki/IMSLP:Public_domain",
+    "downloadedBy": "使用者手動下載（IMSLP 下載需要人機驗證）"
+  },
+  "arrangement": {
+    "id": "fairy-circuit",
+    "title": "SUGAR PLUM FAIRY — FAIRY CIRCUIT",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "source/arrangement.mjs、source/spf-common.mjs、source/nutcracker.mjs（本曲編曲原始碼與自行記譜的原曲資料；重新渲染見 arrangement.mjs 檔頭指令）",
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "bell：玻璃微光（wild-composer:glass）；chipLead：發條方波主奏（tempoform）；spf.pizz：指撥弦（wild-composer:l1-pizz）；spf.harp：豎琴感（wild-composer:l1-harp）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；sawPad：機械鋪底（tempoform）；riser：上升雜訊（tempoform）；spf.reese：濾波低音（wild-composer:l1-filter-bass）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "旋律與和聲依 IMSLP 公有領域掃描譜自行記譜：柴可夫斯基鋼琴版（Jurgenson 1892／Rahter 1898 重印）第 13–15 頁，對照組曲總譜（Jurgenson 1892，Dover 重印）鋼片琴聲部。使用原曲第 1–20 小節與第 33–40 小節（華彩琶音）；判讀把握較低的小節列在 source/nutcracker.mjs 的 UNCERTAIN 與 source/LICENSE-NOTES.md。"
+}

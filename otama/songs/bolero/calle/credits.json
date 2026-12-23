@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Boléro, M. 81",
+    "composer": "Maurice Ravel (1875–1937)",
+    "year": 1928,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "GitHub nsceaux/Ravel_Bolero（LilyPond 總譜原始檔）",
+    "url": "https://github.com/nsceaux/Ravel_Bolero",
+    "id": "commit e46e0da5b2518ac9c2521308351ce02c30a4b0da",
+    "maintainers": "Nicolas Sceaux",
+    "engraving": "LilyPond，2015–2016",
+    "basedOn": "拉威爾原編制管弦樂總譜（非改編版）",
+    "license": "Creative Commons Zero 1.0（CC0，repo 的 LICENSE）；IMSLP 上同一版本標示為 CC BY 4.0，因此一律標示打譜者 Nicolas Sceaux",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "source/lilypond/（使用到的 .ily 原始檔與 LICENSE，未修改）"
+    ],
+    "downloadedAt": "2026-12-23"
+  },
+  "arrangement": {
+    "id": "calle",
+    "title": "BOLÉRO — CALLE",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "source/arrangement.mjs、source/bolero-common.mjs、source/bolero-score.mjs（本曲編曲原始碼與原曲資料；重新渲染見 arrangement.mjs 檔頭指令）",
+      "source/extract-bolero.mjs、source/lilypond-reader.mjs（從 LilyPond 打譜檔抽出原曲資料）",
+      "source/fix-metre.mjs（渲染後執行：把 3/4 → 4/4 的換拍寫進 MIDI 與結構資料）",
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "bo.reed：街角木簧（tempoform）；bo.flute：巷口笛（tempoform）；bo.mute：弱音小號（tempoform）；bo.horn：彎音小號主奏（tempoform）；bo.nylon：尼龍弦感（wild-composer:l1-nylon）；bo.pan：鋼鼓感（wild-composer:l1-steel-pan）；bo.piano：晴窗琴（wild-composer:l1-bright-piano）；bo.brass：銅管齊奏（wild-composer:l1-brass）；sawPad：機械鋪底（tempoform）；riser：上升雜訊（tempoform）；bo.upright：木身低音（wild-composer:l1-upright-bass）；bo.bass：濾波低音（wild-composer:l1-filter-bass）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "樂譜打譜：Nicolas Sceaux（LilyPond，2015–2016；CC0 1.0，IMSLP 同版標 CC BY 4.0），旋律由打譜檔讀出，經改編。原作在法國、美國與採死後 70 年的地區屬於公有領域；少數採死後 80 年以上的國家，發行前請維護者確認，見 source/LICENSE-NOTES.md。"
+}

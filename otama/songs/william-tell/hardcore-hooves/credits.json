@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Guillaume Tell — Ouverture（終曲 Allegro vivace）",
+    "composer": "Gioachino Rossini (1792–1868)",
+    "year": 1829,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "IMSLP",
+    "url": "https://imslp.org/wiki/File:PMLP07234-WilliamTellOvertureIMSLPa.pdf",
+    "edition": "序曲總譜，Max Wilkinson 2008 年 Sibelius 打譜（IMSLP22579）",
+    "engraver": "Max Wilkinson",
+    "file": "IMSLP22579-PMLP07234-WilliamTellOvertureIMSLPa.pdf",
+    "license": "Creative Commons Attribution 3.0 Unported (CC BY 3.0)",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "attribution": "Max Wilkinson, CC BY 3.0",
+    "changes": "有修改：節錄終曲的部分小節、記譜成程式資料，並重新編曲（配器、速度、和聲織體、結構皆不同）；更正 m.321 等處，見 LICENSE-NOTES.md",
+    "downloadedAt": "2026-12-23",
+    "crossCheck": {
+      "edition": "Guillaume-Tell，opéra en quatre actes，鋼琴伴奏 L. Niedermeyer，Paris: L. Grus，約 1870 年，序曲第 5–10 頁",
+      "url": "https://archive.org/details/guillaumetellop00ross",
+      "license": "Public Domain",
+      "downloadedAt": "2026-12-23"
+    }
+  },
+  "arrangement": {
+    "id": "hardcore-hooves",
+    "title": "WILLIAM TELL — HARDCORE HOOVES",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/william-tell/hardcore-hooves/source/arrangement.mjs、tell.mjs、tell-common.mjs"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "wt.hooverLead：鋸齒快攻主奏（tempoform）；supersaw：超鋸齒主奏（tempoform）；wt.rave：晴窗琴（wild-composer:l1-bright-piano）；trancePad：側鏈鋪底（tempoform）；wt.horns：銅管齊奏（wild-composer:l1-brass）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；riser：上升雜訊（tempoform）；wt.donk：Donk 低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "旋律、和聲與低音走向取自 Max Wilkinson 2008 年打譜總譜（CC BY 3.0，有修改），並與公有領域的 Grus 版鋼琴譜對照；小節對應、修正與把握較低的小節見 source/LICENSE-NOTES.md。沒有使用錄音、取樣、MIDI 網站或他人的改編。"
+}

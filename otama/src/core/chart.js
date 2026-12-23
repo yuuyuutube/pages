@@ -3,7 +3,7 @@
 // shared assets are never rewritten.
 //
 // chart = { id, title, kind, bpm, beatMs, playFromMs, playToMs, audio, scale,
-//           notes: [{ id, startMs, endMs, midi, toMidi?, kind, sources }] }
+//           tonic?, notes: [{ id, startMs, endMs, midi, toMidi?, kind, sources }] }
 //   kind  'note' | 'long' (judged mainly on stability) | 'glide' (midi → toMidi)
 //   times are song milliseconds (Song Package time zero = first audio sample)
 
@@ -133,6 +133,68 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
     song: { songId: melody.songId, arrangementId: melody.arrangementId, track: 'lead' },
     notes,
   });
+}
+
+// ── Other songs (catalogue: songs.js) ───────────────────────────────────────
+// 'full'       every lead note of the passage except grace notes and sub-50 ms
+//              ornaments, at original pitch and timing.
+// 'simplified' one note per slot (slotBeats of the package's own beat grid).
+//              The slot takes the pitch that sounds longest in it, with a bonus
+//              for the note on the slot's downbeat, and starts at the slot's
+//              first onset. Slots that repeat a pitch inside one pair of slots
+//              join into one held note. Every pitch stays an original lead
+//              pitch at its original place, so it still fits the backing.
+export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
+  const lead = (melody.tracks || []).find(t => t.id === 'lead');
+  if (!lead) throw new Error('melody.json 缺少 lead 單音主旋律');
+  const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && n.kind !== 'grace' && n.durationMs >= 50);
+  const beats = tempoMap.beatsMs, at = beatIndex(beats, src[0].timeMs);
+  const beatMs = (beats[at + 1] - beats[at]) * song.pulse;
+  const kindOf = ms => (ms >= 700 ? 'long' : 'note');
+  let notes;
+  if (variant === 'full') {
+    notes = src.map(n => ({ startMs: n.timeMs, endMs: n.timeMs + n.durationMs, midi: n.midi, kind: kindOf(n.durationMs), sources: [n.id] }));
+  } else {
+    const slots = [];
+    for (const n of src) {
+      const s = slotOf(tempoMap, n.timeMs, song.slotBeats), last = slots[slots.length - 1];
+      if (last && last.bar === s.bar && last.slot === s.slot) last.notes.push(n);
+      else slots.push({ ...s, notes: [n] });
+    }
+    notes = [];
+    for (const s of slots) {
+      const weight = new Map();
+      for (const n of s.notes) weight.set(n.midi, (weight.get(n.midi) || 0) + n.durationMs * (n === s.notes[0] && s.onGrid ? 1.5 : 1));
+      const midi = [...weight].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+      const last = s.notes[s.notes.length - 1], endMs = last.timeMs + last.durationMs, prev = notes[notes.length - 1];
+      const ids = s.notes.map(n => n.id);
+      if (prev && prev.midi === midi && prev.bar === s.bar && prev.pair === s.slot >> 1 && s.notes[0].timeMs - prev.endMs < beatMs / 2) { prev.endMs = endMs; prev.sources.push(...ids); }
+      else notes.push({ startMs: s.notes[0].timeMs, endMs, midi, sources: ids, bar: s.bar, pair: s.slot >> 1 });
+    }
+    notes = notes.map(({ bar, pair, ...n }) => ({ ...n, kind: kindOf(n.endMs - n.startMs) }));
+  }
+  return finish({
+    id: `${song.id}-${variant}`, title: song.title, subtitle: `${song.composer}・${variant === 'full' ? '原譜' : '輕鬆'}`,
+    kind: 'song', variant, bpm: 60000 / beatMs, beatMs, playFromMs: song.playFromMs, playToMs: song.playToMs,
+    audio: backingUrl ? { type: 'backing', url: backingUrl, startOffsetMs } : { type: 'metronome', beats: Math.ceil(song.playToMs / beatMs) },
+    scale: song.scale, tonic: song.tonic,
+    song: { songId: melody.songId, arrangementId: melody.arrangementId, track: 'lead' },
+    notes,
+  });
+}
+
+// Index of the last grid time at or before ms (2 ms slack for rounding).
+function beatIndex(grid, ms) {
+  let i = 0;
+  while (i + 2 < grid.length && grid[i + 1] <= ms + 2) i++;
+  return i;
+}
+function slotOf(tempoMap, ms, slotBeats) {
+  const { barsMs, beatsMs } = tempoMap;
+  const bar = beatIndex(barsMs, ms), beat = beatIndex(beatsMs, ms), first = beatIndex(beatsMs, barsMs[bar]);
+  const pos = beat - first + Math.max(0, ms - beatsMs[beat]) / (beatsMs[beat + 1] - beatsMs[beat]);
+  const slot = Math.floor(pos / slotBeats + 0.02);
+  return { bar, slot, onGrid: Math.abs(pos - slot * slotBeats) < 0.03 };
 }
 
 // ── Queries ─────────────────────────────────────────────────────────────────

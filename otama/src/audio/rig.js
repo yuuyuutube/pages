@@ -17,7 +17,7 @@ function impulse(ctx, seconds, decay) {
 
 export class AudioRig {
   constructor() {
-    this.ctx = null; this.buffers = new Map(); this.backing = null; this.clicks = [];
+    this.ctx = null; this.buffers = new Map(); this.loading = new Map(); this.backing = null; this.clicks = [];
   }
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
   // Must be called from a user gesture (Safari / iPad unlock).
@@ -46,6 +46,10 @@ export class AudioRig {
   }
   async load(url) {
     if (this.buffers.has(url)) return this.buffers.get(url);
+    if (!this.loading.has(url)) this.loading.set(url, this.fetchBuffer(url).finally(() => this.loading.delete(url)));
+    return this.loading.get(url);
+  }
+  async fetchBuffer(url) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`無法讀取 ${url}（${res.status}）`);
     const data = await res.arrayBuffer();
@@ -53,7 +57,9 @@ export class AudioRig {
       const p = this.ctx.decodeAudioData(data, resolve, reject);
       if (p && p.then) p.then(resolve, reject);
     });
+    // A decoded song is ~40 MB; keep only the two most recent (tablets).
     this.buffers.set(url, buf);
+    while (this.buffers.size > 2) this.buffers.delete(this.buffers.keys().next().value);
     return buf;
   }
   // Start song time `fromMs` at context time now + lead. Returns ctx start time.
@@ -64,11 +70,12 @@ export class AudioRig {
     this.clock.startAt(zero);
     if (audio && audio.type === 'backing' && this.buffers.has(audio.url)) {
       const src = ctx.createBufferSource(); src.buffer = this.buffers.get(audio.url);
-      src.connect(this.backingGain);
+      const fade = ctx.createGain(); src.connect(fade).connect(this.backingGain);
       const offset = (fromMs - (audio.startOffsetMs || 0)) / 1000;
       const dur = Number.isFinite(toMs) ? (toMs - fromMs) / 1000 + 0.6 : undefined;
       src.start(when, Math.max(0, offset), dur);
-      if (dur) this.backingGain.gain.setValueAtTime(this.backingGain.gain.value, when + dur - 0.6);
+      // The passage may stop mid-song: let the backing fade instead of cutting.
+      if (dur) { fade.gain.setValueAtTime(1, Math.max(when, when + dur - 1)); fade.gain.linearRampToValueAtTime(0, when + dur); }
       this.backing = src;
     } else if (audio && audio.type === 'metronome') {
       for (let b = 0; b < audio.beats; b++) {

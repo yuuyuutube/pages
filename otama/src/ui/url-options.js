@@ -1,11 +1,17 @@
 // URL options: shareable links that open the lab in a given mode.
 //   ?hand=left|right   which side the touch neck sits on
 //   ?mode=auto         the 開始 button starts the automatic performer
+//   ?song=turkish|sugar-plum|magic-flute|bolero|william-tell   open that song
+//   ?level=easy|full   輕鬆 or 原譜 (used with ?song)
 //   ?touch=on|off|auto force the touch layout (handy for testing on desktop)
 // Several can be combined: ?hand=left&mode=auto
 // URL options win over saved settings on that visit but are not written back
 // to storage, so a shared link never changes someone's own saved choice.
+import { SONGS } from '../core/songs.js';
+
 const PICK = {
+  song: Object.fromEntries(SONGS.map(s => [s.id, s.id])),
+  level: { easy: 'simplified', simplified: 'simplified', full: 'full' },
   hand: { left: 'left', right: 'right', l: 'left', r: 'right' },
   mode: { auto: 'auto', demo: 'auto', play: 'play' },
   touch: { on: 'on', off: 'off', auto: 'auto' },

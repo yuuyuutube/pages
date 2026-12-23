@@ -47,11 +47,11 @@ export class MouseAdapter {
 
 // Keyboard: Space = voice, W = open mouth wide while held, ↑/↓ = nudge pitch.
 export class KeyboardAdapter {
-  constructor({ getPosition, getMouth, onCommand }) { Object.assign(this, { getPosition, getMouth, onCommand }); this.h = []; this.baseMouth = null; }
+  constructor({ getPosition, getMouth, onCommand, isBlocked = () => false }) { Object.assign(this, { getPosition, getMouth, onCommand, isBlocked }); this.h = []; this.baseMouth = null; }
   start(bus) {
     const on = (type, fn) => { window.addEventListener(type, fn, true); this.h.push(() => window.removeEventListener(type, fn, true)); };
     on('keydown', e => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.isBlocked() || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) bus.emit({ kind: 'voice', value: true, holder: 'key:Space', source: 'keyboard', timeMs: e.timeStamp }); return; }
       if (e.code === 'KeyW') { if (!e.repeat) { this.baseMouth = this.getMouth(); bus.emit({ kind: 'mouth', value: 1, source: 'keyboard', timeMs: e.timeStamp }); } return; }
       if (e.code === 'ArrowUp' || e.code === 'ArrowDown') {
@@ -63,7 +63,7 @@ export class KeyboardAdapter {
       if (this.onCommand && this.onCommand(e)) e.preventDefault();
     });
     on('keyup', e => {
-      if (e.code === 'Space') { e.preventDefault(); bus.emit({ kind: 'voice', value: false, holder: 'key:Space', source: 'keyboard', timeMs: e.timeStamp }); }
+      if (e.code === 'Space') { if (!this.isBlocked()) e.preventDefault(); bus.emit({ kind: 'voice', value: false, holder: 'key:Space', source: 'keyboard', timeMs: e.timeStamp }); }
       if (e.code === 'KeyW' && this.baseMouth !== null) { bus.emit({ kind: 'mouth', value: this.baseMouth, source: 'keyboard', timeMs: e.timeStamp }); this.baseMouth = null; }
     });
     on('blur', () => bus.emit({ kind: 'voice', value: false, holder: 'key:Space', source: 'keyboard' }));

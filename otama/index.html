@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#140b0c">
-  <meta name="otama-song-base" content="songs/turkish-march/toy-machine-mix/">
+  <meta name="otama-song-base" content="songs/">
   <title>OTAMA VIRTUOSO — PERFORMANCE LAB</title>
   <meta name="description" content="連續音高演奏實驗室：上下移動控制音高，讓 TAMARU 唱出旋律。">
   <meta property="og:type" content="website">
@@ -34,6 +34,7 @@
     <button id="stopBtn"></button>
     <button id="replayBtn" disabled></button>
     <button id="demoBtn"></button>
+    <button id="songBtn"></button>
   </nav>
 
   <div class="touch" id="touchLayer" hidden>
@@ -49,6 +50,8 @@
   </div>
 
   <aside class="panel" id="panel" hidden aria-label="Performance Lab 設定"></aside>
+
+  <section class="picker" id="picker" role="dialog" aria-modal="true" aria-label="選歌" hidden></section>
 
   <section class="results" id="results" hidden aria-live="polite"></section>
 

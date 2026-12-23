@@ -4,7 +4,8 @@ import { InputBus } from '../core/input.js';
 import { PerformanceEngine } from '../core/engine.js';
 import { MODEL_IDS, MODEL_INFO, MODEL_DEFAULTS } from '../core/models.js';
 import { RANGES, CURVES, midiToPosition } from '../core/pitch.js';
-import { scaleChallenge, glideChallenge, longToneChallenge, freePlay, turkishChallenge } from '../core/chart.js';
+import { scaleChallenge, glideChallenge, longToneChallenge, freePlay } from '../core/chart.js';
+import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart } from '../core/songs.js';
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
@@ -15,6 +16,7 @@ import { CharacterBody } from '../character/body.js';
 import { MouseAdapter, KeyboardAdapter, TouchAdapter, mockPlayerState, MOCK_STYLES } from '../input/adapters.js';
 import { icon } from './icons.js';
 import { parseUrlOptions } from './url-options.js';
+import { SongPicker } from './picker.js';
 import concert from '../render/themes/concert.js';
 import toy from '../render/themes/toy.js';
 import textbook from '../render/themes/textbook.js';
@@ -22,9 +24,9 @@ import arthouse from '../render/themes/arthouse.js';
 import television from '../render/themes/television.js';
 
 const THEMES = [concert, toy, textbook, arthouse, television];
-// Song Package location, relative to the page. In the repository it is the
-// shared ../songs/ folder; a deployment may point the meta tag at its own copy.
-const SONG_BASE = new URL((document.querySelector('meta[name="otama-song-base"]') || {}).content || '../songs/turkish-march/toy-machine-mix/', document.baseURI);
+// Song Packages, relative to the page. In the repository this is the shared
+// ../songs/ folder; a deployment may point the meta tag at its own copy.
+const SONG_BASE = new URL((document.querySelector('meta[name="otama-song-base"]') || {}).content || '../songs/', document.baseURI);
 const STORE = 'otama-virtuoso:settings:v1';
 const $ = id => document.getElementById(id);
 
@@ -40,7 +42,8 @@ const defaults = {
 const URLOPT = parseUrlOptions(location.search);
 const AUTO = URLOPT.mode === 'auto';
 const stored = load();
-const pinned = new Set(['hand', 'touch'].filter(k => URLOPT[k]));
+if (URLOPT.song) URLOPT.challenge = challengeId(URLOPT.song, URLOPT.level || 'simplified');
+const pinned = new Set(['hand', 'touch', 'challenge'].filter(k => URLOPT[k]));
 let S = { ...stored, ...Object.fromEntries([...pinned].map(k => [k, URLOPT[k]])) };
 function load() {
   try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return { ...defaults, ...s, params: { ...defaults.params, ...(s.params || {}) }, levels: { ...defaults.levels, ...(s.levels || {}) } }; } catch { /* ignore */ }
@@ -53,35 +56,45 @@ const save = () => {
 };
 const unpin = k => pinned.delete(k);
 
-// ── Song Package (read-only) ──────────────────────────────────────────────
-const song = { melody: null, backingUrl: null, startOffsetMs: 0, error: null };
-async function loadSong() {
-  try {
-    const pkg = await (await fetch(new URL('song.json', SONG_BASE))).json();
-    song.melody = await (await fetch(new URL(pkg.arrangement.melody, SONG_BASE))).json();
-    const bt = pkg.audio.stems.backingTrack, aac = (bt.alternates || []).find(a => a.codec === 'aac');
-    const file = aac || bt;
-    song.backingUrl = new URL(file.path, SONG_BASE).href; song.startOffsetMs = file.startOffsetMs || 0;
-  } catch (e) { song.error = `讀不到土耳其進行曲 Song Package（${e.message}）。請由 repository 根目錄啟動 HTTP server。`; }
+// ── Song Packages (read-only) ─────────────────────────────────────────────
+const songData = new Map(); // song id → { melody, tempoMap, backingUrl, startOffsetMs }
+const getJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.json(); };
+async function loadSong(song) {
+  const base = new URL(`${song.package}/`, SONG_BASE);
+  const pkg = await getJson(new URL('song.json', base));
+  const [melody, tempoMap] = await Promise.all(['melody', 'tempoMap'].map(k => getJson(new URL(pkg.arrangement[k], base))));
+  const bt = pkg.audio.stems.backingTrack, file = (bt.alternates || []).find(a => a.codec === 'aac') || bt;
+  songData.set(song.id, { melody, tempoMap, backingUrl: new URL(file.path, base).href, startOffsetMs: file.startOffsetMs || 0 });
+}
+let songError = null;
+async function loadSongs() {
+  const done = await Promise.allSettled(SONGS.map(loadSong));
+  const bad = SONGS.filter((s, i) => done[i].status === 'rejected');
+  if (bad.length) songError = `讀不到：${bad.map(s => s.title).join('、')}`;
 }
 
-function challenges() {
-  const list = [
-    { id: 'free', label: '自由演奏', note: '沒有伴奏與譜面' },
-    { id: 'scale', label: '音階練習', note: 'A 小調上下行' },
-    { id: 'turkish-simplified', label: '土耳其進行曲', note: '簡化演奏譜', song: true },
-    { id: 'turkish-full', label: '土耳其進行曲', note: '原譜旋律', song: true },
-    { id: 'glide', label: '快速滑音挑戰', note: '五度到兩個八度' },
-    { id: 'long', label: '長音穩定度挑戰', note: '保持、不晃' },
-  ];
-  return list.map(c => ({ ...c, disabled: c.song && !song.melody }));
+const EXERCISES = [
+  { id: 'free', label: '自由演奏', note: '沒有伴奏與譜面', build: freePlay },
+  { id: 'scale', label: '音階練習', note: 'A 小調上下行', build: scaleChallenge },
+  { id: 'glide', label: '快速滑音挑戰', note: '五度到兩個八度', build: glideChallenge },
+  { id: 'long', label: '長音穩定度挑戰', note: '保持、不晃', build: longToneChallenge },
+];
+function challengeLabel(id) {
+  const p = parseChallenge(id);
+  if (p) return `${p.song.title}・${p.level.label}`;
+  const x = EXERCISES.find(e => e.id === id);
+  return x ? `${x.label}・${x.note}` : '';
 }
+const available = id => { const p = parseChallenge(id); return p ? songData.has(p.song.id) : EXERCISES.some(e => e.id === id); };
 function buildChart(id) {
-  if (id === 'scale') return scaleChallenge();
-  if (id === 'glide') return glideChallenge();
-  if (id === 'long') return longToneChallenge();
-  if (id.startsWith('turkish') && song.melody) return turkishChallenge(song.melody, { variant: id === 'turkish-full' ? 'full' : 'simplified', backingUrl: song.backingUrl, startOffsetMs: song.startOffsetMs });
-  return freePlay();
+  const p = parseChallenge(id);
+  if (p && songData.has(p.song.id)) return buildSongChart(p.song, p.level.id, songData.get(p.song.id));
+  return (EXERCISES.find(e => e.id === id) || EXERCISES[0]).build();
+}
+function pickChallenge(id) {
+  S.challenge = id; unpin('challenge'); save();
+  if (phase === 'idle') { chart = buildChart(id); lastResult = null; applyModel(); }
+  renderPanel(); updateTransport();
 }
 
 // ── Core objects ──────────────────────────────────────────────────────────
@@ -105,8 +118,15 @@ bus.on(ev => { if (phase !== 'replay') engine.handle(ev); });
 engine.onVoice(on => { if (!on && phase === 'idle') { /* noodling */ } });
 setInterval(() => { for (const ev of sim.pump(performance.now())) bus.inject(ev); }, 2);
 
+// A saved narrow neck may not reach every note of the current song; play that
+// song on the default neck instead of clipping it (the setting itself stays).
+function modelParams() {
+  const p = S.params[S.model], r = RANGES[p.range] || RANGES['g3-d6'];
+  const fits = chart.kind !== 'song' || (chart.lowMidi >= r.lowMidi && chart.highMidi <= r.highMidi);
+  return fits ? p : { ...p, range: 'g3-d6' };
+}
 function applyModel() {
-  engine.setModel(S.model, S.params[S.model]);
+  engine.setModel(S.model, modelParams());
   updateTouchHints();
 }
 function applySlider() {
@@ -132,7 +152,7 @@ function applyTheme() {
 
 // ── Adapters ──────────────────────────────────────────────────────────────
 new MouseAdapter(canvas, { getAxis: () => L.axis, getMouth: () => engine.state.mouth }).start(bus);
-new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command }).start(bus);
+new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command, isBlocked: () => picker.isOpen }).start(bus);
 new TouchAdapter({ ribbon: $('ribbon'), pad: $('pad'), getScheme: () => S.scheme, getMouth: () => S.mouth }).start(bus);
 bus.emit({ kind: 'mouth', value: S.mouth, source: 'ui' });
 
@@ -142,6 +162,7 @@ function command(e) {
   if (k === 'r') { start(); return true; }
   if (k === 'escape') { if (!$('results').hidden && phase === 'idle') { hideResults(); return true; } stop(); return true; }
   if (k === 'l') { togglePanel(); return true; }
+  if (k === 's') { openPicker(); return true; }
   if (k === 'p' && lastLog) { startReplay(); return true; }
   if (/^[1-5]$/.test(k)) { theme = THEMES[Number(k) - 1]; S.theme = theme.id; save(); applyTheme(); renderPanel(); return true; }
   if (k === 'm') { S.model = MODEL_IDS[(MODEL_IDS.indexOf(S.model) + 1) % 3]; save(); applyModel(); renderPanel(); toast(`控制模型：${MODEL_INFO[S.model].name}`); return true; }
@@ -156,14 +177,20 @@ async function unlock() {
   applyAudio();
 }
 
+let startSeq = 0; // a newer start / stop / song choice cancels one still loading
 async function start({ mock = null } = {}) {
+  const seq = ++startSeq;
+  picker.close();
   await unlock();
+  await songReady;
+  if (seq !== startSeq) return;
   stopAll(false);
   hideResults();
   chart = buildChart(S.challenge);
   if (chart.audio.type === 'backing') {
     try { toast('載入伴奏…'); await rig.load(chart.audio.url); hideToast(); }
-    catch (e) { toast(`伴奏載入失敗，改用節拍器：${e.message}`); chart.audio = { type: 'metronome', beats: Math.ceil((chart.playToMs - chart.playFromMs) / chart.beatMs) }; }
+    catch (e) { toast(`伴奏載入失敗，改用節拍器：${e.message}`); chart.audio = { type: 'metronome', beats: Math.ceil(chart.playToMs / chart.beatMs) }; }
+    if (seq !== startSeq) return;
   }
   engine.setChart(chart, S.judge);
   applyModel();
@@ -171,7 +198,7 @@ async function start({ mock = null } = {}) {
   if (chart.kind === 'free') freeStart = performance.now();
   else rig.startSong({ fromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
   engine.begin({
-    chart: chart.id, title: chart.title, model: S.model, params: S.params[S.model], voice: S.voice, theme: theme.id,
+    chart: chart.id, title: chart.title, model: S.model, params: modelParams(), voice: S.voice, theme: theme.id,
     judge: S.judge, slider: S.slider, input: mock ? `mock:${mock}` : 'human', song: chart.song || null, userAgent: navigator.userAgent,
   });
   demo = mock ? { style: MOCK_STYLES[mock], voiced: false } : null;
@@ -199,15 +226,18 @@ function stopAll(showResult = true) {
   if (chart.kind !== 'free') chart = buildChart(S.challenge);
   updateTransport();
 }
-const stop = () => stopAll(true);
+const stop = () => { startSeq++; hideToast(); stopAll(true); };
 
 async function startReplay() {
   if (!lastLog || !lastChart) return;
+  const seq = ++startSeq;
   await unlock();
+  if (lastChart.audio.type === 'backing') { try { await rig.load(lastChart.audio.url); } catch { /* replay without backing */ } }
+  if (seq !== startSeq) return;
   stopAll(false);
   engine.releaseAll();
   hideResults();
-  phase = 'replay'; chart = lastChart; live = null;
+  phase = 'replay'; chart = lastChart; live = null; applyModel();
   const t = lastLog.frames.t;
   if (chart.kind === 'free') rig.startSong({ fromMs: t[0], toMs: t[t.length - 1] + 300, audio: { type: 'none' } });
   else rig.startSong({ fromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
@@ -229,7 +259,7 @@ function endReplay() {
   if (!replay) return;
   clearInterval(replay.timer); rig.synth.voiceOff(); rig.stopSong(); replay = null;
   phase = 'idle'; rig.synth.setPreset(S.voice);
-  chart = buildChart(S.challenge);
+  chart = buildChart(S.challenge); applyModel();
   updateTransport();
 }
 
@@ -341,26 +371,46 @@ function updateTransport() {
   $('replayBtn').disabled = !lastLog || phase === 'replay';
   $('demoBtn').innerHTML = `${icon('auto')}<span class="l">自動示範</span>`;
   $('demoBtn').disabled = chart.kind === 'free' && S.challenge === 'free';
-  const c = challenges().find(x => x.id === S.challenge);
-  $('nowLabel').textContent = `${c ? `${c.label}・${c.note}` : ''}　${MODEL_INFO[S.model].name}　${VOICES[S.voice].label}　${theme.label}`;
+  $('songBtn').innerHTML = `${icon('songs')}<span class="l">選歌</span> <kbd>S</kbd>`;
+  $('nowLabel').textContent = `${challengeLabel(S.challenge)}　${MODEL_INFO[S.model].name}　${VOICES[S.voice].label}　${theme.label}`;
 }
 const blurAfter = fn => e => { fn(); e.currentTarget.blur(); };
 $('startBtn').onclick = blurAfter(() => start());
 $('stopBtn').onclick = blurAfter(stop);
 $('replayBtn').onclick = blurAfter(startReplay);
 $('demoBtn').onclick = blurAfter(() => start({ mock: S.mock }));
+$('songBtn').onclick = blurAfter(openPicker);
 $('panelBtn').innerHTML = icon('sliders');
 $('panelBtn').onclick = blurAfter(togglePanel);
 $('gateBtn').onclick = async () => {
   try { await unlock(); } catch (e) { toast(e.message); }
   $('gate').remove();
   if (AUTO) startAuto();
+  else if (!URLOPT.song) openPicker();
 };
+
+// ── Song picker ───────────────────────────────────────────────────────────
+const picker = new SongPicker($('picker'), {
+  songs: SONGS, levels: LEVELS, exercises: EXERCISES,
+  chartOf: id => (available(id) ? buildChart(id) : null),
+  onPick: pickChallenge,
+  onStart: () => start(),
+  onDemo: () => start({ mock: S.mock }),
+});
+async function openPicker() {
+  if (picker.isOpen) return;
+  startSeq++; hideToast();
+  engine.releaseAll();
+  stopAll(false); hideResults(); $('panel').hidden = true;
+  await songReady;
+  picker.open(S.challenge);
+  if (songError) toast(songError);
+}
 // ?mode=auto: the 開始 button (still needed — browsers only allow sound after
 // a tap) goes straight into the automatic performer on a song chart.
 async function startAuto() {
   await songReady;
-  if (S.challenge === 'free') S.challenge = song.melody ? 'turkish-simplified' : 'scale';
+  if (S.challenge === 'free') pickChallenge(available('turkish-simplified') ? 'turkish-simplified' : 'scale');
   start({ mock: S.mock });
 }
 if (AUTO) {
@@ -398,8 +448,8 @@ function renderPanel() {
   const mp = S.params[S.model], setP = (k, v) => { mp[k] = v; save(); applyModel(); };
   p.append(
     h('h2', {}, '曲目與挑戰'),
-    choices(challenges(), S.challenge, id => { S.challenge = id; save(); if (phase !== 'play') chart = buildChart(id); renderPanel(); updateTransport(); }),
-    song.error ? h('p', { class: 'note warn' }, song.error) : null,
+    h('button', { class: 'mini', onclick: openPicker }, challengeLabel(S.challenge)),
+    songError ? h('p', { class: 'note warn' }, songError) : null,
 
     h('h2', {}, '演奏控制模型'),
     choices(MODEL_IDS.map(id => ({ id, label: MODEL_INFO[id].name, note: MODEL_INFO[id].label })), S.model, id => { S.model = id; save(); applyModel(); renderPanel(); updateTransport(); }, true),
@@ -495,6 +545,7 @@ function showResults(profile = null) {
   box.append(h('div', { class: 'acts' },
     h('button', { class: 'mini primary', onclick: () => start() }, '再演奏一次（R）'),
     h('button', { class: 'mini', onclick: startReplay }, '聆聽我的演奏（P）'),
+    h('button', { class: 'mini', onclick: openPicker }, '選歌（S）'),
     h('button', { class: 'mini', onclick: downloadLog }, '下載演奏紀錄 JSON'),
     h('button', { class: 'mini', onclick: hideResults }, '關閉'),
   ));
@@ -549,6 +600,6 @@ window.addEventListener('blur', () => engine.releaseAll());
 // ── Boot ──────────────────────────────────────────────────────────────────
 applyModel(); applySlider(); applyTheme(); applyTouch();
 updateTransport();
-const songReady = loadSong().then(() => { if (S.challenge.startsWith('turkish') && !song.melody) S.challenge = 'scale'; if (phase === 'idle') chart = buildChart(S.challenge); renderPanel(); updateTransport(); });
+const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (phase === 'idle') { chart = buildChart(S.challenge); applyModel(); } renderPanel(); updateTransport(); });
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, bus, sim, body, get phase() { return phase; }, get lastLog() { return lastLog; }, get lastResult() { return lastResult; }, start, stop, replay: () => startReplay(), setChallenge: id => { S.challenge = id; chart = buildChart(id); updateTransport(); }, setTheme: id => { theme = THEMES.find(t => t.id === id); applyTheme(); } };
+window.__otama = { engine, rig, bus, sim, body, get phase() { return phase; }, get lastLog() { return lastLog; }, get lastResult() { return lastResult; }, start, stop, replay: () => startReplay(), setChallenge: pickChallenge, get chart() { return chart; }, picker, setTheme: id => { theme = THEMES.find(t => t.id === id); applyTheme(); } };

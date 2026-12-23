@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Die Zauberflöte, K. 620 — No. 14 Arie “Der Hölle Rache kocht in meinem Herzen”",
+    "composer": "Wolfgang Amadeus Mozart (1756–1791)",
+    "year": 1791,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "The Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=266",
+    "id": "Mutopia-2013/03/24-266",
+    "maintainers": "Deborah Lowrey",
+    "engraving": "LilyPond 2.14.2；MIDI 由同一份 LilyPond 原始檔產生",
+    "basedOn": "J. L. Peters 1875；C. F. Peters 18??；Lee & Walker 1870；North & Co. 1879（依 LilyPond 檔頭）",
+    "license": "Public Domain",
+    "licenseUrl": "http://creativecommons.org/licenses/publicdomain",
+    "files": [
+      "source/original-score.mid"
+    ],
+    "downloadedAt": "2026-12-23"
+  },
+  "arrangement": {
+    "id": "cembalo-core",
+    "title": "MAGIC FLUTE — CEMBALO CORE",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "source/arrangement.mjs、source/queen.mjs、source/violin.mjs（本曲編曲原始碼與原曲資料；重新渲染見 arrangement.mjs 檔頭指令）",
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "mf.vlnSus：獨奏小提琴（長弓）（tempoform）；mf.vlnSpicc：獨奏小提琴（跳弓）（tempoform）；mf.cembalo：大鍵琴（tempoform）；mf.organ：拉桿風琴（wild-composer:l1-drawbar）；mf.brass：銅管齊奏（wild-composer:l1-brass）；mf.choir：遠方合唱（wild-composer:l1-choir）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；riser：上升雜訊（tempoform）；mf.kickTail：硬派大鼓音高尾音（tempoform）；mf.donk：反拍鋸齒低音（tempoform）；mf.sub：短起音次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "旋律與和聲取自 Mutopia #266 的管弦樂 MIDI，渲染時逐音比對；第 31 小節第一個音依 Litolff 與 Peters 兩份公有領域版本校訂。使用小節與改動見 source/LICENSE-NOTES.md。"
+}
