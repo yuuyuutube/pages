@@ -1,9 +1,21 @@
 {
-  "app": "claude-lite",
-  "rev": "c43d9e1",
-  "core": "85b1d843389f0c9d",
-  "collage": "b073c498135dbc90",
-  "at": "2026-12-13T09:32:31.823Z",
-  "coreDir": "../01-melody-paint/src",
-  "collageDir": "../04-music-collage/src"
+  "app": "WILD COMPOSER CLAUDE LITE",
+  "engine": "lite-2.0",
+  "commit": "508446ad98007c007cf8bfdf37a5c5aa01caae26",
+  "dirty": false,
+  "builtAt": "2026-12-24T18:35:28.114Z",
+  "sources": {
+    "lite/src": {
+      "sha256": "15d005f8accb21d2cab1333d5fec2811949870599a981666942b04b102a66d30",
+      "files": 61
+    },
+    "01-melody-paint/src": {
+      "sha256": "59003b7a057db6ce3cd176b26c592eab7077a90361ec889e7bac1bf35e5d363a",
+      "files": 92
+    },
+    "04-music-collage/src": {
+      "sha256": "c048069c6ad764a8e931255d7a80e570403141d2e213eac4e984b305ed436ec7",
+      "files": 31
+    }
+  }
 }

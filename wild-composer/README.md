@@ -15,3 +15,5 @@
 ## CLAUDE LITE
 
 `claude-lite/` 是 `yuuyuutube/wild-composer` 的 `claude/lite` 建置結果（`npm run build` 的 `dist/`）。來源 commit 與共用程式的雜湊記在 `claude-lite/build-info.json`。更新時整個資料夾換成新的 `dist/`。
+
+2026-12-25 起是從頭重做的 v2，素材試聽室在 `claude-lite/lab.html`。作品存在新的瀏覽器資料庫，舊版作品沒有搬移，也沒有刪除。
