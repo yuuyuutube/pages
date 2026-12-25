@@ -1977,7 +1977,11 @@ const mechPiece = (m) => ({
   },
 });
 
-const PIECES = [...[poster, toy, opart, sculpture, score].flatMap((t) => [themePiece(t, 0), themePiece(t, 1)]), ...MECHANISMS.map(mechPiece)];
+// 2026-12-26 整理後仍在遊戲裡的原版；其餘十三件只在館裡看得到。
+// 遊戲選單再調整時改這裡就好，畫面不受影響。
+const IN_GAME = new Set(['poster-a', 'opart-a', 'score-b', 'fill', 'assemble']);
+
+const PIECES = [...[poster, toy, opart, sculpture, score].flatMap((t) => [themePiece(t, 0), themePiece(t, 1)]), ...MECHANISMS.map(mechPiece)].map((p) => ({ ...p, inGame: IN_GAME.has(p.id) }));
 
 /** 早按或晚按多少秒 → 命中的等級；太早則不算擊中 */
 function gradeOf(dt) {
@@ -2027,6 +2031,8 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+const note = (p) => p.series + (p.inGame ? '・遊戲中' : '');
+
 /** 依實際顯示大小準備畫布；像素密度最多 2 倍，手機才不會吃力 */
 function paint(cv, piece, cell) {
   const w = cv.clientWidth;
@@ -2048,7 +2054,7 @@ const thumbs = PIECES.map((p, i) => {
   const frame = el('span', 'frame');
   const cv = el('canvas');
   frame.append(cv);
-  btn.append(frame, el('b', '', p.name), el('span', '', p.series));
+  btn.append(frame, el('b', '', p.name), el('span', '', note(p)));
   btn.addEventListener('click', () => open(i, true));
   wall.append(btn);
   return { p, btn, frame, cv, seen: false };
@@ -2147,7 +2153,7 @@ function show(i) {
   restart();
   const p = PIECES[i];
   $('name').textContent = p.name;
-  $('series').textContent = p.series;
+  $('series').textContent = note(p);
   $('prev').disabled = i === 0;
   $('next').disabled = i === PIECES.length - 1;
   slides.forEach((s, k) => {
