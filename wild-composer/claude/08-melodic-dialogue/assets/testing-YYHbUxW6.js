@@ -1,0 +1,1 @@
+import{d as t,a as n,t as r,p as c,b as d,w as p,c as i}from"./index-DjPZUs7W.js";function k(a){window.__t={s:a,projectOf:d,parseWild:c,trial:r,deskJam:n,desk:t,async loud(e,o=8){const s=await p(i(a.w,e),{seconds:o});return{peak:s.peak,seconds:s.seconds}}}}export{k as open};

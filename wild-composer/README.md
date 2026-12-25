@@ -21,3 +21,9 @@
 ## CLAUDE 05 MELODY GARDEN
 
 `claude/05-melody-garden/` 自 2026-12-25 起是從頭重做的 v2（wild-composer `fdc6358` 的 `claude/05-melody-garden`，`npm run build` 的 `dist/`）。新版用自己的瀏覽器資料庫，舊版作品沒有搬移，也沒有刪除。
+
+## CLAUDE 06 SOUND SCULPTURE、07 BASS WEAVER、08 MELODIC DIALOGUE
+
+`claude/06-sound-sculpture/`、`claude/07-bass-weaver/`、`claude/08-melodic-dialogue/` 是 wild-composer `a2723bb` 各工具 `npm run build` 的 `dist/`。同一次也更新了 01–05 與 CLAUDE LITE，因為它們共用 01 的聲音程式。
+
+聽測包與測試報告留在來源 repo，沒有放到公開網站。更新 01–05 時，請保留各資料夾裡的 `evaluation/`。
