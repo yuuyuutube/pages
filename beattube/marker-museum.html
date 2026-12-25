@@ -1,0 +1,2341 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Marker 博物館｜MARKER MUSEUM</title>
+    <meta name="description" content="十八種節奏遊戲 Marker，掛在牆上慢慢看，也可以敲。" />
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-museum.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="TEMPOFORM" />
+    <meta property="og:title" content="Marker 博物館" />
+    <meta property="og:description" content="十八種節奏遊戲 Marker，掛在牆上慢慢看，也可以敲。" />
+    <meta property="og:url" content="https://yuuyuutube.github.io/pages/beattube/marker-museum.html" />
+    <meta property="og:image" content="https://yuuyuutube.github.io/pages/beattube/og-markermuseum.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="紙色牆上掛著三幅裱框的 Marker" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="claude:search" content="A small museum wall of eighteen animated rhythm-game markers, hung as framed pictures on warm grey paper. Tap a frame to see it large, tap the picture to strike it, swipe to the next one, and drag along a film strip to watch the motion slowly forwards and backwards." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23fbfaf6'/%3E%3Crect x='9' y='9' width='46' height='46' fill='%23141312'/%3E%3Cpath fill='%23E8452C' d='M16 16h14v14H16z'/%3E%3Cpath fill='%23F2B33D' d='M34 16h14v14H34z'/%3E%3Cpath fill='%23F4F0E6' d='M16 34h14v14H16z'/%3E%3Cpath fill='%233D66E4' d='M34 34h14v14H34z'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#e8e4dc" />
+    <style>
+/* Marker 博物館：一面紙色的牆，十八幅會動的小畫。顏色全部留給作品。 */
+:root { color-scheme: light; --bg: #e8e4dc; --paper: #fbfaf6; --ink: #24221f; --mute: #6b6760; --red: #c8402e; }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--bg); }
+body {
+  min-height: 100vh; min-height: 100dvh; color: var(--ink);
+  background: radial-gradient(120% 70vh at 50% 20vh, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 70%) var(--bg);
+  font-family: "Helvetica Neue", Helvetica, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+body.in { overflow: hidden; }
+canvas { display: block; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* 展牆 */
+.wall {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; margin: 0 auto; max-width: 560px;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+.piece { display: block; text-align: left; min-width: 0; }
+.frame {
+  display: block; background: var(--paper); padding: 6.5%;
+  box-shadow: 0 0 0 1px rgba(36, 34, 31, 0.05), 0 14px 24px -16px rgba(40, 30, 10, 0.55), 0 2px 5px rgba(40, 30, 10, 0.06);
+}
+.frame canvas { width: 100%; aspect-ratio: 1; }
+.piece .frame { transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.piece:active .frame { transform: scale(0.97); }
+@media (hover: hover) { .piece:hover .frame { transform: translateY(-4px); } }
+.piece b, .caption b { display: block; font-weight: 700; letter-spacing: 0.06em; }
+.piece b { font-size: 14px; line-height: 1.4; margin-top: 10px; }
+.piece span + b + span, .caption span { display: block; color: var(--mute); letter-spacing: 0.08em; }
+.piece span + b + span { font-size: 12px; line-height: 1.5; }
+
+/* 單件展間 */
+.room {
+  position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 3vh, 28px);
+  background: radial-gradient(90% 60% at 50% 38%, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 70%) var(--bg);
+  padding: calc(68px + env(safe-area-inset-top)) 0 max(20px, env(safe-area-inset-bottom));
+  --art: min(calc(100vw - 48px), calc(100vh - 290px), 620px);
+}
+@supports (height: 100dvh) { .room { --art: min(calc(100vw - 48px), calc(100dvh - 290px), 620px); } }
+.room[hidden] { display: none; }
+.round {
+  width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--paper); display: grid; place-items: center;
+  box-shadow: 0 0 0 1px rgba(36, 34, 31, 0.05), 0 8px 20px -12px rgba(40, 30, 10, 0.45); transition: transform 0.12s;
+}
+.round:active { transform: scale(0.94); }
+.round svg { width: 22px; height: 22px; fill: currentColor; }
+.round:disabled { opacity: 0.3; cursor: default; }
+.close { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); }
+.hall { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; padding: 4px 0 44px; margin-bottom: -32px; }
+.hall::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; display: grid; place-items: center; }
+.slide .frame { width: var(--art); height: var(--art); padding: calc(var(--art) * 0.055); }
+.plaque { display: flex; align-items: center; justify-content: space-between; width: var(--art); margin: 0 auto; }
+.caption { text-align: center; min-width: 0; }
+.caption b { font-size: 18px; line-height: 1.4; }
+.caption span { font-size: 13px; line-height: 1.6; }
+.film { position: relative; width: var(--art); height: calc(var(--art) / 8); min-height: 44px; margin: 0 auto; cursor: ew-resize; touch-action: none; }
+.film canvas { width: 100%; height: 100%; }
+.film i { position: absolute; top: -5px; bottom: -5px; left: 0; width: 3px; margin-left: -1.5px; background: var(--red); pointer-events: none; }
+
+@media (min-width: 620px) { .wall { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; max-width: 760px; padding-inline: 32px; } }
+/* 寬螢幕：六欄三列，整面牆一次看完 */
+@media (min-width: 1000px) {
+  .wall { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 30px 28px; max-width: min(1280px, calc(100vh * 1.62)); min-width: 940px; min-height: 100vh; align-content: center; padding-block: 24px; }
+}
+/* 橫拿手機：作品在左，其餘在右 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .room { --art: calc(100vh - 56px); padding: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: center; align-items: center; gap: 18px 0; }
+  .hall { grid-row: 1 / 3; margin: 0; padding: 20px 0; }
+  .plaque, .film { width: calc(100% - 48px); margin: 0 auto 0 0; }
+  .plaque { align-self: end; }
+  .film { align-self: start; }
+  .film { height: calc((50vw - 48px) / 8); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+  </head>
+  <body>
+    <h1 class="sr">Marker 博物館</h1>
+    <main id="wall" class="wall"></main>
+    <section id="room" class="room" role="dialog" aria-modal="true" aria-labelledby="name" hidden>
+      <button type="button" id="close" class="round close" aria-label="回到展牆">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+      </button>
+      <div id="hall" class="hall"></div>
+      <div class="plaque">
+        <button type="button" id="prev" class="round" aria-label="上一件">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z" /></svg>
+        </button>
+        <div class="caption" aria-live="polite"><b id="name"></b><span id="series"></span></div>
+        <button type="button" id="next" class="round" aria-label="下一件">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z" /></svg>
+        </button>
+      </div>
+      <div id="film" class="film" role="slider" tabindex="0" aria-label="慢慢看動作" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <canvas id="strip"></canvas>
+        <i id="head"></i>
+      </div>
+    </section>
+    <script>
+(() => {
+'use strict';
+const __m = {};
+// ── src/museum/archive/kit.js ──
+__m['src/museum/archive/kit.js'] = (() => {
+// 典藏用的繪圖小工具：只留典藏 Marker 用得到的部分。原文取自 src/render/kit.js（2440bb3）。
+
+const TAU = Math.PI * 2;
+
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const eOut = (t) => 1 - Math.pow(1 - clamp(t), 3);
+
+const eIn = (t) => Math.pow(clamp(t), 3);
+
+const eIn2 = (t) => Math.pow(clamp(t), 2);
+
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function rr(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function clipRect(ctx, x, y, w, h) {
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+}
+
+/** Marker 的進度：低更新率模式下改用「剩餘幾步」的離散值 */
+function progress(n, env) {
+  if (env.lo && n.K) return n.p >= 1 && n.k === 0 ? Math.min(n.p, 1) : 1 - n.k / n.K;
+  return n.p;
+}
+
+return { TAU, clamp, lerp, eOut, eIn, eIn2, hash, rr, clipRect, progress };
+})();
+// ── src/museum/archive/poster.js ──
+__m['src/museum/archive/poster.js'] = (() => {
+// 典藏「印刷節拍」：Stage 00 藝術提案的兩種 Marker。原文取自 src/themes/poster.js（2440bb3）的繪圖部分。
+const { clamp, eOut, eIn, rr, clipRect, progress } = __m['src/museum/archive/kit.js'];
+const C = {
+  paper: '#ECE6D9',
+  paperDeep: '#E2DACB',
+  ink: '#151413',
+  red: '#E3401C',
+  blue: '#2140C4',
+  yellow: '#F2BD2A',
+  grey: '#A9A397',
+};
+
+const GRADE = { perfect: C.red, great: C.blue, good: C.yellow, bad: C.ink, miss: C.grey };
+
+// ── 共用回饋：印刷「蓋章」與錯版 ──
+function feedback(ctx, r, n, shape) {
+  const { x, y, s } = r;
+  const k = s / 100;
+  const a = n.age;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  if (n.result === 'miss') {
+    const t = clamp(a / 0.5);
+    ctx.save();
+    clipRect(ctx, x, y, s, s);
+    ctx.fillStyle = C.grey;
+    if (shape === 'A') ctx.fillRect(x, y + eIn(t) * s, s, s);
+    else {
+      const sz = s * (1 - eOut(t) * 0.85);
+      ctx.beginPath();
+      ctx.arc(cx, cy + eIn(t) * s * 0.4, sz / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = Math.max(1.5, 4 * k);
+    const u = eOut(t * 2.2);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + s * u, y + s * u);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (n.result === 'bad') {
+    const t = clamp(a / 0.4);
+    ctx.save();
+    clipRect(ctx, x, y, s, s);
+    ctx.strokeStyle = C.ink;
+    ctx.lineWidth = Math.max(1, 3 * k * (1 - t));
+    const sp = 12 * k;
+    const shift = t * sp * 2;
+    for (let d = -s; d < s * 2; d += sp) {
+      ctx.beginPath();
+      ctx.moveTo(x + d + shift, y);
+      ctx.lineTo(x + d + shift - s, y + s);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+  const col = GRADE[n.result];
+  const t = clamp(a / 0.42);
+  // 錯版位移：提早往左上、延遲往右下，量代表誤差大小
+  const mis = clamp(n.err / 0.1, -1, 1) * s * 0.09 * (1 - t);
+  if (shape === 'A') {
+    const sz = s * (1 - eIn(t));
+    if (n.result === 'perfect') {
+      ctx.fillStyle = C.blue;
+      ctx.fillRect(cx - sz / 2 + mis + 4 * k * (1 - t), cy - sz / 2 + mis, sz, sz);
+    }
+    ctx.fillStyle = col;
+    ctx.fillRect(cx - sz / 2, cy - sz / 2, sz, sz);
+    if (n.result !== 'good') {
+      const fr = s * (1 + 0.22 * eOut(t));
+      ctx.strokeStyle = C.ink;
+      ctx.lineWidth = Math.max(1, 6 * k * (1 - t));
+      ctx.strokeRect(cx - fr / 2, cy - fr / 2, fr, fr);
+    }
+  } else {
+    const parts = n.result === 'perfect' ? [C.red, C.blue, C.yellow, C.ink] : n.result === 'great' ? [C.blue, C.blue, C.blue, C.blue] : [C.yellow, C.yellow, C.yellow, C.yellow];
+    const fly = eOut(t) * s * (n.result === 'good' ? 0.06 : 0.2);
+    const q = (s / 2) * (1 - eIn(t) * 0.9);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy], i) => {
+      ctx.fillStyle = parts[i];
+      const qx = cx + dx * (s / 4 + fly) - q / 2 + mis;
+      const qy = cy + dy * (s / 4 + fly) - q / 2;
+      ctx.fillRect(qx, qy, q, q);
+    });
+  }
+}
+
+const markerA = {
+  name: '色塊推入',
+  desc: '鈷藍色塊從格子底部線性推升，滿格的瞬間就是擊打點。色塊上緣的墨線是讀秒指針；超過時間仍未擊打，整格轉為朱紅警示。',
+  draw(ctx, r, n, env) {
+    if (n.result) return feedback(ctx, r, n, 'A');
+    const { x, y, s } = r;
+    const k = s / 100;
+    ctx.save();
+    clipRect(ctx, x, y, s, s);
+    if (env.lo && n.K) {
+      // 低更新率：色塊分成 K 條印刷帶，每一步多印一條；最後一步整格朱紅
+      const filled = n.K - n.k;
+      const bh = s / n.K;
+      if (n.k === 0) {
+        ctx.fillStyle = C.red;
+        ctx.fillRect(x, y, s, s);
+      } else {
+        ctx.fillStyle = C.blue;
+        for (let i = 0; i < filled; i++) ctx.fillRect(x, y + s - (i + 1) * bh + Math.max(1, 2 * k), s, bh - Math.max(1, 2 * k));
+        ctx.fillStyle = C.ink;
+        for (let i = 0; i < n.K; i++) ctx.fillRect(x + s - 7 * k, y + s - (i + 1) * bh + bh / 2 - k, 5 * k, Math.max(1, 2 * k));
+      }
+    } else {
+      const p = clamp(n.p);
+      const hh = s * p;
+      ctx.fillStyle = n.p >= 1 ? C.red : C.blue;
+      ctx.fillRect(x, y + s - hh, s, hh);
+      ctx.fillStyle = C.ink;
+      ctx.fillRect(x, y + s - hh - Math.max(1, 2.5 * k), s, Math.max(1, 3 * k));
+    }
+    ctx.restore();
+  },
+};
+
+const markerB = {
+  name: '圓化方',
+  desc: '黑色圓點由中心長大，同時圓角逐漸收直；當它變成「剛好填滿格子的正方形」就是擊打點。尺寸讀距離、輪廓讀精準度。',
+  draw(ctx, r, n, env) {
+    if (n.result) return feedback(ctx, r, n, 'B');
+    const { x, y, s } = r;
+    const k = s / 100;
+    const p = clamp(progress(n, env));
+    const sz = s * (0.14 + 0.86 * p);
+    const rad = (sz / 2) * Math.pow(1 - p, 0.7);
+    ctx.fillStyle = n.p >= 1 || (env.lo && n.k === 0) ? C.red : C.ink;
+    rr(ctx, x + (s - sz) / 2, y + (s - sz) / 2, sz, sz, rad);
+    ctx.fill();
+    if (env.lo && n.K) {
+      // 角落刻度：剩餘步數
+      ctx.fillStyle = C.ink;
+      for (let i = 0; i < n.k; i++) ctx.fillRect(x + 4 * k + i * 7 * k, y + 4 * k, 4 * k, 4 * k);
+    }
+  },
+};
+
+function cellBase(ctx, r, cell) {
+  const { x, y, s } = r;
+  const k = s / 100;
+  ctx.fillStyle = C.paper;
+  ctx.fillRect(x, y, s, s);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = Math.max(1, (cell.held ? 6 : 1.6) * k);
+  const i = ctx.lineWidth / 2;
+  ctx.strokeRect(x + i, y + i, s - 2 * i, s - 2 * i);
+}
+
+function cellTop(ctx, r, cell) {
+  if (cell.stray == null) return;
+  const { x, y, s } = r;
+  const t = clamp(cell.stray / 0.3);
+  ctx.strokeStyle = C.ink;
+  ctx.lineWidth = Math.max(1, (s / 100) * 3 * (1 - t));
+  const d = s * 0.18;
+  ctx.beginPath();
+  ctx.moveTo(x + d, y + d);
+  ctx.lineTo(x + s - d, y + s - d);
+  ctx.moveTo(x + s - d, y + d);
+  ctx.lineTo(x + d, y + s - d);
+  ctx.stroke();
+}
+
+function drawCell(ctx, r, cell, env, marker) {
+  cellBase(ctx, r, cell);
+  for (const n of cell.notes) marker.draw(ctx, r, n, env);
+  cellTop(ctx, r, cell);
+}
+
+const __default = {
+  id: 'poster',
+  name: '印刷節拍',
+  markers: [markerA, markerB],
+
+  renderSmall(ctx, S, cell, env) {
+    const r = { x: 0, y: 0, s: S };
+    ctx.fillStyle = C.paper;
+    ctx.fillRect(0, 0, S, S);
+    drawCell(ctx, r, cell, env, this.markers[env.marker]);
+  },
+};
+
+return { default: __default };
+})();
+// ── src/museum/archive/toy.js ──
+__m['src/museum/archive/toy.js'] = (() => {
+// 典藏「精密玩具」：Stage 00 藝術提案的兩種 Marker。原文取自 src/themes/toy.js（2440bb3）的繪圖部分。
+const { TAU, clamp, lerp, eOut, eIn2, hash, rr, progress } = __m['src/museum/archive/kit.js'];
+const C = {
+  mat: '#D3D6D0',
+  matLine: '#C6CAC3',
+  body: '#F05A28',
+  bodyEdge: '#C4421A',
+  bodyDeep: '#9E3412',
+  cap: '#F4F0E6',
+  capSide: '#CBC3B1',
+  blue: '#2457F5',
+  mint: '#25B886',
+  yellow: '#FFC21A',
+  char: '#26272B',
+  lcd: '#A9B49B',
+  lcdInk: '#1E251B',
+  lcdGhost: 'rgba(30,37,27,0.10)',
+};
+
+const GRADE = { perfect: C.yellow, great: C.mint, good: C.blue };
+
+// 按壓量：按住與擊打時鍵帽下沉，擊打後彈回並略微過衝
+function pressOf(cell) {
+  let p = cell.held ? 0.75 : 0;
+  for (const n of cell.notes) {
+    if (!n.result || n.result === 'miss') continue;
+    const a = n.age;
+    const s = a < 0.04 ? 1 : Math.exp(-(a - 0.04) * 13) * Math.cos((a - 0.04) * 26);
+    p = Math.max(p, s, -0.35);
+    if (s < 0 && p <= 0) p = s;
+  }
+  return p;
+}
+
+function cap(ctx, r, press, tint) {
+  const { x, y, s } = r;
+  const d = s * 0.08;
+  const o = d * press;
+  ctx.fillStyle = C.bodyDeep;
+  rr(ctx, x - s * 0.02, y - s * 0.02 + d, s * 1.04, s * 1.04, s * 0.15);
+  ctx.fill();
+  ctx.fillStyle = C.capSide;
+  rr(ctx, x, y + d, s, s, s * 0.13);
+  ctx.fill();
+  ctx.fillStyle = tint || C.cap;
+  rr(ctx, x, y + o, s, s, s * 0.13);
+  ctx.fill();
+  return { x, y: y + o, s };
+}
+
+function parts(ctx, r, n) {
+  const count = n.result === 'perfect' ? 7 : n.result === 'great' ? 5 : 3;
+  const a = n.age;
+  if (a > 0.55) return;
+  const { x, y, s } = r;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const cols = [C.yellow, C.mint, C.blue, C.body, C.char];
+  for (let j = 0; j < count; j++) {
+    const h1 = hash(n.id * 13.7 + j * 3.1);
+    const h2 = hash(n.id * 7.3 + j * 5.9);
+    const ang = -Math.PI / 2 + (h1 - 0.5) * 2.6;
+    const v = s * (1.5 + h2 * 1.3);
+    const px = cx + Math.cos(ang) * v * a;
+    const py = cy + Math.sin(ang) * v * a + 0.5 * s * 10 * a * a;
+    const sz = s * (0.06 + 0.04 * h2) * (1 - clamp((a - 0.35) / 0.2));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(a * (8 + h1 * 10));
+    ctx.fillStyle = cols[j % cols.length];
+    ctx.fillRect(-sz, -sz * 0.6, sz * 2, sz * 1.2);
+    ctx.restore();
+  }
+}
+
+function missMark(ctx, r, n) {
+  const { x, y, s } = r;
+  const t = clamp(n.age / 0.15);
+  ctx.fillStyle = `rgba(38,39,43,${0.18 * (1 - clamp((n.age - 0.35) / 0.25))})`;
+  rr(ctx, x, y, s, s, s * 0.13);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(x + s / 2, y + s / 2);
+  ctx.rotate(Math.PI / 4);
+  ctx.fillStyle = C.char;
+  const L = s * 0.42 * eOut(t);
+  const T = s * 0.075;
+  rr(ctx, -L / 2, -T / 2, L, T, T / 2);
+  ctx.fill();
+  rr(ctx, -T / 2, -L / 2, T, L, T / 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function badMark(ctx, r, n) {
+  const { x, y, s } = r;
+  const t = clamp(n.age / 0.35);
+  ctx.fillStyle = `rgba(38,39,43,${0.14 * (1 - t)})`;
+  rr(ctx, x, y, s, s, s * 0.13);
+  ctx.fill();
+  ctx.fillStyle = C.char;
+  const sh = Math.sin(n.age * 70) * s * 0.03 * (1 - t);
+  rr(ctx, x + s * 0.3 + sh, y + s * 0.47, s * 0.4, s * 0.07, s * 0.035);
+  ctx.fill();
+}
+
+const markerA = {
+  name: '刻度旋鈕',
+  desc: '鍵帽上印著一個旋鈕刻度，鈷藍扇形從 12 點鐘方向順時針掃滿一圈；指針回到 12 點的瞬間就是擊打點。逾時未按時扇形轉為橘色。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.33;
+    if (n.result) {
+      if (n.result === 'miss') return missMark(ctx, r, n);
+      if (n.result === 'bad') return badMark(ctx, r, n);
+      const t = clamp(n.age / 0.3);
+      ctx.fillStyle = GRADE[n.result];
+      ctx.globalAlpha = 1 - t;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * (1 + 0.35 * eOut(t)), 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      return parts(ctx, r, n);
+    }
+    ctx.strokeStyle = C.char;
+    ctx.lineWidth = Math.max(1, s * 0.022);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.stroke();
+    const late = n.p >= 1;
+    if (env.lo && n.K) {
+      const lit = n.K - n.k;
+      const gap = 0.08;
+      for (let i = 0; i < n.K; i++) {
+        const a0 = -Math.PI / 2 + (i / n.K) * TAU + gap;
+        const a1 = -Math.PI / 2 + ((i + 1) / n.K) * TAU - gap;
+        ctx.fillStyle = i < lit ? (n.k === 0 ? C.body : C.blue) : 'rgba(38,39,43,0.12)';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R * 0.92, a0, a1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      const p = clamp(n.p);
+      ctx.fillStyle = late ? C.body : C.blue;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, R * 0.92, -Math.PI / 2, -Math.PI / 2 + TAU * p);
+      ctx.closePath();
+      ctx.fill();
+      const ang = -Math.PI / 2 + TAU * p;
+      ctx.strokeStyle = C.char;
+      ctx.lineWidth = Math.max(1.2, s * 0.035);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(ang) * R * 1.08, cy + Math.sin(ang) * R * 1.08);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+    ctx.fillStyle = C.char;
+    ctx.fillRect(cx - s * 0.012, y + s * 0.06, s * 0.024, s * 0.07);
+    ctx.beginPath();
+    ctx.arc(cx, cy, s * 0.045, 0, TAU);
+    ctx.fill();
+  },
+};
+
+const BRICK = [C.blue, C.mint, C.yellow, C.body];
+
+const markerB = {
+  name: '積木堆疊',
+  desc: '四塊積木依序從鍵帽上方落下堆疊，第四塊落定的瞬間就是擊打點。虛線框預告最終高度；每一塊落地本身就是一個倒數節拍。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const bw = s * 0.6;
+    const bh = s * 0.155;
+    const bx = x + (s - bw) / 2;
+    const baseY = y + s * 0.84;
+    if (n.result) {
+      if (n.result === 'miss') {
+        // 積木塔傾倒
+        const t = n.age;
+        ctx.save();
+        ctx.beginPath();
+        rr(ctx, x, y, s, s, s * 0.13);
+        ctx.clip();
+        ctx.translate(bx + bw, baseY);
+        ctx.rotate(eIn2(t / 0.4) * 1.3);
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = 'rgba(38,39,43,0.35)';
+          ctx.fillRect(-bw, -(i + 1) * bh + 1, bw, bh - 2);
+        }
+        ctx.restore();
+        return missMark(ctx, r, { ...n, age: Math.max(0, n.age - 0.15) });
+      }
+      if (n.result === 'bad') return badMark(ctx, r, n);
+      const t = clamp(n.age / 0.32);
+      ctx.globalAlpha = 1 - t;
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = GRADE[n.result];
+        const lift = eOut(t) * s * 0.06 * (i + 1);
+        ctx.fillRect(bx, baseY - (i + 1) * bh + 1 - lift, bw, bh - 2);
+      }
+      ctx.globalAlpha = 1;
+      return parts(ctx, r, n);
+    }
+    ctx.save();
+    ctx.beginPath();
+    rr(ctx, x, y, s, s, s * 0.13);
+    ctx.clip();
+    ctx.setLineDash([s * 0.03, s * 0.03]);
+    ctx.strokeStyle = 'rgba(38,39,43,0.45)';
+    ctx.lineWidth = Math.max(1, s * 0.012);
+    ctx.strokeRect(bx, baseY - 4 * bh, bw, 4 * bh);
+    ctx.setLineDash([]);
+    const p = clamp(progress(n, env));
+    for (let i = 0; i < 4; i++) {
+      const local = (p - i / 4) * 4;
+      if (local <= 0) continue;
+      const f = env.lo ? 1 : clamp(local);
+      const restY = baseY - (i + 1) * bh;
+      const yy = lerp(y - bh, restY, eIn2(f));
+      ctx.fillStyle = n.p >= 1 && i === 3 ? C.body : BRICK[i];
+      ctx.fillRect(bx, yy + 1, bw, bh - 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(bx, yy + bh - 1 - s * 0.03, bw, s * 0.03);
+    }
+    ctx.restore();
+  },
+};
+
+function drawCell(ctx, r, cell, env, marker) {
+  const press = pressOf(cell);
+  const top = cap(ctx, r, press, null);
+  for (const n of cell.notes) marker.draw(ctx, top, n, env);
+  if (cell.stray != null) {
+    const t = clamp(cell.stray / 0.3);
+    ctx.strokeStyle = `rgba(38,39,43,${1 - t})`;
+    ctx.lineWidth = Math.max(1, r.s * 0.03);
+    rr(ctx, top.x + r.s * 0.08, top.y + r.s * 0.08, r.s * 0.84, r.s * 0.84, r.s * 0.1);
+    ctx.stroke();
+  }
+}
+
+const __default = {
+  id: 'toy',
+  name: '精密玩具',
+  markers: [markerA, markerB],
+
+  renderSmall(ctx, S, cell, env) {
+    ctx.fillStyle = C.body;
+    ctx.fillRect(0, 0, S, S);
+    const r = { x: S * 0.04, y: S * 0.02, s: S * 0.92 };
+    drawCell(ctx, r, cell, env, this.markers[env.marker]);
+  },
+};
+
+return { default: __default };
+})();
+// ── src/museum/archive/opart.js ──
+__m['src/museum/archive/opart.js'] = (() => {
+// 典藏「干涉」：Stage 00 藝術提案的兩種 Marker。原文取自 src/themes/opart.js（2440bb3）的繪圖部分。
+const { clamp, lerp, eOut, eIn, hash, clipRect, progress } = __m['src/museum/archive/kit.js'];
+const B = '#0B0B0B';
+
+const W = '#F2F1EC';
+
+// 方形同心條紋：從 extent 往內交替黑白
+function squareRings(ctx, cx, cy, extent, band, firstWhite = true) {
+  let i = 0;
+  for (let e = extent; e > 0; e -= band, i++) {
+    ctx.fillStyle = (i % 2 === 0) === firstWhite ? W : B;
+    ctx.fillRect(cx - e, cy - e, e * 2, e * 2);
+  }
+}
+
+function feedback(ctx, r, n) {
+  const { x, y, s } = r;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const a = n.age;
+  ctx.save();
+  clipRect(ctx, x, y, s, s);
+  if (n.result === 'perfect') {
+    // 白色滿格，黑色同心方環由中心向外擴張並增厚，直到回到黑
+    const t = clamp(a / 0.42);
+    ctx.fillStyle = W;
+    ctx.fillRect(x, y, s, s);
+    const band = s * 0.12;
+    const fill = eIn(t);
+    const off = (eOut(t) * band * 2) % band;
+    ctx.fillStyle = B;
+    for (let e = off; e < s * 0.75; e += band) {
+      const thick = band * fill;
+      ctx.fillRect(cx - e - thick / 2, cy - e - thick / 2, (e + thick / 2) * 2, thick);
+      ctx.fillRect(cx - e - thick / 2, cy + e - thick / 2, (e + thick / 2) * 2, thick);
+      ctx.fillRect(cx - e - thick / 2, cy - e - thick / 2, thick, (e + thick / 2) * 2);
+      ctx.fillRect(cx + e - thick / 2, cy - e - thick / 2, thick, (e + thick / 2) * 2);
+    }
+  } else if (n.result === 'great' || n.result === 'good') {
+    const t = clamp(a / 0.38);
+    const period = s / (n.result === 'great' ? 8 : 6);
+    ctx.fillStyle = B;
+    ctx.fillRect(x, y, s, s);
+    ctx.fillStyle = W;
+    const wdt = period * (1 - eOut(t)) * 0.92;
+    if (n.result === 'great') {
+      for (let yy = y; yy < y + s; yy += period) ctx.fillRect(x, yy + (period - wdt) / 2, s, wdt);
+    } else {
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.PI / 4);
+      for (let xx = -s; xx < s; xx += period) ctx.fillRect(xx + (period - wdt) / 2, -s, wdt, s * 2);
+    }
+  } else if (n.result === 'bad') {
+    const t = clamp(a / 0.3);
+    if (t < 1) {
+      const flip = Math.floor(a / 0.05) % 2;
+      const q = s / 4;
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) {
+          ctx.fillStyle = (i + j + flip) % 2 ? W : B;
+          if ((i + j + flip) % 2) ctx.fillRect(x + i * q + q * t * 0.5, y + j * q + q * t * 0.5, q * (1 - t), q * (1 - t));
+        }
+    }
+  } else if (n.result === 'miss') {
+    // 雜訊直條：寬度隨機的白色條紋往下滑落並變細
+    const t = clamp(a / 0.5);
+    let xx = x;
+    let i = 0;
+    while (xx < x + s) {
+      const wv = s * (0.02 + 0.07 * hash(n.id * 3 + i));
+      if (i % 2 === 0) {
+        const fall = eIn(t) * s * (0.6 + hash(i * 9 + n.id) * 0.8);
+        const hh = s * (1 - t) * (0.4 + 0.6 * hash(i * 5 + n.id));
+        ctx.fillStyle = W;
+        ctx.fillRect(xx, y + fall, wv * (1 - t * 0.7), hh);
+      }
+      xx += wv;
+      i++;
+    }
+  }
+  ctx.restore();
+}
+
+const markerA = {
+  name: '收斂方環',
+  desc: '黑白同心方環從中心向外擴張，同時條紋由細密變粗；當最外圈抵達格緣、整格只剩一片白，就是擊打點。外緣位置讀距離，條紋粗細讀節奏。',
+  draw(ctx, r, n, env) {
+    if (n.result) return feedback(ctx, r, n);
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    ctx.save();
+    clipRect(ctx, x, y, s, s);
+    if (env.lo && n.K) {
+      // 低更新率：剩餘步數 = 白環的數量
+      const e = (s / 2) * ((n.K - n.k) / n.K);
+      if (n.k === 0) {
+        ctx.fillStyle = W;
+        ctx.fillRect(x, y, s, s);
+      } else squareRings(ctx, cx, cy, Math.max(e, s * 0.08), Math.max(e, s * 0.08) / (2 * n.k + 1), true);
+    } else {
+      const p = clamp(n.p);
+      const e = (s / 2) * Math.max(0.04, p);
+      const band = s * lerp(0.035, 0.6, Math.pow(p, 2.4));
+      if (n.p >= 1) {
+        ctx.fillStyle = W;
+        ctx.fillRect(x, y, s, s);
+        ctx.fillStyle = B;
+        const d = s * 0.5 * clamp((n.p - 1) * 6);
+        ctx.fillRect(cx - d / 2, cy - d / 2, d, d);
+      } else squareRings(ctx, cx, cy, e, band, true);
+    }
+    ctx.restore();
+  },
+};
+
+function grating(ctx, cx, cy, size, period, ang, offset) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(ang);
+  const R = size * 0.75;
+  for (let xx = -R - period + offset; xx < R; xx += period) ctx.fillRect(xx, -R, period / 2, R * 2);
+  ctx.restore();
+}
+
+const markerB = {
+  name: '相位鎖定',
+  desc: '中央方塊由小長大，裡面兩組條紋以「差異」疊合產生摩爾紋；兩組條紋的夾角逐漸歸零，干涉紋越來越寬，擊打點時完全互補成一片白。大小讀距離，摩爾紋消失讀精準。',
+  draw(ctx, r, n, env) {
+    if (n.result) return feedback(ctx, r, n);
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const p = clamp(progress(n, env));
+    const size = s * (0.18 + 0.82 * p);
+    const period = s / 9;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(cx - size / 2, cy - size / 2, size, size);
+    ctx.clip();
+    ctx.fillStyle = B;
+    ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
+    ctx.fillStyle = W;
+    grating(ctx, cx, cy, s, period, 0, 0);
+    ctx.globalCompositeOperation = 'difference';
+    const ang = (1 - p) * 0.42;
+    grating(ctx, cx, cy, s, period, ang, period / 2);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.restore();
+    ctx.strokeStyle = W;
+    ctx.lineWidth = Math.max(1, s * 0.02);
+    ctx.strokeRect(cx - size / 2, cy - size / 2, size, size);
+    if (n.p >= 1 && !env.lo) {
+      ctx.fillStyle = W;
+      ctx.fillRect(x, y, s, s);
+    }
+  },
+};
+
+function drawCell(ctx, r, cell, env, marker) {
+  const { x, y, s } = r;
+  ctx.fillStyle = B;
+  ctx.fillRect(x, y, s, s);
+  for (const n of cell.notes) marker.draw(ctx, r, n, env);
+  ctx.strokeStyle = cell.held ? W : 'rgba(242,241,236,0.28)';
+  const lw = Math.max(1, s * (cell.held ? 0.05 : 0.012));
+  ctx.lineWidth = lw;
+  ctx.strokeRect(x + lw / 2, y + lw / 2, s - lw, s - lw);
+  if (cell.stray != null) {
+    const t = clamp(cell.stray / 0.3);
+    ctx.save();
+    clipRect(ctx, x, y, s, s);
+    ctx.fillStyle = W;
+    const q = s / 10;
+    for (let i = 0; i < 10; i += 2) ctx.fillRect(x, y + i * q + q * t, s, q * (1 - t) * 0.5);
+    ctx.restore();
+  }
+}
+
+const __default = {
+  id: 'opart',
+  name: '干涉',
+  markers: [markerA, markerB],
+
+  renderSmall(ctx, S, cell, env) {
+    ctx.fillStyle = B;
+    ctx.fillRect(0, 0, S, S);
+    drawCell(ctx, { x: 0, y: 0, s: S }, cell, env, this.markers[env.marker]);
+  },
+};
+
+return { default: __default };
+})();
+// ── src/museum/archive/sculpture.js ──
+__m['src/museum/archive/sculpture.js'] = (() => {
+// 典藏「懸吊」：Stage 00 藝術提案的兩種 Marker。原文取自 src/themes/sculpture.js（2440bb3）的繪圖部分。
+const { TAU, clamp, lerp, eOut, eIn2, hash, progress } = __m['src/museum/archive/kit.js'];
+const C = {
+  bg: '#1D1C1A',
+  floor: '#24231F',
+  plate: '#302F2B',
+  plateHi: '#4A4843',
+  plateLo: '#151412',
+  steel: '#9DA3A6',
+  thread: '#7D786E',
+  brass: '#C9A25A',
+  red: '#C4432E',
+  bone: '#E8E2D4',
+  dim: '#5D5A53',
+};
+
+const AMP = { perfect: 1, great: 0.75, good: 0.5, bad: 0.35, miss: 0 };
+
+// 板子被擊打後的阻尼擺動（純函式）
+function plateMotion(cell) {
+  let dy = 0;
+  let rot = 0;
+  for (const n of cell.notes) {
+    if (!n.result || n.result === 'miss') continue;
+    const a = n.age;
+    const A = AMP[n.result];
+    dy += A * Math.exp(-a * 9) * Math.sin(a * 38) * 0.045;
+    rot += A * Math.exp(-a * 7) * Math.sin(a * 24 + 0.5) * 0.04 * (n.result === 'bad' ? 2 : 1);
+  }
+  if (cell.held) dy += 0.02;
+  return { dy, rot };
+}
+
+const markerA = {
+  name: '鉛錘',
+  desc: '紅色鉛錘沿著吊線從板子上緣等速降下，黃銅靶環固定在中心；鉛錘落入靶環的瞬間就是擊打點。過時未擊打，鉛錘會穿過靶環繼續下沉。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.1;
+    const ringR = R * 1.5;
+    const top = y + R + s * 0.02;
+    if (n.result) {
+      const a = n.age;
+      if (n.result === 'miss') {
+        // 吊線斷裂，鉛錘墜落
+        const fall = 0.5 * s * 11 * a * a;
+        const recoil = eOut(a * 4);
+        ctx.strokeStyle = C.thread;
+        ctx.lineWidth = Math.max(1, s * 0.008);
+        ctx.beginPath();
+        ctx.moveTo(cx, y);
+        ctx.lineTo(cx, lerp(cy - R, y + s * 0.05, recoil));
+        ctx.stroke();
+        ctx.globalAlpha = 1 - clamp(a / 0.5);
+        ctx.fillStyle = C.dim;
+        ctx.beginPath();
+        ctx.arc(cx + a * s * 0.15, cy + fall, R, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = C.dim;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, 0, TAU);
+        ctx.stroke();
+        return;
+      }
+      const t = clamp(a / 0.5);
+      const rings = n.result === 'perfect' ? 3 : n.result === 'great' ? 2 : 1;
+      const col = n.result === 'bad' ? C.dim : C.brass;
+      for (let j = 0; j < rings; j++) {
+        const tj = clamp((a - j * 0.06) / 0.45);
+        if (tj <= 0 || tj >= 1) continue;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(0.8, s * 0.02 * (1 - tj));
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR + eOut(tj) * s * 0.36, 0, TAU);
+        ctx.stroke();
+      }
+      const bounce = n.result === 'bad' ? 0 : Math.abs(Math.sin(a * 13)) * Math.exp(-a * 6) * s * 0.13 * AMP[n.result];
+      const sway = n.result === 'bad' ? Math.sin(a * 30) * Math.exp(-a * 5) * s * 0.08 : 0;
+      ctx.strokeStyle = C.thread;
+      ctx.lineWidth = Math.max(1, s * 0.008);
+      ctx.beginPath();
+      ctx.moveTo(cx, y);
+      ctx.lineTo(cx + sway, cy - bounce - R);
+      ctx.stroke();
+      ctx.fillStyle = n.result === 'bad' ? C.dim : C.red;
+      ctx.beginPath();
+      ctx.arc(cx + sway, cy - bounce, R, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = C.brass;
+      ctx.lineWidth = Math.max(1, s * 0.02);
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const p = env.lo ? progress(n, env) : n.p;
+    ctx.globalAlpha = clamp(n.p * 5);
+    ctx.strokeStyle = C.brass;
+    ctx.lineWidth = Math.max(1, s * 0.02);
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const by = lerp(top, cy, p);
+    ctx.strokeStyle = C.thread;
+    ctx.lineWidth = Math.max(1, s * 0.008);
+    ctx.beginPath();
+    ctx.moveTo(cx, y);
+    ctx.lineTo(cx, by - R);
+    ctx.stroke();
+    if (env.lo && n.K) {
+      // 吊線上的繩結：每個節拍步長一個停靠點
+      ctx.fillStyle = C.bone;
+      for (let i = 1; i < n.K; i++) {
+        const ky = lerp(top, cy, i / n.K);
+        ctx.fillRect(cx - s * 0.025, ky - 0.5, s * 0.05, Math.max(1, s * 0.012));
+      }
+    }
+    ctx.fillStyle = C.red;
+    ctx.beginPath();
+    ctx.arc(cx, by, R, 0, TAU);
+    ctx.fill();
+  },
+};
+
+const markerB = {
+  name: '張弦',
+  desc: '一條鬆弛的弦掛在兩根黃銅釘之間，下垂量隨時間收緊；弦被拉成一直線的瞬間就是擊打點。擊中後弦以泛音振動，判定越好振動越乾淨。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const cy = y + s / 2;
+    const x0 = x + s * 0.1;
+    const x1 = x + s * 0.9;
+    const pin = (px) => {
+      ctx.fillStyle = C.brass;
+      ctx.beginPath();
+      ctx.arc(px, cy, s * 0.035, 0, TAU);
+      ctx.fill();
+    };
+    const N = 28;
+    if (n.result) {
+      const a = n.age;
+      if (n.result === 'miss') {
+        // 弦斷：兩半往下垂落
+        const th = eIn2(a / 0.35) * 1.45;
+        ctx.strokeStyle = C.dim;
+        ctx.lineWidth = Math.max(1, s * 0.014);
+        const half = (x1 - x0) / 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, cy);
+        ctx.lineTo(x0 + Math.cos(th) * half, cy + Math.sin(th) * half);
+        ctx.moveTo(x1, cy);
+        ctx.lineTo(x1 - Math.cos(th) * half, cy + Math.sin(th) * half);
+        ctx.stroke();
+        pin(x0);
+        pin(x1);
+        return;
+      }
+      const m = n.result === 'perfect' ? 1 : n.result === 'great' ? 2 : n.result === 'good' ? 3 : 0;
+      const A = s * (m === 1 ? 0.15 : m === 2 ? 0.1 : 0.06) * Math.exp(-a * 5.5);
+      ctx.strokeStyle = n.result === 'perfect' ? C.brass : n.result === 'bad' ? C.dim : C.bone;
+      ctx.lineWidth = Math.max(1, s * 0.016);
+      ctx.beginPath();
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        let dy;
+        if (m) dy = A * Math.sin(m * Math.PI * u) * Math.cos(a * 46);
+        else dy = A * Math.sin(Math.PI * u) * (hash(i + Math.floor(a * 40) * 31) - 0.5) * 2;
+        const px = lerp(x0, x1, u);
+        if (i) ctx.lineTo(px, cy + dy);
+        else ctx.moveTo(px, cy + dy);
+      }
+      ctx.stroke();
+      pin(x0);
+      pin(x1);
+      return;
+    }
+    const p = clamp(env.lo ? progress(n, env) : n.p);
+    const sag = (1 - p) * s * 0.42;
+    ctx.globalAlpha = clamp(n.p * 5);
+    ctx.setLineDash([s * 0.015, s * 0.03]);
+    ctx.strokeStyle = C.dim;
+    ctx.lineWidth = Math.max(1, s * 0.006);
+    ctx.beginPath();
+    ctx.moveTo(x0, cy);
+    ctx.lineTo(x1, cy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = n.p >= 1 ? C.red : C.bone;
+    ctx.lineWidth = Math.max(1, s * 0.016);
+    ctx.beginPath();
+    ctx.moveTo(x0, cy);
+    ctx.quadraticCurveTo((x0 + x1) / 2, cy + sag * 2, x1, cy);
+    ctx.stroke();
+    if (env.lo && n.K) {
+      ctx.fillStyle = C.bone;
+      for (let i = 0; i <= n.K; i++) {
+        const ly = cy + (i / n.K) * s * 0.42;
+        ctx.fillRect(x + s * 0.04, ly - 0.5, i === n.k ? s * 0.06 : s * 0.025, Math.max(1, s * 0.01));
+      }
+    }
+    ctx.globalAlpha = 1;
+    pin(x0);
+    pin(x1);
+  },
+};
+
+function drawPlate(ctx, r, cell, env, marker) {
+  const { x, y, s } = r;
+  const m = plateMotion(cell);
+  ctx.save();
+  ctx.translate(x + s / 2, y);
+  ctx.rotate(m.rot);
+  ctx.translate(-s / 2, m.dy * s);
+  const rr = { x: 0, y: 0, s };
+  const th = Math.max(1, s * 0.035);
+  ctx.fillStyle = C.plateLo;
+  ctx.fillRect(0, th, s, s);
+  ctx.fillStyle = cell.held ? '#3B3A35' : C.plate;
+  ctx.fillRect(0, 0, s, s);
+  ctx.fillStyle = C.plateHi;
+  ctx.fillRect(0, 0, s, Math.max(1, s * 0.012));
+  ctx.fillStyle = C.brass;
+  ctx.beginPath();
+  ctx.arc(s / 2, s * 0.03, Math.max(1, s * 0.018), 0, TAU);
+  ctx.fill();
+  for (const n of cell.notes) marker.draw(ctx, rr, n, env);
+  if (cell.stray != null) {
+    const t = clamp(cell.stray / 0.3);
+    ctx.strokeStyle = `rgba(232,226,212,${0.6 * (1 - t)})`;
+    ctx.lineWidth = Math.max(1, s * 0.01);
+    ctx.beginPath();
+    ctx.arc(s / 2, s / 2, s * (0.2 + 0.2 * t), 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+const __default = {
+  id: 'sculpture',
+  name: '懸吊',
+  markers: [markerA, markerB],
+
+  renderSmall(ctx, S, cell, env) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, S, S);
+    drawPlate(ctx, { x: S * 0.03, y: S * 0.02, s: S * 0.94 }, cell, env, this.markers[env.marker]);
+  },
+};
+
+return { default: __default };
+})();
+// ── src/museum/archive/score.js ──
+__m['src/museum/archive/score.js'] = (() => {
+// 典藏「新古典譜面」：Stage 00 藝術提案的兩種 Marker。原文取自 src/themes/score.js（2440bb3）的繪圖部分。
+const { TAU, clamp, lerp, eOut, eIn, progress } = __m['src/museum/archive/kit.js'];
+const C = {
+  bg: '#13110F',
+  ivory: '#EDE5D3',
+  line: 'rgba(237,229,211,0.26)',
+  bar: 'rgba(237,229,211,0.45)',
+  crimson: '#B8293D',
+  grey: '#7A746A',
+};
+
+const SP = 0.11; // 譜線間距（相對格寬）
+
+function staff(ctx, x0, x1, cy, sp, wob) {
+  ctx.strokeStyle = C.line;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = -2; i <= 2; i++) {
+    const yy = cy + i * sp;
+    if (!wob) {
+      ctx.moveTo(x0, yy);
+      ctx.lineTo(x1, yy);
+    } else {
+      for (let k = 0; k <= 40; k++) {
+        const xx = lerp(x0, x1, k / 40);
+        const d = Math.sin(k * 0.9 + wob.t * 20 + i) * wob.a;
+        if (k) ctx.lineTo(xx, yy + d);
+        else ctx.moveTo(xx, yy + d);
+      }
+    }
+  }
+  ctx.stroke();
+}
+
+function notehead(ctx, x, y, sp, fill) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.38);
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, sp * 0.68, sp * 0.47, 0, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+function restGlyph(ctx, x, y, sp, col) {
+  // 四分休止符的抽象化折線
+  ctx.strokeStyle = col;
+  ctx.lineWidth = Math.max(1.5, sp * 0.32);
+  ctx.lineJoin = 'miter';
+  ctx.beginPath();
+  ctx.moveTo(x - sp * 0.25, y - sp * 1.5);
+  ctx.lineTo(x + sp * 0.35, y - sp * 0.7);
+  ctx.lineTo(x - sp * 0.3, y + sp * 0.1);
+  ctx.lineTo(x + sp * 0.35, y + sp * 0.8);
+  ctx.quadraticCurveTo(x - sp * 0.5, y + sp * 0.5, x - sp * 0.05, y + sp * 1.5);
+  ctx.stroke();
+}
+
+function ring(ctx, cx, cy, r, col, lw) {
+  ctx.strokeStyle = col;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, TAU);
+  ctx.stroke();
+}
+
+const markerA = {
+  name: '音符降落',
+  desc: '一顆符頭從譜表上方的加線位置沿譜線下降，同時符桿逐漸長出；符頭落在中央第三線的瞬間就是擊打點。每經過一條線或一個間，都是一個可讀的節拍刻度。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const sp = s * SP;
+    if (n.result) {
+      const a = n.age;
+      if (n.result === 'miss') {
+        const t = clamp(a / 0.5);
+        ctx.globalAlpha = 1 - t;
+        notehead(ctx, cx, cy + eIn(t) * sp * 2, sp, C.grey);
+        ctx.globalAlpha = clamp(a / 0.12) * (1 - clamp((a - 0.4) / 0.2));
+        restGlyph(ctx, cx + sp * 2.2, cy, sp * 0.9, C.grey);
+        ctx.globalAlpha = 1;
+        return;
+      }
+      const t = clamp(a / 0.5);
+      if (n.result === 'bad') {
+        ctx.strokeStyle = C.grey;
+        ctx.lineWidth = Math.max(1.5, sp * 0.25);
+        const d = sp * 0.55;
+        const j = Math.sin(a * 50) * sp * 0.2 * (1 - t);
+        ctx.beginPath();
+        ctx.moveTo(cx - d + j, cy - d);
+        ctx.lineTo(cx + d + j, cy + d);
+        ctx.moveTo(cx + d + j, cy - d);
+        ctx.lineTo(cx - d + j, cy + d);
+        ctx.stroke();
+        return;
+      }
+      const col = n.result === 'perfect' ? C.crimson : C.ivory;
+      ring(ctx, cx, cy, sp + eOut(t) * s * (n.result === 'good' ? 0.22 : 0.4), n.result === 'good' ? C.grey : C.ivory, Math.max(0.8, sp * 0.22 * (1 - t)));
+      ctx.globalAlpha = 1 - clamp((a - 0.3) / 0.2);
+      notehead(ctx, cx, cy, sp, col);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1, sp * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(cx + sp * 0.62, cy - sp * 0.15);
+      ctx.lineTo(cx + sp * 0.62, cy - sp * (3.5 + eOut(t) * 0.8));
+      ctx.stroke();
+      if (n.result === 'perfect') {
+        // 重音記號
+        const ay = cy - sp * 4.6;
+        const aw = sp * 1.1 * eOut(a / 0.08);
+        ctx.strokeStyle = C.crimson;
+        ctx.lineWidth = Math.max(1.2, sp * 0.18);
+        ctx.beginPath();
+        ctx.moveTo(cx - aw, ay - sp * 0.45);
+        ctx.lineTo(cx + aw, ay);
+        ctx.lineTo(cx - aw, ay + sp * 0.45);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const steps = 6; // 從加線（第三線上方三個間）到中線：六個線／間位置
+    let ny;
+    if (env.lo && n.K) ny = cy - n.k * (sp / 2) * (steps / n.K);
+    else ny = cy - (1 - n.p) * steps * (sp / 2);
+    const fade = clamp(n.p * 6);
+    // 目標線
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = C.crimson;
+    ctx.fillRect(cx - s * 0.3, cy - Math.max(0.75, sp * 0.06), s * 0.6, Math.max(1.5, sp * 0.12));
+    // 加線
+    ctx.fillStyle = C.ivory;
+    if (ny < cy - 2.5 * sp) ctx.fillRect(cx - sp * 1.1, cy - 3 * sp - 0.5, sp * 2.2, Math.max(1, sp * 0.1));
+    notehead(ctx, cx, ny, sp, n.p >= 1 ? C.crimson : C.ivory);
+    const stem = sp * 3.5 * clamp(env.lo ? progress(n, env) : n.p);
+    ctx.strokeStyle = C.ivory;
+    ctx.lineWidth = Math.max(1, sp * 0.13);
+    ctx.beginPath();
+    ctx.moveTo(cx + sp * 0.62, ny - sp * 0.15);
+    ctx.lineTo(cx + sp * 0.62, ny - sp * 0.15 - stem);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  },
+};
+
+function rosette(ctx, cx, cy, R, rot, depth, petals, col, lw, chaos = 0, seed = 0) {
+  ctx.strokeStyle = col;
+  ctx.lineWidth = lw;
+  ctx.beginPath();
+  const N = 220;
+  for (let i = 0; i <= N; i++) {
+    const th = (i / N) * TAU * 3;
+    const ch = chaos ? Math.sin(th * 5.3 + seed) * chaos : 0;
+    const rr = R * (1 - depth + depth * Math.cos(petals * th / 3 + rot)) * (0.86 + 0.14 * Math.cos(th * 2.333)) + ch * R;
+    const px = cx + Math.cos(th + rot * 0.3) * rr;
+    const py = cy + Math.sin(th + rot * 0.3) * rr;
+    if (i) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
+  }
+  ctx.stroke();
+}
+
+const markerB = {
+  name: '玫瑰線',
+  desc: '一枚雕版玫瑰線（guilloché）從中心綻開並旋轉，外輪廓逐漸撐到虛線目標圓；完全貼合的瞬間就是擊打點。花紋的旋轉減速提供第二層時間提示。',
+  draw(ctx, r, n, env) {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const RT = s * 0.42;
+    const lw = Math.max(0.8, s * 0.011);
+    if (n.result) {
+      const a = n.age;
+      const t = clamp(a / 0.5);
+      if (n.result === 'miss') {
+        ctx.globalAlpha = 1 - t;
+        rosette(ctx, cx, cy + eIn(t) * s * 0.2, RT, 0, 0.3, 7, C.grey, lw, eOut(t) * 0.35, n.id);
+        ctx.globalAlpha = 1;
+        return;
+      }
+      if (n.result === 'bad') {
+        ctx.globalAlpha = 1 - t;
+        rosette(ctx, cx + Math.sin(a * 60) * s * 0.02, cy, RT * 0.95, 0, 0.3, 7, C.grey, lw, 0.06, a * 30);
+        ctx.globalAlpha = 1;
+        return;
+      }
+      if (n.result === 'perfect') {
+        const fr = RT * (1 - eIn(t) * 0.75);
+        ctx.fillStyle = C.crimson;
+        ctx.globalAlpha = 1 - clamp((a - 0.3) / 0.2);
+        ctx.beginPath();
+        ctx.arc(cx, cy, fr, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = 1 - t;
+      rosette(ctx, cx, cy, RT * (1 + eOut(t) * 0.25), a * 6, 0.3, 7, n.result === 'good' ? C.grey : C.ivory, lw);
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const p = clamp(env.lo ? progress(n, env) : n.p);
+    const fade = clamp(n.p * 6);
+    ctx.globalAlpha = fade * 0.7;
+    ctx.setLineDash([s * 0.012, s * 0.03]);
+    ring(ctx, cx, cy, RT, C.ivory, Math.max(0.7, s * 0.006));
+    ctx.setLineDash([]);
+    if (env.lo && n.K) {
+      ctx.fillStyle = C.ivory;
+      for (let i = 0; i < n.K; i++) {
+        const ang = -Math.PI / 2 + (i / n.K) * TAU;
+        const on = i < n.K - n.k;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(ang) * RT, cy + Math.sin(ang) * RT, s * (on ? 0.022 : 0.01), 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = fade;
+    rosette(ctx, cx, cy, RT * Math.max(0.08, p), (1 - p) * (1 - p) * 9, 0.3, 7, n.p >= 1 ? C.crimson : C.ivory, lw);
+    ctx.globalAlpha = 1;
+  },
+};
+
+function drawCell(ctx, r, cell, env, marker) {
+  const { x, y, s } = r;
+  for (const n of cell.notes) marker.draw(ctx, r, n, env);
+  if (cell.held) {
+    ctx.fillStyle = C.crimson;
+    ctx.fillRect(x + s * 0.2, y + s * 0.9, s * 0.6, Math.max(1.5, s * 0.018));
+  }
+  if (cell.stray != null) {
+    const t = clamp(cell.stray / 0.3);
+    ctx.globalAlpha = 1 - t;
+    ctx.fillStyle = C.grey;
+    ctx.beginPath();
+    ctx.arc(x + s / 2, y + s / 2 + s * SP * 1.5, Math.max(1.5, s * 0.025), 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+const __default = {
+  id: 'score',
+  name: '新古典譜面',
+  markers: [markerA, markerB],
+
+  renderSmall(ctx, S, cell, env) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, S, S);
+    const s = S;
+    staff(ctx, 0, S, S / 2, s * SP, null);
+    drawCell(ctx, { x: 0, y: 0, s }, cell, env, this.markers[env.marker]);
+  },
+};
+
+return { default: __default };
+})();
+// ── src/museum/archive/mechanisms.js ──
+__m['src/museum/archive/mechanisms.js'] = (() => {
+// 典藏「目押機制」：Stage 03 的八種 Marker。原文取自 src/marker/mechanisms.js（2440bb3）。
+const { TAU, clamp, lerp, rr, progress } = __m['src/museum/archive/kit.js'];
+const INK = '#141312';
+const PAPER = '#F4F0E6';
+const RED = '#E8452C';
+const GOLD = '#F2B33D';
+const BLUE = '#3D66E4';
+const MINT = '#56C7A4';
+const DIM = 'rgba(244,240,230,0.26)';
+
+const lw = (s, f, min = 1) => Math.max(min, s * f);
+
+/** 共用：p（0–1，已量化）與「晚了多少」（0–1，相對 GOOD 窗口） */
+function phase(n, o) {
+  const p = clamp(progress(n, o.env || {}));
+  const late = n.dt > 0 ? clamp((n.dt * 1000) / (o.goodMs || 90)) : 0;
+  return { p, late };
+}
+
+function strokeSq(ctx, x, y, s, inset, w) {
+  const a = inset + w / 2;
+  ctx.lineWidth = w;
+  ctx.strokeRect(x + a, y + a, s - 2 * a, s - 2 * a);
+}
+
+// ─────────────────────────────────────────────────────────────
+// REFERENCE：功能基準。固定白色目標框；金色接近框從格子邊緣等速縮入，兩框重合＝打擊。
+// ─────────────────────────────────────────────────────────────
+const reference = {
+  id: 'reference',
+  name: 'REFERENCE',
+  zh: '功能基準',
+  principle: 'Convergence（方框）',
+  desc: '固定的白色目標框從音符出現起就在格內。金色接近框從格子邊緣以等速縮入，兩框完全重合的瞬間就是打擊點；過了打擊點，接近框以紅色虛線繼續內縮，表示「已經晚了」。沒有任何裝飾，用來當作所有藝術型 Marker 的功能比較基準。',
+  anchor: '固定白色目標框',
+  hit: '接近框與目標框重合',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const T = 0.24;
+    ctx.strokeStyle = PAPER;
+    strokeSq(ctx, x, y, s, s * T, lw(s, 0.045, 2));
+    // 中心十字：讓目標框在大格子裡也有「點」可以盯
+    ctx.fillStyle = PAPER;
+    const c = s * 0.035;
+    ctx.fillRect(x + s / 2 - c, y + s / 2 - lw(s, 0.008), c * 2, lw(s, 0.016));
+    ctx.fillRect(x + s / 2 - lw(s, 0.008), y + s / 2 - c, lw(s, 0.016), c * 2);
+    if (n.dt <= 0) {
+      ctx.strokeStyle = GOLD;
+      strokeSq(ctx, x, y, s, s * lerp(0.03, T, p), lw(s, 0.04, 2));
+    } else {
+      ctx.strokeStyle = RED;
+      ctx.setLineDash([s * 0.05, s * 0.035]);
+      strokeSq(ctx, x, y, s, s * (T + 0.14 * late), lw(s, 0.035, 2));
+      ctx.setLineDash([]);
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// A. CONVERGENCE｜收束：四片色條從四邊等速滑入，嵌進固定的凹槽，四片合成一個完整的方環。
+// ─────────────────────────────────────────────────────────────
+const SIDES = [RED, GOLD, BLUE, PAPER];
+const converge = {
+  id: 'converge',
+  name: 'CONVERGE',
+  zh: '收束',
+  principle: 'A · Convergence',
+  desc: '朱紅、金、鈷藍、米白四片色條從格子四邊等速滑向中央，目的地是一圈從出現起就畫好的凹槽。四片同時嵌進凹槽、拼成封閉方環的瞬間就是打擊點。色條越過凹槽會繼續往中心擠壓（遲了）。',
+  anchor: '四段凹槽（固定）',
+  hit: '四片色條同時嵌入、方環閉合',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.2; // 方環半徑（到色條中線）
+    const L = R * 2 + s * 0.09; // 色條長
+    const T = s * 0.085; // 色條厚
+    const travel = s * 0.5 - R - T * 0.2;
+    // 凹槽：固定在完成位置
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((k * TAU) / 4);
+      ctx.strokeRect(-L / 2, -R - T / 2, L, T);
+      ctx.restore();
+    }
+    const d = n.dt <= 0 ? travel * (1 - p) : -R * 0.45 * late;
+    for (let k = 0; k < 4; k++) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((k * TAU) / 4);
+      ctx.fillStyle = n.dt > 0 ? (k % 2 ? DIM : RED) : SIDES[k];
+      ctx.fillRect(-L / 2, -R - T / 2 - d, L, T);
+      ctx.restore();
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// B. EXPANSION｜填滿：實心方塊從中心等速長大，剛好填滿固定的粗框。
+// ─────────────────────────────────────────────────────────────
+const fill = {
+  id: 'fill',
+  name: 'FILL',
+  zh: '填滿',
+  principle: 'B · Expansion',
+  desc: '一個固定的粗框標出最終尺寸；米白實心方塊從中心以等速（邊長線性）長大，邊緣碰到粗框內緣、把框內完全填滿的瞬間就是打擊點。遲了的話方塊會溢出框外，溢出部分是朱紅色。',
+  anchor: '固定粗框（最終尺寸）',
+  hit: '方塊填滿框內',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const inset = s * 0.2;
+    const fw = lw(s, 0.04, 2);
+    ctx.strokeStyle = PAPER;
+    strokeSq(ctx, x, y, s, inset - fw, fw);
+    const full = s - 2 * inset;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    if (n.dt <= 0) {
+      const w = full * p;
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+      // 等分刻度：在框內畫 1/4、1/2、3/4 的淡線，讓「還剩多少」可以讀
+      ctx.strokeStyle = 'rgba(244,240,230,0.16)';
+      ctx.lineWidth = 1;
+      for (const f of [0.25, 0.5, 0.75]) {
+        const q = full * f;
+        ctx.strokeRect(cx - q / 2, cy - q / 2, q, q);
+      }
+    } else {
+      const w = full + s * 0.18 * late;
+      ctx.fillStyle = RED;
+      ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(cx - full / 2, cy - full / 2, full, full);
+    }
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// C. ALIGNMENT｜對齊：一條金色橫桿等速落下，對齊固定的基準線。
+// ─────────────────────────────────────────────────────────────
+const align = {
+  id: 'align',
+  name: 'ALIGN',
+  zh: '對齊',
+  principle: 'C · Alignment',
+  desc: '格子下方三分之一處有一條兩端帶刻度的固定基準線。金色橫桿從格子上緣等速落下，桿的下緣與基準線對齊的瞬間就是打擊點；越過基準線後橫桿變成朱紅色並繼續下沉。基準線上方畫有等距刻度，桿每經過一格就是相同的時間。',
+  anchor: '固定基準線與等距刻度',
+  hit: '橫桿下緣貼齊基準線',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const base = y + s * 0.7;
+    const top = y + s * 0.08;
+    const m = s * 0.14;
+    // 等距刻度
+    ctx.fillStyle = DIM;
+    for (let k = 1; k < 4; k++) {
+      const yy = lerp(top, base, k / 4);
+      ctx.fillRect(x + m * 0.55, yy - 0.5, s * 0.05, Math.max(1, s * 0.008));
+      ctx.fillRect(x + s - m * 0.55 - s * 0.05, yy - 0.5, s * 0.05, Math.max(1, s * 0.008));
+    }
+    // 基準線
+    ctx.fillStyle = PAPER;
+    const bw = lw(s, 0.03, 2);
+    ctx.fillRect(x + m * 0.55, base, s - m * 1.1, bw);
+    ctx.fillRect(x + m * 0.55, base - s * 0.05, lw(s, 0.02), s * 0.1);
+    ctx.fillRect(x + s - m * 0.55 - lw(s, 0.02), base - s * 0.05, lw(s, 0.02), s * 0.1);
+    const bh = s * 0.085;
+    const yy = n.dt <= 0 ? lerp(top, base - bh, p) : base - bh + s * 0.16 * late;
+    ctx.fillStyle = n.dt > 0 ? RED : GOLD;
+    ctx.fillRect(x + m, yy, s - 2 * m, bh);
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// D. ASSEMBLY｜組合：四塊象限積木沿對角線等速聚攏，拼回一個完整方塊。
+// ─────────────────────────────────────────────────────────────
+const QUAD = [RED, GOLD, BLUE, PAPER];
+const assemble = {
+  id: 'assemble',
+  name: 'ASSEMBLE',
+  zh: '組合',
+  principle: 'D · Assembly',
+  desc: '一個方塊被切成四個象限，四塊從格子四角沿對角線以等速往中心聚攏。完整方塊的虛線輪廓從出現起就固定在中央；四塊拼合、中間的十字縫完全消失的瞬間就是打擊點。',
+  anchor: '完整方塊的虛線輪廓',
+  hit: '四塊拼合、縫隙消失',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const h = s * 0.2; // 每塊邊長
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    ctx.setLineDash([s * 0.03, s * 0.025]);
+    ctx.strokeRect(cx - h, cy - h, h * 2, h * 2);
+    ctx.setLineDash([]);
+    const far = s * 0.5 - h - s * 0.04;
+    const d = n.dt <= 0 ? far * (1 - p) : 0;
+    const dirs = [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ];
+    dirs.forEach(([dx, dy], k) => {
+      ctx.fillStyle = n.dt > 0 ? (k === 0 ? RED : 'rgba(244,240,230,0.55)') : QUAD[k];
+      const qx = cx + (dx < 0 ? -h : 0) + dx * d;
+      const qy = cy + (dy < 0 ? -h : 0) + dy * d;
+      const sh = n.dt > 0 ? s * 0.03 * late : 0; // 遲了：方塊被壓扁
+      ctx.fillRect(qx + (dx < 0 ? sh : 0), qy + (dy < 0 ? sh : 0), h - sh, h - sh);
+    });
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// E. SWEEP｜掃描：一顆點沿方框周長順時針等速前進，回到起點缺口＝打擊。
+// ─────────────────────────────────────────────────────────────
+function perimeterPoint(x, y, w, f) {
+  // 從上緣中點開始順時針；f ∈ [0,1]
+  const P = 4 * w;
+  let d = (((f % 1) + 1) % 1) * P;
+  const pts = [
+    [x + w / 2, y, w / 2, 1, 0],
+    [x + w, y, w, 0, 1],
+    [x + w, y + w, w, -1, 0],
+    [x, y + w, w, 0, -1],
+    [x, y, w / 2, 1, 0],
+  ];
+  for (const [px, py, len, dx, dy] of pts) {
+    if (d <= len) return [px + dx * d, py + dy * d];
+    d -= len;
+  }
+  return [x + w / 2, y];
+}
+const sweep = {
+  id: 'sweep',
+  name: 'SWEEP',
+  zh: '掃描',
+  principle: 'E · Sweep',
+  desc: '一顆米白光點從方框上緣中央的缺口出發，沿著周長順時針等速繞行一圈，身後留下軌跡。四個角是固定的四分之一刻度；光點回到起點、朱紅色三角缺口被軌跡封閉的瞬間就是打擊點。',
+  anchor: '上緣中央的朱紅三角缺口＋四角刻度',
+  hit: '光點繞完一圈回到缺口',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const inset = s * 0.17;
+    const w = s - inset * 2;
+    const X = x + inset;
+    const Y = y + inset;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.012);
+    ctx.strokeRect(X, Y, w, w);
+    // 軌跡
+    const f = n.dt <= 0 ? p : 1 + 0.15 * late;
+    ctx.strokeStyle = n.dt > 0 ? RED : PAPER;
+    ctx.lineWidth = lw(s, 0.04, 2);
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    const N = Math.max(2, Math.ceil(f * 64));
+    for (let i = 0; i <= N; i++) {
+      const [px, py] = perimeterPoint(X, Y, w, (f * i) / N);
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+    // 角刻度
+    ctx.fillStyle = PAPER;
+    const t = lw(s, 0.05);
+    for (const [cx, cy] of [
+      [X + w, Y],
+      [X + w, Y + w],
+      [X, Y + w],
+    ]) ctx.fillRect(cx - t / 2, cy - t / 2, t, t);
+    // 起點缺口（固定）
+    ctx.fillStyle = RED;
+    const a = s * 0.07;
+    ctx.beginPath();
+    ctx.moveTo(x + s / 2 - a, Y - a * 1.25);
+    ctx.lineTo(x + s / 2 + a, Y - a * 1.25);
+    ctx.lineTo(x + s / 2, Y - a * 0.05);
+    ctx.closePath();
+    ctx.fill();
+    // 光點
+    const [hx, hy] = perimeterPoint(X, Y, w, f);
+    ctx.fillStyle = n.dt > 0 ? RED : GOLD;
+    ctx.beginPath();
+    ctx.arc(hx, hy, s * 0.055, 0, TAU);
+    ctx.fill();
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// F. SEGMENTED PROGRESS｜離散倒數：四層同心方框，每四分之一預告時間剝掉最外一層。
+// ─────────────────────────────────────────────────────────────
+const steps = {
+  id: 'steps',
+  name: 'STEPS',
+  zh: '離散倒數',
+  principle: 'F · Segmented Progress',
+  desc: '音符出現時是四層同心方框，之後每經過四分之一的預告時間就剝掉最外層：4 → 3 → 2 → 1，每一次剝落的間隔完全相同，像節拍器的四聲。只剩最內層之後的下一個「拍」就是打擊點。這是唯一不連續運動的方案，在低更新率的實體小螢幕上完全不失真。',
+  anchor: '最內層方框（固定）',
+  hit: '剝完第四層後的下一拍',
+  discrete: true,
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const p = clamp((n.dt + n.lead) / n.lead); // 本身就是離散的：不需要 kit.progress 量化
+    const late = n.dt > 0 ? clamp((n.dt * 1000) / (o.goodMs || 90)) : 0;
+    const left = n.dt > 0 ? 0 : 4 - Math.min(3, Math.floor(p * 4)); // 4,3,2,1
+    const gap = s * 0.075;
+    for (let k = 0; k < 4; k++) {
+      const inset = s * 0.12 + k * gap;
+      const on = 4 - k <= left; // k=0 最外層
+      const core = k === 3;
+      if (!on && !core) {
+        ctx.strokeStyle = 'rgba(244,240,230,0.1)';
+        strokeSq(ctx, x, y, s, inset, lw(s, 0.012));
+        continue;
+      }
+      ctx.strokeStyle = core ? (n.dt > 0 ? RED : GOLD) : PAPER;
+      strokeSq(ctx, x, y, s, inset, lw(s, core ? 0.04 : 0.03, 2));
+    }
+    // 核心點：遲了時變成朱紅橫條
+    const c = s * 0.06;
+    ctx.fillStyle = n.dt > 0 ? RED : PAPER;
+    if (n.dt > 0) ctx.fillRect(x + s / 2 - c * (1 + late), y + s / 2 - c / 2, c * 2 * (1 + late), c);
+    else ctx.fillRect(x + s / 2 - c / 2, y + s / 2 - c / 2, c, c);
+  },
+};
+
+// ─────────────────────────────────────────────────────────────
+// G（額外提案）. RENDEZVOUS｜會合：兩顆點沿圓周反向等速前進，在頂端標記會合。
+// ─────────────────────────────────────────────────────────────
+const orbit = {
+  id: 'orbit',
+  name: 'RENDEZVOUS',
+  zh: '會合',
+  principle: 'G · 相對運動（額外提案）',
+  desc: '兩顆點從圓周底部同時出發，一顆順時針、一顆逆時針，以相同速度沿圓周前進；兩者之間的弧長就是剩餘時間。圓周頂端有固定的朱紅刻痕，兩點在刻痕上重疊的瞬間就是打擊點。比「單點到達終點」多了一個參照：兩點彼此靠近的速度是兩倍，最後幾十毫秒特別好讀。',
+  anchor: '頂端朱紅刻痕＋兩點間距',
+  hit: '兩點在頂端重疊',
+  draw(ctx, r, n, o) {
+    const { x, y, s } = r;
+    const { p, late } = phase(n, o);
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const R = s * 0.3;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = lw(s, 0.014);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.stroke();
+    // 頂端刻痕（固定）＋左右等時刻度
+    ctx.fillStyle = RED;
+    ctx.fillRect(cx - lw(s, 0.014), cy - R - s * 0.09, lw(s, 0.028, 2), s * 0.07);
+    ctx.fillStyle = DIM;
+    for (const a of [Math.PI, 0]) ctx.fillRect(cx + Math.cos(a) * R - 1, cy + Math.sin(a) * R - s * 0.025, 2, s * 0.05);
+    const top = -Math.PI / 2;
+    const bottom = Math.PI / 2;
+    const ang = n.dt <= 0 ? lerp(0, Math.PI, p) : Math.PI + 0.35 * late;
+    // 兩條弧（已走過的路徑）
+    ctx.lineWidth = lw(s, 0.035, 2);
+    ctx.strokeStyle = n.dt > 0 ? RED : GOLD;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, bottom, bottom + ang);
+    ctx.stroke();
+    ctx.strokeStyle = n.dt > 0 ? RED : BLUE;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, bottom - ang, bottom);
+    ctx.stroke();
+    for (const [a, col] of [
+      [bottom + ang, GOLD],
+      [bottom - ang, BLUE],
+    ]) {
+      ctx.fillStyle = n.dt > 0 ? RED : col;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s * 0.06, 0, TAU);
+      ctx.fill();
+    }
+    void top;
+  },
+};
+
+const MECHANISMS = [reference, converge, fill, align, assemble, sweep, steps, orbit];
+const MECH_BY_ID = Object.fromEntries(MECHANISMS.map((m) => [m.id, m]));
+
+/** 72×72 預渲染用的離散狀態數（每套固定；steps 本身就是 4 段） */
+function discreteStates(m) {
+  return m.discrete ? 5 : 8;
+}
+
+/** 底板：任何主題上都讀得到的深色鍵帽（Spawn 時以 80ms 從 92% 彈到 100%） */
+function drawPlate(ctx, r, spawnSec, alpha = 1) {
+  const { x, y, s } = r;
+  const k = spawnSec != null && spawnSec < 0.08 ? 0.92 + 0.08 * (spawnSec / 0.08) : 1;
+  const w = s * k;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = 'rgba(20,19,18,0.94)';
+  rr(ctx, x + (s - w) / 2, y + (s - w) / 2, w, w, s * 0.09);
+  ctx.fill();
+  ctx.restore();
+}
+
+return { INK, PAPER, RED, GOLD, BLUE, MINT, DIM, MECHANISMS, MECH_BY_ID, discreteStates, drawPlate };
+})();
+// ── src/museum/archive/feedback.js ──
+__m['src/museum/archive/feedback.js'] = (() => {
+// 典藏：目押機制的按壓與命中回饋。原文取自 src/marker/feedback.js（2440bb3）。
+const { TAU, clamp, eOut, rr } = __m['src/museum/archive/kit.js'];
+const { PAPER, GOLD, INK } = __m['src/museum/archive/mechanisms.js'];
+const STRENGTH = { perfect: 1, great: 0.78, good: 0.55, poor: 0.3 };
+
+/** 輸入確認：按住時格子外緣一圈內凹的米白框；剛按下的 90ms 內加粗 */
+function drawPress(ctx, r, cell, o = {}) {
+  const held = cell.held;
+  const age = cell.press;
+  if (!held && !(age != null && age < 0.09)) return;
+  const { x, y, s } = r;
+  const fresh = age != null && age < 0.09 ? 1 - age / 0.09 : 0;
+  ctx.save();
+  ctx.strokeStyle = PAPER;
+  ctx.globalAlpha = held ? 0.95 : fresh;
+  const w = Math.max(2, s * (0.022 + 0.025 * fresh));
+  const inset = s * 0.012 + w / 2;
+  rr(ctx, x + inset, y + inset, s - inset * 2, s - inset * 2, s * 0.08);
+  ctx.lineWidth = w;
+  ctx.stroke();
+  // 四角的「卡榫」：周邊視覺最容易察覺的位置
+  if (held) {
+    ctx.fillStyle = PAPER;
+    const c = s * 0.09;
+    const t = Math.max(2, s * 0.03);
+    for (const [cx, cy, dx, dy] of [
+      [x, y, 1, 1],
+      [x + s, y, -1, 1],
+      [x + s, y + s, -1, -1],
+      [x, y + s, 1, -1],
+    ]) {
+      ctx.fillRect(dx > 0 ? cx : cx - c, dy > 0 ? cy : cy - t, c, t);
+      ctx.fillRect(dx > 0 ? cx : cx - t, dy > 0 ? cy : cy - c, t, c);
+    }
+  }
+  ctx.restore();
+  void o;
+}
+
+/** 命中確認的樣式 */
+const FEEDBACKS = [
+  {
+    id: 'ring',
+    name: '輪廓擴張',
+    desc: '命中瞬間，目標框位置出現一道精準的細線方框，向外擴張到格子邊緣後消失；線寬與擴張距離依判定遞減。最不遮擋下一顆音符。',
+    dur: 0.2,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const e = eOut(t);
+      const inset = s * (0.24 - 0.2 * e * (0.6 + 0.4 * k));
+      ctx.strokeStyle = PAPER;
+      ctx.globalAlpha = (1 - t) * (0.55 + 0.45 * k);
+      ctx.lineWidth = Math.max(1.5, s * 0.05 * k * (1 - t * 0.7));
+      ctx.strokeRect(x + inset, y + inset, s - inset * 2, s - inset * 2);
+    },
+  },
+  {
+    id: 'flip',
+    name: '正負反轉',
+    desc: '命中瞬間整個格面反轉成米白實心（黑白正負形），再從四周往中心收回。資訊量最大的一種，判定越好、反轉面積越大。可在「降低閃光」時自動改用輪廓擴張。',
+    dur: 0.16,
+    flash: true,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const w = s * (0.55 + 0.4 * k) * (1 - eOut(t));
+      ctx.fillStyle = PAPER;
+      ctx.globalAlpha = 0.95;
+      rr(ctx, x + (s - w) / 2, y + (s - w) / 2, w, w, w * 0.08);
+      ctx.fill();
+    },
+  },
+  {
+    id: 'snap',
+    name: '壓縮回彈',
+    desc: '一塊金色實心方塊在第 0 幀以壓縮狀態（70%）出現，隨即彈回原尺寸並消失，像按下一顆有彈簧的鍵帽。',
+    dur: 0.22,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const spring = 1 - Math.exp(-t * 9) * Math.cos(t * 26);
+      const w = s * 0.46 * (0.7 + 0.3 * spring) * (0.8 + 0.2 * k);
+      ctx.fillStyle = GOLD;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillRect(x + (s - w) / 2, y + (s - w) / 2, w, w);
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = Math.max(1.5, s * 0.02);
+      ctx.strokeRect(x + (s - w) / 2, y + (s - w) / 2, w, w);
+    },
+  },
+  {
+    id: 'shards',
+    name: '幾何爆發',
+    desc: '從中心射出幾片短三角形，數量代表判定（PERFECT 8、GREAT 6、GOOD 4），只飛出格子半徑的四成就消失，不會飄到相鄰格。',
+    dur: 0.24,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const n = k >= 1 ? 8 : k > 0.7 ? 6 : 4;
+      const cx = x + s / 2;
+      const cy = y + s / 2;
+      const d = s * (0.1 + 0.28 * eOut(t));
+      const a = s * 0.06 * (1 - t);
+      ctx.fillStyle = PAPER;
+      ctx.globalAlpha = 1 - t * t;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * TAU + Math.PI / n;
+        ctx.save();
+        ctx.translate(cx + Math.cos(ang) * d, cy + Math.sin(ang) * d);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(a * 1.6, 0);
+        ctx.lineTo(-a, a * 0.8);
+        ctx.lineTo(-a, -a * 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    },
+  },
+  {
+    id: 'key',
+    name: '鍵帽下陷',
+    desc: '模擬實體按鍵：命中時格面整體下陷一階（上緣出現陰影、面板縮小），90ms 後回彈；中央同時壓出一個米白印記。最接近實體玩具的手感。',
+    dur: 0.2,
+    draw(ctx, r, t, k) {
+      const { x, y, s } = r;
+      const down = t < 0.45 ? 1 : 1 - (t - 0.45) / 0.55;
+      const d = s * 0.04 * down * (0.6 + 0.4 * k);
+      ctx.globalAlpha = 0.9 * down;
+      ctx.fillStyle = INK;
+      ctx.fillRect(x + s * 0.05, y + s * 0.05, s * 0.9, d * 1.6);
+      ctx.globalAlpha = (1 - t) * (0.6 + 0.4 * k);
+      ctx.fillStyle = PAPER;
+      const w = s * 0.22;
+      rr(ctx, x + (s - w) / 2, y + (s - w) / 2 + d, w, w, w * 0.25);
+      ctx.fill();
+    },
+  },
+];
+
+const FEEDBACK_BY_ID = Object.fromEntries(FEEDBACKS.map((f) => [f.id, f]));
+
+/**
+ * 命中確認。age：判定後秒數；cutAt：下一顆音符逼近時提前結束的秒數（可為 Infinity）
+ */
+function drawHit(ctx, r, n, style, o = {}) {
+  const k = STRENGTH[n.result];
+  if (!k) return;
+  let fb = FEEDBACK_BY_ID[style] || FEEDBACKS[0];
+  if (fb.flash && o.lowFlash) fb = FEEDBACKS[0];
+  const dur = Math.min(fb.dur, o.cutAt ?? Infinity);
+  if (n.age > dur) return;
+  ctx.save();
+  fb.draw(ctx, r, clamp(n.age / fb.dur), k);
+  ctx.restore();
+}
+
+return { drawPress, FEEDBACKS, FEEDBACK_BY_ID, drawHit };
+})();
+// ── src/museum/markers.js ──
+__m['src/museum/markers.js'] = (() => {
+// 館藏清單與展示時鐘。
+//
+// 這裡只讀 archive/ 裡的典藏副本，不引用 src/themes 或 src/marker。
+// 遊戲之後改掉或刪掉任何一種 Marker，館裡的樣子都不會變。
+// 新增館藏：把繪圖程式放進 archive/，再到 PIECES 加一筆。
+
+const poster = __m['src/museum/archive/poster.js'].default;
+const toy = __m['src/museum/archive/toy.js'].default;
+const opart = __m['src/museum/archive/opart.js'].default;
+const sculpture = __m['src/museum/archive/sculpture.js'].default;
+const score = __m['src/museum/archive/score.js'].default;
+const { MECHANISMS, drawPlate } = __m['src/museum/archive/mechanisms.js'];
+const { drawPress, drawHit } = __m['src/museum/archive/feedback.js'];
+const LEAD = 1.4; // 出現到擊打（秒）：比遊戲慢，看得清楚每一段
+const FEEDBACK = 0.6; // 擊打後的演出
+const REST = 0.2; // 收乾淨之後停一下，再從頭開始
+const LOOP = LEAD + FEEDBACK + REST;
+
+const themePiece = (theme, i) => ({
+  id: `${theme.id}-${'ab'[i]}`,
+  name: theme.markers[i].name,
+  series: theme.name,
+  draw: (ctx, s, cell) => theme.renderSmall(ctx, s, cell, { marker: i, lo: false, step: 0, small: true, form: 'desk' }),
+});
+
+const mechPiece = (m) => ({
+  id: m.id,
+  name: m.zh,
+  series: '目押機制',
+  draw(ctx, s, cell) {
+    ctx.fillStyle = '#1c1b1a';
+    ctx.fillRect(0, 0, s, s);
+    const r = { x: s * 0.05, y: s * 0.05, s: s * 0.9 };
+    const n = cell.notes[0];
+    drawPlate(ctx, r, n && !n.result ? n.dt + n.lead : null);
+    if (n) {
+      // 遊戲裡一命中圖形就消失；在館裡讓完成的樣子多留一會，再淡掉
+      const at = n.result ? { ...n, dt: Math.min(0, n.err), p: Math.min(1, 1 + n.err / n.lead) } : n;
+      ctx.save();
+      ctx.globalAlpha = n.result ? Math.min(1, (FEEDBACK - n.age) / 0.2) : 1;
+      m.draw(ctx, r, at, { env: {}, goodMs: 200 });
+      ctx.restore();
+      if (n.result) drawHit(ctx, r, n, 'ring');
+    }
+    drawPress(ctx, r, cell);
+  },
+});
+
+const PIECES = [...[poster, toy, opart, sculpture, score].flatMap((t) => [themePiece(t, 0), themePiece(t, 1)]), ...MECHANISMS.map(mechPiece)];
+
+/** 早按或晚按多少秒 → 命中的等級；太早則不算擊中 */
+function gradeOf(dt) {
+  const e = Math.abs(dt);
+  return e < 0.07 ? 'perfect' : e < 0.15 ? 'great' : e < 0.32 || dt > 0 ? 'good' : null;
+}
+
+/**
+ * 時間 t（秒，0＝出現）的一格畫面資料。純函式，所以可以來回拖著看。
+ * @param o.hit    { at, result }：自己打的那一下；沒有的話在擊打點自動命中
+ * @param o.held   是否正按著
+ * @param o.stray  太早按下後經過的秒數
+ */
+function cellAt(t, o = {}) {
+  const dt = t - LEAD;
+  const hit = o.hit || { at: LEAD, result: 'perfect' };
+  const done = t >= hit.at;
+  const age = Math.max(0, t - hit.at);
+  const n = { id: 1, dt, lead: LEAD, p: t / LEAD, result: done ? hit.result : null, age, err: hit.at - LEAD, chord: 1, type: 'tap' };
+  const stray = o.stray != null && o.stray < 0.3 ? o.stray : null;
+  return { notes: done && age >= FEEDBACK ? [] : [n], held: !!o.held || (done && age < 0.08), press: done ? age : null, stray, holds: [] };
+}
+
+/** 一輪在什麼時候結束：打得早就早點收，打得晚就多留一會 */
+const loopEnd = (hit) => (hit ? hit.at : LEAD) + FEEDBACK + REST;
+
+return { LEAD, LOOP, PIECES, gradeOf, cellAt, loopEnd };
+})();
+// ── src/museum/main.js ──
+__m['src/museum/main.js'] = (() => {
+// Marker 博物館：展牆與單件展間。
+const { PIECES, LEAD, LOOP, cellAt, gradeOf, loopEnd } = __m['src/museum/markers.js'];
+const $ = (id) => document.getElementById(id);
+const wall = $('wall');
+const room = $('room');
+const hall = $('hall');
+const film = $('film');
+const strip = $('strip');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const STILL_T = LEAD * 0.72; // 靜止時停在「快要完成」的樣子，最看得出造形
+const FRAMES = 8;
+
+const el = (tag, cls, text) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+};
+
+/** 依實際顯示大小準備畫布；像素密度最多 2 倍，手機才不會吃力 */
+function paint(cv, piece, cell) {
+  const w = cv.clientWidth;
+  if (!w) return;
+  const px = Math.round(w * Math.min(2, devicePixelRatio || 1));
+  if (cv.width !== px) cv.width = cv.height = px;
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, px, px);
+  piece.draw(ctx, px, cell);
+}
+
+// ───────── 展牆 ─────────
+const thumbs = PIECES.map((p, i) => {
+  const btn = el('button', 'piece');
+  btn.type = 'button';
+  btn.id = `w-${p.id}`;
+  const frame = el('span', 'frame');
+  const cv = el('canvas');
+  frame.append(cv);
+  btn.append(frame, el('b', '', p.name), el('span', '', p.series));
+  btn.addEventListener('click', () => open(i, true));
+  wall.append(btn);
+  return { p, btn, frame, cv, seen: false };
+});
+const eye = new IntersectionObserver(
+  (es) => {
+    for (const e of es) {
+      const t = thumbs.find((x) => x.cv === e.target);
+      t.seen = e.isIntersecting;
+      if (t.seen) drawThumb(t, performance.now() / 1000);
+    }
+  },
+  { rootMargin: '80px' },
+);
+thumbs.forEach((t) => eye.observe(t.cv));
+
+function drawThumb(t, sec) {
+  // 每一件晚一點點出發：擊打會一件接一件掃過整面牆，不會同時閃
+  const k = thumbs.indexOf(t);
+  const time = still.matches ? STILL_T : (((sec - k * 0.275) % LOOP) + LOOP) % LOOP;
+  paint(t.cv, t.p, cellAt(time));
+}
+
+// ───────── 單件展間 ─────────
+const slides = PIECES.map((p, i) => {
+  const box = el('div', 'slide');
+  const art = el('button', 'frame');
+  art.type = 'button';
+  art.setAttribute('aria-label', `敲一下 ${p.name}`);
+  const cv = el('canvas');
+  art.append(cv);
+  box.append(art);
+  hall.append(box);
+  art.addEventListener('pointerdown', (e) => {
+    if (e.button || i !== S.i) return;
+    S.held = true;
+    strike();
+  });
+  art.addEventListener('keydown', (e) => {
+    if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return;
+    e.preventDefault();
+    S.held = true;
+    strike();
+  });
+  art.addEventListener('keyup', () => (S.held = false));
+  return { p, box, art, cv };
+});
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, () => (S.held = false));
+
+// t：這一輪走到第幾秒；hit：自己敲的那一下；strayAt：太早敲的時間；drag：正在拖底片
+const S = { i: -1, t: 0, hit: null, strayAt: null, held: false, drag: false, run: true, pushed: false };
+
+function restart() {
+  Object.assign(S, { t: still.matches ? STILL_T : 0, hit: null, strayAt: null, run: !still.matches });
+}
+
+function strike() {
+  if (!S.run) {
+    // 停著的時候敲一下：從頭演一次
+    S.t = 0;
+    S.hit = null;
+    S.run = true;
+    return;
+  }
+  const grade = gradeOf(S.t - LEAD);
+  if (grade) S.hit = { at: S.t, result: grade };
+  else S.strayAt = S.t;
+}
+
+const view = () => cellAt(S.t, { hit: S.hit, held: S.held, stray: S.strayAt == null || S.t < S.strayAt ? null : S.t - S.strayAt });
+
+function drawStrip() {
+  const w = film.clientWidth;
+  const h = film.clientHeight;
+  if (!w) return;
+  const k = Math.min(2, devicePixelRatio || 1);
+  strip.width = Math.round(w * k);
+  strip.height = Math.round(h * k);
+  const ctx = strip.getContext('2d');
+  const step = strip.width / FRAMES;
+  const s = Math.min(step - 3 * k, strip.height);
+  for (let f = 0; f < FRAMES; f++) {
+    ctx.save();
+    ctx.translate(f * step + (step - s) / 2, (strip.height - s) / 2);
+    ctx.beginPath();
+    ctx.rect(0, 0, s, s);
+    ctx.clip();
+    PIECES[S.i].draw(ctx, s, cellAt(((f + 0.5) / FRAMES) * LOOP));
+    ctx.restore();
+  }
+}
+
+function show(i) {
+  if (i === S.i) return;
+  S.i = i;
+  restart();
+  const p = PIECES[i];
+  $('name').textContent = p.name;
+  $('series').textContent = p.series;
+  $('prev').disabled = i === 0;
+  $('next').disabled = i === PIECES.length - 1;
+  slides.forEach((s, k) => {
+    s.art.tabIndex = k === i ? 0 : -1;
+    // 離得遠的畫布先收掉，省手機記憶體
+    if (Math.abs(k - i) > 1) s.cv.width = s.cv.height = 0;
+    else if (k !== i) paint(s.cv, s.p, cellAt(STILL_T));
+  });
+  drawStrip();
+}
+
+const go = (i, smooth) => hall.scrollTo({ left: i * hall.clientWidth, behavior: smooth && !still.matches ? 'smooth' : 'instant' });
+const step = (d) => go(Math.max(0, Math.min(PIECES.length - 1, S.i + d)), true);
+$('prev').addEventListener('click', () => step(-1));
+$('next').addEventListener('click', () => step(1));
+hall.addEventListener('scroll', () => {
+  if (room.hidden || !hall.clientWidth) return;
+  const i = Math.max(0, Math.min(PIECES.length - 1, Math.round(hall.scrollLeft / hall.clientWidth)));
+  if (i !== S.i) {
+    show(i);
+    setHash(PIECES[i].id);
+  }
+});
+
+const setHash = (id) => {
+  try {
+    history.replaceState(history.state, '', id ? `#${id}` : location.pathname + location.search);
+  } catch {
+    /* 有些內嵌環境不給改網址，不影響看展 */
+  }
+};
+
+/** 畫從牆上飛到眼前，或飛回牆上 */
+function fly(back) {
+  if (still.matches) return Promise.resolve();
+  const art = slides[S.i].art;
+  const a = thumbs[S.i].frame.getBoundingClientRect();
+  const b = art.getBoundingClientRect();
+  const from = { transformOrigin: '0 0', transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` };
+  const to = { transformOrigin: '0 0', transform: 'none' };
+  // 飛行時脫離捲動容器才不會被裁掉；位置和大小維持原樣
+  Object.assign(art.style, { position: 'fixed', left: `${b.left}px`, top: `${b.top}px`, zIndex: 3 });
+  const o = { duration: back ? 300 : 460, easing: back ? 'cubic-bezier(.5,0,.3,1)' : 'cubic-bezier(.2,1,.3,1)' };
+  const clear = 'rgba(232,228,220,0)';
+  room.animate({ backgroundColor: back ? ['#e8e4dc', clear] : [clear, '#e8e4dc'] }, o);
+  for (const x of [$('close'), film, document.querySelector('.plaque')]) x.animate({ opacity: back ? [1, 0] : [0, 0, 1] }, o);
+  return art
+    .animate(back ? [to, from] : [from, to], o)
+    .finished.catch(() => {})
+    .then(() => Object.assign(art.style, { position: '', left: '', top: '', zIndex: '' }));
+}
+
+function open(i, fromWall) {
+  if (!room.hidden) return;
+  room.hidden = false;
+  document.body.classList.add('in');
+  wall.inert = true;
+  S.i = -1;
+  show(i);
+  go(i);
+  paint(slides[i].cv, PIECES[i], view());
+  if (fromWall) {
+    try {
+      history.pushState({ museum: 1 }, '', `#${PIECES[i].id}`);
+      S.pushed = true;
+    } catch {
+      S.pushed = false;
+    }
+    fly(false);
+  }
+  slides[i].art.focus({ preventScroll: true });
+}
+
+let closing = false;
+async function shut() {
+  if (room.hidden || closing) return;
+  closing = true;
+  const t = thumbs[S.i];
+  wall.inert = false;
+  document.body.classList.remove('in');
+  t.btn.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  await fly(true);
+  room.hidden = true;
+  closing = false;
+  S.held = false;
+  t.btn.focus({ preventScroll: true });
+}
+/** 關閉和手機的「上一頁」走同一條路 */
+function leave() {
+  if (S.pushed) {
+    S.pushed = false;
+    history.back();
+  } else setHash('');
+  shut();
+}
+$('close').addEventListener('click', leave);
+const byHash = () => PIECES.findIndex((p) => `#${p.id}` === location.hash);
+addEventListener('popstate', () => {
+  const i = byHash();
+  if (i < 0) {
+    S.pushed = false;
+    shut();
+  } else if (room.hidden) open(i, false);
+  else go(i);
+});
+
+// ───────── 底片：拖著慢慢看 ─────────
+const seek = (t) => {
+  S.t = Math.max(0, Math.min(LOOP - 0.001, t));
+  S.hit = null;
+  S.strayAt = null;
+  S.run = false;
+};
+const seekAt = (e) => {
+  const r = film.getBoundingClientRect();
+  seek(((e.clientX - r.left) / r.width) * LOOP);
+};
+film.addEventListener('pointerdown', (e) => {
+  if (e.button) return;
+  S.drag = true;
+  film.setPointerCapture(e.pointerId);
+  seekAt(e);
+});
+film.addEventListener('pointermove', (e) => S.drag && seekAt(e));
+const drop = () => {
+  if (!S.drag) return;
+  S.drag = false;
+  S.run = !still.matches; // 放開就接著演；減少動態時停在原地
+};
+film.addEventListener('pointerup', drop);
+film.addEventListener('pointercancel', drop);
+
+addEventListener('keydown', (e) => {
+  if (room.hidden) return;
+  if (e.key === 'Escape') return leave();
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (d) {
+    e.preventDefault();
+    if (document.activeElement === film) seek(S.t + d * 0.05);
+    else step(d);
+  } else if (e.key === 'Tab') {
+    // 焦點留在展間裡
+    const f = [$('close'), slides[S.i].art, $('prev'), $('next'), film].filter((x) => !x.disabled);
+    const k = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus({ preventScroll: true });
+  } else if (e.key === ' ' && document.activeElement === film) {
+    e.preventDefault();
+    S.run = !S.run;
+  }
+});
+
+// ───────── 時鐘 ─────────
+let last = 0;
+function tick(ts) {
+  requestAnimationFrame(tick);
+  const dt = Math.min(0.05, (ts - last) / 1000);
+  last = ts;
+  if (room.hidden || closing) {
+    if (!still.matches) for (const t of thumbs) if (t.seen) drawThumb(t, ts / 1000);
+    if (room.hidden) return;
+  }
+  if (S.run) {
+    S.t += dt;
+    if (S.t >= loopEnd(S.hit)) restart();
+  }
+  paint(slides[S.i].cv, PIECES[S.i], view());
+  const f = Math.min(1, S.t / LOOP);
+  $('head').style.left = `${f * 100}%`;
+  film.setAttribute('aria-valuenow', Math.round(f * 100));
+}
+requestAnimationFrame(tick);
+
+addEventListener('resize', () => {
+  if (still.matches) thumbs.forEach((t) => t.seen && drawThumb(t, 0));
+  if (room.hidden) return;
+  go(S.i);
+  drawStrip();
+});
+still.addEventListener('change', () => thumbs.forEach((t) => drawThumb(t, 0)));
+document.addEventListener('dragstart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.target.closest('canvas, .film') && e.preventDefault());
+
+if (byHash() >= 0) open(byHash(), false);
+
+return {  };
+})();
+})();
+</script>
+  </body>
+</html>
