@@ -3651,7 +3651,7 @@ const scoreB = own(score, 4, 1, 'score-b', '新古典 B', '#13110F', '虛線目�
 /** 遊戲與各實驗室可以選的 Marker，依選單順序 */
 const LINEUP = [...MECHANISMS, opartA, posterA, scoreB, bobPlus, dialPlus, orbitPlus];
 const MARKER_BY_ID = Object.fromEntries(LINEUP.map((m) => [m.id, m]));
-const DEFAULT_MARKER = 'fill';
+const DEFAULT_MARKER = 'poster-a'; // 色塊推入（2026-12-26 使用者指定；之前是 'fill'）
 
 /** 已退出遊戲的 Marker → 接手的那一種；沒有列出的一律換成預設 */
 const SUCCESSOR = {
@@ -4216,7 +4216,7 @@ __m['src/app/settings.js'] = (() => {
 
 const { DEFAULT_KEYMAPS, cloneKeymap } = __m['src/input/keymap.js'];
 const { MK_PROFILES_DEFAULT, normalizeMk } = __m['src/marker/layer.js'];
-const { currentMarker } = __m['src/marker/lineup.js'];
+const { currentMarker, DEFAULT_MARKER } = __m['src/marker/lineup.js'];
 const KEY = 'tempoform.settings.v1';
 
 const MARKER_SPEEDS = [
@@ -4233,9 +4233,11 @@ const MARKER_SPEEDS = [
 ];
 
 const DEFAULTS = {
+  defaultsV: 2, // 預設值的版次：2＝預設 Marker 改成「色塊推入」
   theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
   marker: 0, // 以前「提案 A／B」的選擇，只用來換算舊設定；現在的 Marker 存在 mk.*.anticip
   layout: '3x5',
+  grid: '4x4', // 遊戲的盤面（選單與譜面一起換）：'4x4'（預設，兩隻拇指）或 '3x5'
   speed: 5,
   rules: 'standard',
   volMusic: 0.85,
@@ -4265,6 +4267,10 @@ function loadSettings() {
     mk: { keyboard: normalizeMk({ ...MK_PROFILES_DEFAULT.keyboard, ...(mk.keyboard || {}) }), touch: normalizeMk({ ...MK_PROFILES_DEFAULT.touch, ...(mk.touch || {}) }) },
   };
   // 以前選的 Marker 可能已經退出遊戲：換成接手的那一種
+  if (out.grid !== '3x5') out.grid = '4x4';
+  // 遊戲會自動存檔，舊檔裡的 'fill' 多半只是當時的預設：換成新預設一次，之後再選 'fill' 就照選的
+  if (!(s.defaultsV >= 2)) for (const m of Object.values(out.mk)) if (m.anticip === 'fill') m.anticip = DEFAULT_MARKER;
+  out.defaultsV = DEFAULTS.defaultsV;
   for (const m of Object.values(out.mk)) m.anticip = currentMarker(m.anticip, out.theme, out.marker);
   if (typeof matchMedia === 'function' && s.reduceMotion == null && matchMedia('(prefers-reduced-motion: reduce)').matches) out.reduceMotion = true;
   return out;
