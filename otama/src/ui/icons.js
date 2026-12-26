@@ -8,5 +8,9 @@ const P = {
   songs: '<circle cx="7" cy="17" r="2.5"/><path d="M9.5 17V5.5l9-2V15"/><circle cx="16" cy="15" r="2.5"/>',
   close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   sliders: '<path d="M5 7h9M18 7h1M5 17h3M12 17h7"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  save: '<path d="M12 4.5v10M8 11l4 4 4-4"/><path d="M5 15.500v3.500h14v-3.500"/>',
+  check: '<path d="M5.500 12.500l4.200 4.200 8.800-9.400"/>',
+  chart: '<path d="M4.500 15c2-6 4-6 5.500-1.500s3.500 3.500 4.500-1.500 2.500-5 5-4.500"/><path d="M4.500 19.500h15"/>',
+  trash: '<path d="M5.500 7.500h13M10 7.500v-2h4v2M7.500 7.500l.8 11.500h7.400l.8-11.500"/>',
 };
 export const icon = name => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[name] || ''}</svg>`;

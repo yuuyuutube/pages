@@ -214,6 +214,42 @@
           "keyboard"
         ],
         "variant": "keyboard"
+      },
+      {
+        "chartId": "basic-4x4",
+        "path": "charts/tempoform/basic-4x4.json",
+        "layout": "4x4",
+        "difficulty": "BASIC",
+        "level": 3,
+        "notes": 152,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "advanced-4x4",
+        "path": "charts/tempoform/advanced-4x4.json",
+        "layout": "4x4",
+        "difficulty": "ADVANCED",
+        "level": 7,
+        "notes": 383,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "extreme-4x4",
+        "path": "charts/tempoform/extreme-4x4.json",
+        "layout": "4x4",
+        "difficulty": "EXTREME",
+        "level": 10,
+        "notes": 529,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
       }
     ],
     "otama": [],

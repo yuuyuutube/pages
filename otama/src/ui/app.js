@@ -1,27 +1,42 @@
-// PERFORMANCE LAB: wires adapters, engine, audio, character and art
-// directions together, plus the lab panel and results.
+// OTAMA VIRTUOSO: the game. Wires adapters, engine, audio, character and art
+// directions to one flow of scenes:
+//
+//   title → songs (⇄ settings) → play (READY 3 2 1 START, then the piece)
+//         → encore (the curtain call, then what next) ⇄ replay
+//
+// An automatic demonstration goes back to song select instead of the encore.
 import { InputBus } from '../core/input.js';
 import { PerformanceEngine } from '../core/engine.js';
 import { MODEL_IDS, MODEL_INFO, MODEL_DEFAULTS } from '../core/models.js';
-import { RANGES, CURVES, midiToPosition } from '../core/pitch.js';
+import { RANGES, midiToPosition } from '../core/pitch.js';
 import { scaleChallenge, glideChallenge, longToneChallenge, freePlay } from '../core/chart.js';
 import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart } from '../core/songs.js';
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
+import { countInFromMs, countTimes, countLabel } from '../core/flow.js';
+import { verdictOf, highlightOf } from '../core/verdict.js';
+import { Records } from '../core/records.js';
+import { Takes } from '../core/takes.js';
 import { SliderSimulator, SLIDER_PRESETS } from '../core/slider-sim.js';
 import { AudioRig } from '../audio/rig.js';
-import { VOICES, VOICE_IDS } from '../audio/voices.js';
+import { VOICES } from '../audio/voices.js';
 import { CharacterBody } from '../character/body.js';
 import { MouseAdapter, KeyboardAdapter, TouchAdapter, mockPlayerState, MOCK_STYLES } from '../input/adapters.js';
+import { clamp, lerp, ease } from '../render/kit.js';
 import { icon } from './icons.js';
+import { h, blooms, trapTab } from './dom.js';
 import { parseUrlOptions } from './url-options.js';
 import { SongPicker } from './picker.js';
+import { Settings } from './settings.js';
+import { Encore } from './encore.js';
+import { Maw } from './maw.js';
 import concert from '../render/themes/concert.js';
 import toy from '../render/themes/toy.js';
 import textbook from '../render/themes/textbook.js';
 import arthouse from '../render/themes/arthouse.js';
 import television from '../render/themes/television.js';
+
 
 const THEMES = [concert, toy, textbook, arthouse, television];
 // Song Packages, relative to the page. In the repository this is the shared
@@ -29,12 +44,13 @@ const THEMES = [concert, toy, textbook, arthouse, television];
 const SONG_BASE = new URL((document.querySelector('meta[name="otama-song-base"]') || {}).content || '../songs/', document.baseURI);
 const STORE = 'otama-virtuoso:settings:v1';
 const $ = id => document.getElementById(id);
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ── Settings ──────────────────────────────────────────────────────────────
 const defaults = {
-  theme: 'concert', model: 'continuous', params: JSON.parse(JSON.stringify(MODEL_DEFAULTS)), voice: 'tama',
+  theme: 'concert', model: 'magnetic', params: JSON.parse(JSON.stringify(MODEL_DEFAULTS)), voice: 'tama',
   challenge: 'turkish-simplified', judge: 'standard', slider: 'off', mouth: 0.6, vibrato: 0,
-  levels: { master: 0.9, backing: 0.75, synth: 1 }, touch: 'auto', scheme: 'two-hand', hand: 'right', mock: 'maestro',
+  levels: { master: 0.9, backing: 0.75, synth: 1, fx: 0.7 }, touch: 'auto', scheme: 'two-hand', hand: 'right', mock: 'maestro',
 };
 // URL options (?hand=left, ?mode=auto, ?touch=on) override saved settings for
 // this visit only; save() keeps the stored value for keys a URL pinned until
@@ -79,45 +95,38 @@ const EXERCISES = [
   { id: 'glide', label: '快速滑音挑戰', note: '五度到兩個八度', build: glideChallenge },
   { id: 'long', label: '長音穩定度挑戰', note: '保持、不晃', build: longToneChallenge },
 ];
-function challengeLabel(id) {
-  const p = parseChallenge(id);
-  if (p) return `${p.song.title}・${p.level.label}`;
-  const x = EXERCISES.find(e => e.id === id);
-  return x ? `${x.label}・${x.note}` : '';
-}
 const available = id => { const p = parseChallenge(id); return p ? songData.has(p.song.id) : EXERCISES.some(e => e.id === id); };
 function buildChart(id) {
-  const p = parseChallenge(id);
-  if (p && songData.has(p.song.id)) return buildSongChart(p.song, p.level.id, songData.get(p.song.id));
-  return (EXERCISES.find(e => e.id === id) || EXERCISES[0]).build();
-}
-function pickChallenge(id) {
-  S.challenge = id; unpin('challenge'); save();
-  if (phase === 'idle') { chart = buildChart(id); lastResult = null; applyModel(); }
-  renderPanel(); updateTransport();
+  const p = parseChallenge(id), x = EXERCISES.find(e => e.id === id) || EXERCISES[0];
+  const c = p && songData.has(p.song.id) ? buildSongChart(p.song, p.level.id, songData.get(p.song.id)) : x.build();
+  c.challenge = p ? id : x.id; // what records and saved takes are filed under
+  return c;
 }
 
 // ── Core objects ──────────────────────────────────────────────────────────
 const canvas = $('stage'), ctx = canvas.getContext('2d');
 const rig = new AudioRig(), bus = new InputBus(), body = new CharacterBody();
 const engine = new PerformanceEngine({ timeOf: perf => timeOf(perf) });
-const sim = new SliderSimulator();
+const sim = new SliderSimulator(), maw = new Maw($('maw'));
+let storage = null; try { storage = window.localStorage; } catch { /* blocked: records last for this visit */ }
+const records = new Records(storage), takes = new Takes();
 let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
-let chart = buildChart('free'), phase = 'idle', freeStart = performance.now();
-let lastResult = null, lastLog = null, lastChart = null, replay = null, demo = null;
-let W = 0, H = 0, L = null, lastFrame = performance.now(), snap = null;
+let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
+let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved }
+let replay = null, demo = null, running = false, live = null, snap = null, lastFrame = performance.now();
+let W = 0, H = 0, L = null;
 
 function timeOf(perf) {
   if (rig.clock && rig.clock.running) return rig.clock.soundMs(perf);
-  if (chart.kind === 'free') return perf - freeStart;
+  if (scene === 'play' && chart.kind === 'free') return perf - freeStart;
   return null;
 }
 
+// The voice is the player's during a piece, and again once the curtain call is over.
+const playable = () => scene === 'play' || (scene === 'encore' && encore.done);
 bus.use(ev => sim.push(ev));
-bus.on(ev => { if (phase !== 'replay') engine.handle(ev); });
-engine.onVoice(on => { if (!on && phase === 'idle') { /* noodling */ } });
+bus.on(ev => { if (ev.kind !== 'voice' || !ev.value || playable()) engine.handle(ev); });
 setInterval(() => { for (const ev of sim.pump(performance.now())) bus.inject(ev); }, 2);
-
 // A saved narrow neck may not reach every note of the current song; play that
 // song on the default neck instead of clipping it (the setting itself stays).
 function modelParams() {
@@ -141,113 +150,206 @@ function applyAudio() {
   rig.synth.setMouth(engine.state.mouth);
 }
 function applyTheme() {
+  theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
   const u = theme.ui, r = document.documentElement.style;
   for (const [k, v] of Object.entries({ bg: u.bg, ink: u.ink, dim: u.dim, accent: u.accent, panel: u.panel, line: u.line, font: u.font })) r.setProperty(`--${k}`, v);
   document.querySelector('meta[name=theme-color]').content = u.bg;
   theme.state = null;
   resize();
   if (rig.ctx) rig.setLevels({ reverb: theme.reverb });
-  if (lastLog && !$('results').hidden) showResults();
 }
+
+// ── Settings ──────────────────────────────────────────────────────────────
+const APPLY = {
+  theme: applyTheme, model: applyModel, voice: applyAudio, vibrato: applyAudio, levels: applyAudio, slider: applySlider,
+  hand: applyTouch, touch: applyTouch, scheme: updateTouchHints, judge: () => engine.setProfile(S.judge),
+  mouth: () => bus.emit({ kind: 'mouth', value: S.mouth, source: 'ui' }),
+};
+function setSetting(k, v) { S[k] = v; unpin(k); save(); if (APPLY[k]) APPLY[k](); }
+const settings = new Settings($('panel'), {
+  get S() { return S; }, themes: THEMES, set: setSetting, audition, chart: () => chart,
+  param: (k, v) => { S.params[S.model][k] = v; save(); applyModel(); },
+  resetParams: d => { S.params[S.model] = { ...d }; save(); applyModel(); },
+});
 
 // ── Adapters ──────────────────────────────────────────────────────────────
 new MouseAdapter(canvas, { getAxis: () => L.axis, getMouth: () => engine.state.mouth }).start(bus);
-new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command, isBlocked: () => picker.isOpen }).start(bus);
+new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command, isBlocked: () => scene !== 'play' }).start(bus);
 new TouchAdapter({ ribbon: $('ribbon'), pad: $('pad'), getScheme: () => S.scheme, getMouth: () => S.mouth }).start(bus);
 bus.emit({ kind: 'mouth', value: S.mouth, source: 'ui' });
 
+// Shortcuts while playing.
 function command(e) {
-  if (e.repeat) return false;
+  if (e.repeat || maw.busy) return false;
   const k = e.key.toLowerCase();
-  if (k === 'r') { start(); return true; }
-  if (k === 'escape') { if (!$('results').hidden && phase === 'idle') { hideResults(); return true; } stop(); return true; }
-  if (k === 'l') { togglePanel(); return true; }
-  if (k === 's') { openPicker(); return true; }
-  if (k === 'p' && lastLog) { startReplay(); return true; }
-  if (/^[1-5]$/.test(k)) { theme = THEMES[Number(k) - 1]; S.theme = theme.id; save(); applyTheme(); renderPanel(); return true; }
-  if (k === 'm') { S.model = MODEL_IDS[(MODEL_IDS.indexOf(S.model) + 1) % 3]; save(); applyModel(); renderPanel(); toast(`控制模型：${MODEL_INFO[S.model].name}`); return true; }
+  if (k === 'r') { start({ mock: demo && S.mock }); return true; }
+  if (k === 'escape') { leavePlay(); return true; }
+  if (/^[1-5]$/.test(k)) { setSetting('theme', THEMES[Number(k) - 1].id); return true; }
+  if (k === 'm') { setSetting('model', MODEL_IDS[(MODEL_IDS.indexOf(S.model) + 1) % 3]); toast(MODEL_INFO[S.model].label); return true; }
   return false;
 }
+window.addEventListener('keydown', e => {
+  if (e.repeat || maw.busy || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('details').hidden) { if (e.key === 'Escape') { e.preventDefault(); hideDetails(); } else trapTab($('details'), e); return; }
+  if (scene === 'encore' && !encore.done) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); encore.skip(performance.now()); } return; }
+  if (scene === 'encore') { const k = e.key.toLowerCase(); if (k === 'escape') toSongs(); else if (k === 'r') start(); else if (k === 'p') startReplay(last, 'encore'); }
+  if (scene === 'replay' && e.key === 'Escape') { e.preventDefault(); endReplay(); }
+});
 
-// ── Flow ──────────────────────────────────────────────────────────────────
+// ── Scenes ────────────────────────────────────────────────────────────────
+let camera = null; // { from, t0 } while the stage glides between layouts
+function setScene(next, { glide = false } = {}) {
+  camera = glide && !reduced.matches ? { from: L, t0: performance.now() } : null;
+  scene = next;
+  document.body.dataset.scene = next;
+  $('title').hidden = next !== 'title';
+  $('hud').hidden = next !== 'play' && next !== 'replay';
+  $('restartBtn').hidden = next !== 'play';
+  $('endBtn').hidden = !(next === 'play' && chart.kind === 'free');
+  $('count').textContent = '';
+  if (next !== 'songs') { picker.close(); settings.close(); }
+  if (next !== 'encore') { $('encore').hidden = true; encore.stop(); body.setOutcome(null); }
+  hideDetails();
+  live = null;
+  applyTouch();
+}
+const wipe = swap => maw.wipe(() => theme.cast, swap);
+
 async function unlock() {
   await rig.unlock();
-  rig.synth.setPreset(S.voice);
   engine.setInstrument(rig.synth);
   applyAudio();
 }
 
-let startSeq = 0; // a newer start / stop / song choice cancels one still loading
-async function start({ mock = null } = {}) {
-  const seq = ++startSeq;
-  picker.close();
-  await unlock();
+let seqNo = 0; // a newer start / exit cancels one still loading
+// End whatever is sounding, without showing a result.
+function halt() {
+  seqNo++; hideToast();
+  if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
+  engine.releaseAll();
+  const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
+  running = false;
+  if (replay) { clearInterval(replay.timer); rig.synth.voiceOff(); rig.synth.setPreset(S.voice); replay = null; }
+  encore.quiet();
+  rig.stopSong();
+  return out;
+}
+
+async function toSongs(tab = 'songs') {
+  if (maw.busy) return;
+  halt();
   await songReady;
-  if (seq !== startSeq) return;
-  stopAll(false);
-  hideResults();
-  chart = buildChart(S.challenge);
+  await takes.ready;
+  await wipe(() => { chart = buildChart(S.challenge); applyModel(); setScene('songs'); picker.open(S.challenge, tab); });
+  if (songError) toast(songError);
+}
+function toTitle() { if (maw.busy) return; halt(); wipe(() => { setScene('title'); $('title').focus(); }); }
+
+const READY_MS = 1100;
+async function start({ mock = null } = {}) {
+  if (maw.busy) return;
+  halt();
+  const seq = seqNo;
+  try { await unlock(); } catch (e) { toast(e.message); return; }
+  await songReady;
+  if (seq !== seqNo) return;
+  const enter = () => {
+    chart = buildChart(S.challenge);
+    demo = mock ? { style: MOCK_STYLES[mock], voiced: false } : null;
+    engine.setChart(chart, S.judge); applyModel(); setScene('play');
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  };
+  if (scene === 'play') enter(); else await wipe(enter);
+  const t0 = performance.now(); // READY is on screen from here
   if (chart.audio.type === 'backing') {
-    try { toast('載入伴奏…'); await rig.load(chart.audio.url); hideToast(); }
-    catch (e) { toast(`伴奏載入失敗，改用節拍器：${e.message}`); chart.audio = { type: 'metronome', beats: Math.ceil(chart.playToMs / chart.beatMs) }; }
-    if (seq !== startSeq) return;
+    try { await rig.load(chart.audio.url); }
+    catch { toast('伴奏讀不到，改用節拍器'); chart.audio = { type: 'metronome', beats: Math.ceil(chart.playToMs / chart.beatMs) }; }
   }
-  engine.setChart(chart, S.judge);
-  applyModel();
-  body.setOutcome(null);
+  if (chart.kind !== 'free') await new Promise(r => setTimeout(r, Math.max(0, READY_MS - (performance.now() - t0))));
+  if (seq !== seqNo || scene !== 'play') return;
   if (chart.kind === 'free') freeStart = performance.now();
-  else rig.startSong({ fromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
+  else {
+    const zero = rig.startSong({ fromMs: countInFromMs(chart), audioFromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
+    if (chart.audio.type === 'backing') rig.countIn(countTimes(chart), zero);
+  }
   engine.begin({
     chart: chart.id, title: chart.title, model: S.model, params: modelParams(), voice: S.voice, theme: theme.id,
     judge: S.judge, slider: S.slider, input: mock ? `mock:${mock}` : 'human', song: chart.song || null, userAgent: navigator.userAgent,
   });
-  demo = mock ? { style: MOCK_STYLES[mock], voiced: false } : null;
-  phase = 'play';
-  document.body.classList.add('playing');
-  updateTransport();
+  running = true;
 }
 
-function stopAll(showResult = true) {
-  if (phase === 'replay') { endReplay(); return; }
-  if (phase !== 'play') return;
-  if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
-  const out = engine.end({ endedAt: new Date().toISOString() });
-  rig.stopSong();
-  phase = 'idle';
-  document.body.classList.remove('playing');
-  if (out && out.log) {
-    lastLog = out.log; lastChart = chart; lastResult = out.result;
-    if (out.result) {
-      const it = out.result.summary.inTune;
-      body.setOutcome(it > 0.7 ? 'bravo' : it > 0.35 ? 'fine' : 'flop');
-    } else body.setOutcome('fine');
-    if (showResult) showResults();
-  }
-  if (chart.kind !== 'free') chart = buildChart(S.challenge);
-  updateTransport();
+// The piece reached its end (or free play was ended by the player).
+function finish() {
+  const wasDemo = !!demo, played = chart, out = halt();
+  if (wasDemo || !out || !out.log.frames.t.length) { toSongs(); return; }
+  const verdict = verdictOf(out.result, out.log, played);
+  const isNew = out.result ? records.submit(played.challenge, verdict) : false;
+  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: played.tonic, isNew, saved: false };
+  showEncore(false);
 }
-const stop = () => { startSeq++; hideToast(); stopAll(true); };
+function leavePlay() { if (scene === 'play' && chart.kind === 'free' && running) finish(); else toSongs(); }
 
-async function startReplay() {
-  if (!lastLog || !lastChart) return;
-  const seq = ++startSeq;
-  await unlock();
-  if (lastChart.audio.type === 'backing') { try { await rig.load(lastChart.audio.url); } catch { /* replay without backing */ } }
-  if (seq !== startSeq) return;
-  stopAll(false);
-  engine.releaseAll();
-  hideResults();
-  phase = 'replay'; chart = lastChart; live = null; applyModel();
-  const t = lastLog.frames.t;
-  if (chart.kind === 'free') rig.startSong({ fromMs: t[0], toMs: t[t.length - 1] + 300, audio: { type: 'none' } });
-  else rig.startSong({ fromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
-  replay = { voiced: false, timer: setInterval(driveReplay, 4), endMs: t[t.length - 1] + 300, trail: [] };
-  rig.synth.setPreset(lastLog.meta.voice);
-  updateTransport();
+// ── Encore ────────────────────────────────────────────────────────────────
+const encore = new Encore({
+  rig,
+  onBloom: (i, silent) => { const b = $('encore').querySelectorAll('.blooms i')[i]; if (b) b.classList.add('on'); if (!silent) body.squash.kick(1.4); },
+  onBreath: () => $('encore').classList.add('waiting'),
+  onAward: silent => { $('encore').classList.add('called'); body.setOutcome(last.verdict.flowers >= 4 ? 'bravo' : 'fine'); if (silent) body.outcomeT = 9; },
+  onDone: () => { $('encore').classList.add('done'); $('encore').querySelector('.go').focus({ preventScroll: true }); },
+});
+function showEncore(instant) {
+  const { verdict: v, chart: c } = last, box = $('encore'), p = parseChallenge(c.challenge);
+  setScene('encore', { glide: !instant });
+  box.className = 'encore'; box.hidden = false;
+  const act = (name, ic, label, fn) => h('button', { class: 'round', 'data-act': name, html: `${icon(ic)}<small>${label}</small>`, onclick: fn });
+  box.replaceChildren(
+    h('div', { class: 'cap', 'aria-live': 'polite' },
+      h('p', { class: 'piece' }, p ? `${p.song.title}　${p.level.label}` : c.title),
+      h('h2', {}, v.award),
+      h('p', { class: 'remark' }, v.remark),
+      v.points == null ? null : h('div', { class: 'tally' }, h('span', { html: blooms(0) }), h('b', {}, String(v.points)), last.isNew ? h('em', {}, '新紀錄') : null)),
+    h('div', { class: 'acts' },
+      act('again', 'restart', '重來', () => start()),
+      act('replay', 'ear', '重播', () => startReplay(last, 'encore')),
+      h('button', { class: 'go', 'data-act': 'songs', onclick: () => toSongs() }, '再玩一首'),
+      act('save', last.saved ? 'check' : 'save', last.saved ? '已存' : '存檔', saveTake),
+      act('details', 'chart', '細節', () => showDetails())));
+  if (last.saved) box.querySelector('[data-act="save"]').disabled = true;
+  encore.start(last, performance.now(), { instant: instant || reduced.matches });
+}
+$('stage').addEventListener('pointerdown', () => { if (scene === 'encore' && !encore.done && performance.now() - encore.t0 > 350) encore.skip(performance.now()); });
+
+async function saveTake() {
+  if (!last || last.saved) return;
+  const take = last, btn = $('encore').querySelector('[data-act="save"]');
+  take.saved = true; btn.disabled = true;
+  try {
+    const p = parseChallenge(take.chart.challenge);
+    await takes.add({ at: Date.now(), chartId: take.chart.challenge, title: p ? `${p.song.title}　${p.level.label}` : take.chart.title, award: take.verdict.award, flowers: take.verdict.flowers, points: take.verdict.points, log: take.log });
+    if (btn.isConnected) btn.innerHTML = `${icon('check')}<small>已存</small>`;
+    if (!takes.persistent) toast('這個瀏覽器不能長期保存，離開後就會消失');
+  } catch { take.saved = false; btn.disabled = false; toast('存不進去，可能是裝置空間不夠'); }
+}
+
+// ── Replay ────────────────────────────────────────────────────────────────
+async function startReplay(take, from) {
+  if (maw.busy || !take) return;
+  halt();
+  const seq = seqNo;
+  try { await unlock(); } catch (e) { toast(e.message); return; }
+  if (take.chart.audio.type === 'backing') { try { await rig.load(take.chart.audio.url); } catch { toast('伴奏讀不到，只重播你的聲音'); } }
+  if (seq !== seqNo) return;
+  await wipe(() => { chart = take.chart; setScene('replay'); engine.model.configure(take.log.meta.model, take.log.meta.params); });
+  if (seq !== seqNo) return;
+  const t = take.log.frames.t, end = t[t.length - 1] + 300;
+  if (chart.kind === 'free') rig.startSong({ fromMs: t[0], toMs: end, audio: { type: 'none' } });
+  else rig.startSong({ fromMs: Math.max(t[0], countInFromMs(chart)), audioFromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
+  rig.synth.setPreset(take.log.meta.voice);
+  replay = { take, from, voiced: false, startMs: t[0], endMs: end, trail: [], timer: setInterval(driveReplay, 4) };
 }
 function driveReplay() {
-  const ms = rig.clock.soundMs(performance.now());
-  const st = stateAt(lastLog, ms);
+  const ms = rig.clock.soundMs(performance.now()), st = stateAt(replay.take.log, ms);
   if (st) {
     rig.synth.setPitch(st.midi);
     if (st.voiced !== replay.voiced) { replay.voiced = st.voiced; if (st.voiced) rig.synth.voiceOn(); else rig.synth.voiceOff(); }
@@ -255,70 +357,153 @@ function driveReplay() {
   }
   if (ms > replay.endMs) endReplay();
 }
-function endReplay() {
-  if (!replay) return;
-  clearInterval(replay.timer); rig.synth.voiceOff(); rig.stopSong(); replay = null;
-  phase = 'idle'; rig.synth.setPreset(S.voice);
-  chart = buildChart(S.challenge); applyModel();
-  updateTransport();
+async function endReplay() {
+  if (maw.busy) return;
+  const from = replay ? replay.from : last ? 'encore' : 'takes';
+  halt();
+  if (from === 'takes') { toSongs('takes'); return; }
+  await wipe(() => { chart = last.chart; applyModel(); showEncore(true); });
+}
+// A saved take, back on stage: the chart is rebuilt and the take re-judged.
+function openTake(t) {
+  const c = available(t.chartId) ? buildChart(t.chartId) : null;
+  if (!c) { toast('這首歌現在讀不到'); return; }
+  startReplay({ log: t.log, chart: c, result: c.notes.length ? rejudge(t.log, c, t.log.meta.judge) : null }, 'takes');
 }
 
 // ── Frame loop ────────────────────────────────────────────────────────────
+// Performer alone in the middle: the art direction's own stage, with its
+// score panel moved out of frame.
+function soloLayout(base, w, h2, { x = null, size = 1, floor = 0.8 } = {}) {
+  const off = w * 1.7, wide = w > h2 && h2 < 500, s = size * Math.min(w * 0.29, h2 * (wide ? 0.25 : 0.2));
+  const out = { ...base, left: base.left + off, right: base.right + off, nowX: base.nowX + off, char: { x: x ?? w * (wide ? 0.24 : 0.5), y: h2 * (wide ? 0.86 : floor), s } };
+  for (const k of ['lcd', 'fig', 'frame', 'mon']) if (base[k]) out[k] = { ...base[k], x: base[k].x + off };
+  if (base.vp) out.vp = [base.vp[0] + off, base.vp[1]];
+  if (base.scr) out.scr = { x: 12, y: 12, w: w - 24, h: h2 - 24 };
+  return out;
+}
+function mix(a, b, u) {
+  if (typeof a === 'number') return lerp(a, b, u);
+  if (Array.isArray(a)) return a.map((x, i) => mix(x, b[i], u));
+  return Object.fromEntries(Object.keys(b).map(k => [k, mix(a[k], b[k], u)]));
+}
+function layoutNow() {
+  const base = theme.layout(W, H);
+  if (scene === 'title') return soloLayout(base, W, H);
+  if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79, floor: 0.82 }); // leaves the sky to the award
+  if (scene === 'songs') return soloLayout(base, W, H, W > 1000 ? { x: (W - 680) / 4 + W * 0.02, size: 0.62 } : {});
+  return document.body.classList.contains('touchmode') ? touchLayout(base, W, H, S.hand === 'left') : base;
+}
+// Touch: the score takes the space the neck and the mouth pad leave free, and
+// the performer stands where neither hand covers it. Upright screens stack
+// score over performer over pad; wide ones put them side by side.
+function touchLayout(b, w, h2, left) {
+  const tall = h2 > w, pad = w < 720 || h2 < 500 ? 150 : 168, neck = 112, s = tall ? Math.min(b.char.s, h2 * 0.062) : b.char.s;
+  const side = tall ? 10 : 16 + pad + s * 2.1, x0 = left ? neck : side, x1 = w - (left ? side : neck);
+  const gutter = b.fig ? 34 : b.frame ? 0 : 12, x = x0 + gutter, pw = x1 - x - (b.fig ? 6 : gutter);
+  const old = b.lcd || b.fig || b.mon, frac = old ? (b.nowX - old.x) / old.w : 0.3;
+  const out = { ...b, left: x, right: x + pw, nowX: x + pw * frac, pxPerMs: b.pxPerMs * (old ? Math.max(1, pw / old.w) : 1), char: { x: tall ? (left ? w - 16 - pad / 2 : 16 + pad / 2) : (left ? w - 16 - pad - s * 1.05 : 16 + pad + s * 1.05), y: tall ? h2 - 24 - pad - 8 : b.char.y, s } };
+  const y = tall ? h2 * 0.12 : null, ph = tall ? h2 * 0.44 : null, inset = b.axis.top - (old ? old.y : b.axis.top);
+  for (const k of ['lcd', 'fig', 'mon']) if (b[k]) { out[k] = { x, y: y ?? b[k].y, w: pw, h: ph ?? b[k].h }; out.axis = { top: out[k].y + inset, bottom: out[k].y + out[k].h - inset }; }
+  if (b.scr && (tall || w > h2)) out.scr = { x: 8, y: 8, w: w - 16, h: h2 - 16 };
+  if (b.frame) {
+    const fw = Math.max(26, pw * 0.09), fy = y ?? b.frame.y, fh = ph ?? b.frame.h;
+    out.frame = { x: x + pw * 0.3, y: fy, w: fw, h: fh }; out.nowX = out.frame.x + fw / 2; out.right = out.frame.x; out.pxPerMs = pw * 0.3 / 4000;
+    out.vp = [x + pw * 0.94, fy + fh * 0.47]; out.axis = { top: fy, bottom: fy + fh };
+  }
+  return out;
+}
+// Middle of the score, where the count-in stands.
+function scoreCentre() {
+  const p = L.lcd || L.fig || L.mon;
+  return [p ? p.x + p.w / 2 : L.vp ? (L.frame.x + L.vp[0]) / 2 : (L.left + L.right) / 2, (L.axis.top + L.axis.bottom) / 2];
+}
 function resize() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W = window.innerWidth; H = window.innerHeight;
   canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  L = theme.layout(W, H);
-  // Keep the score clear of the touch neck.
-  if (document.body.classList.contains('touchmode')) { if (S.hand === 'left') L.left = Math.max(L.left, 112); else L.right = Math.min(L.right, W - 112); }
+  camera = null; L = layoutNow();
 }
 window.addEventListener('resize', resize);
 window.visualViewport && window.visualViewport.addEventListener('resize', resize);
 
 // Control tick: sampling, judging and logging run on a 5 ms timer, so they do
 // not depend on the display refresh rate. Rendering only reads the result.
-let live = null;
 function tick() {
   const now = performance.now();
-  if (phase === 'replay') return;
-  if (demo && phase === 'play') driveDemo(now);
-  snap = engine.frame(now);
-  live = snap.live;
-  if (phase === 'play' && chart.kind !== 'free' && snap.songMs != null && snap.songMs >= chart.playToMs) stop();
+  if (scene === 'replay') return;
+  if (demo && running) driveDemo(now);
+  // While the performer sings on its own, the hand must not move its pitch.
+  if (scene !== 'encore' || (encore.done && now > (encore.singUntil || 0))) { snap = engine.frame(now); live = snap.live; }
+  if (running && chart.kind !== 'free' && snap.songMs != null && snap.songMs >= chart.playToMs) finish();
 }
-setInterval(tick, 5);
 
+const IDLE = { position: 0.5, midi: 69, voiced: false, mouth: 0.5, cents: null, targetMidi: null };
+let titlePress = false, pointerSeen = false;
 function frame(now) {
-  const dt = now - lastFrame; lastFrame = now;
-  let player, songMs, trail = engine.trail;
-  if (phase === 'replay' && replay) {
-    songMs = rig.clock.soundMs(now);
-    const st = stateAt(lastLog, songMs) || { position: 0.5, midi: 69, voiced: false, mouth: 0.5, cents: null, targetMidi: null };
-    player = { ...st };
-    if (!replay.trail.length || replay.trail[replay.trail.length - 1].t < songMs) replay.trail.push({ t: songMs, midi: st.midi, voiced: st.voiced });
-    trail = replay.trail;
-  } else {
-    if (!snap) snap = engine.frame(now);
-    songMs = snap.songMs;
-    player = { position: snap.position, midi: snap.midi, voiced: snap.voiced, mouth: snap.mouth, cents: snap.cents, targetMidi: snap.targetMidi };
-  }
-  const heard = rig.clock && rig.clock.running ? rig.clock.heardMs(now) : songMs;
-  const showChart = chart.kind !== 'free';
-  const viewMs = phase === 'idle' && showChart ? chart.notes[0].startMs - 1500 : heard != null ? heard : now - freeStart;
-  const pose = body.update({ dtMs: dt, pitchNorm: player.position, midi: player.midi, voiced: player.voiced, mouth: player.mouth });
-  const beatsLeft = showChart && phase === 'play' && songMs != null ? Math.ceil((chart.notes[0].startMs - songMs) / chart.beatMs) : 0;
-  const model = engine.model;
-  const vm = {
-    w: W, h: H, t: now / 1000, songMs: viewMs, chart: showChart ? chart : null,
-    range: model.range, curve: model.params.curve, player, live, pose,
-    trail: phase === 'idle' && showChart ? [] : trail,
-    countdown: beatsLeft > 0 && beatsLeft <= 4 ? beatsLeft : 0,
-    title: chart.title, peek: phase === 'play' && engine.judge ? k => engine.judge.peek(k) : lastResult && phase !== 'play' ? k => lastResult.results[k] : null,
-  };
-  theme.draw(ctx, vm, L);
-  updateTouchMarks(player);
   requestAnimationFrame(frame);
+  const dt = now - lastFrame; lastFrame = now;
+  if (camera) { const u = clamp((now - camera.t0) / 1150, 0, 1); L = mix(camera.from, layoutNow(), ease(u)); if (u >= 1) camera = null; } else L = layoutNow();
+  if (!snap) snap = engine.frame(now);
+  encore.update(now);
+  const showChart = chart.kind !== 'free' && (scene === 'play' || scene === 'replay' || (scene === 'encore' && camera));
+  const heard = rig.clock && rig.clock.running ? rig.clock.heardMs(now) : null;
+  let player = { position: snap.position, midi: snap.midi, voiced: snap.voiced, mouth: snap.mouth, cents: snap.cents, targetMidi: snap.targetMidi }, trail = [], viewMs = now - freeStart;
+  if (scene === 'play') {
+    if (running) trail = engine.trail;
+    if (chart.kind !== 'free') viewMs = heard ?? countInFromMs(chart);
+  } else if (scene === 'replay') {
+    const ms = replay ? rig.clock.soundMs(now) : null, st = replay && stateAt(replay.take.log, ms);
+    player = st ? { ...st } : IDLE;
+    viewMs = heard ?? (chart.kind === 'free' ? 0 : countInFromMs(chart));
+    if (st) { const tr = replay.trail; if (!tr.length || tr[tr.length - 1].t < ms) tr.push({ t: ms, midi: st.midi, voiced: st.voiced }); trail = tr; }
+  } else if (scene === 'encore') {
+    player = encore.player(now) || player;
+    if (encore.done) player = { ...player, position: player.position * 0.6 }; // stays below the award
+    viewMs = chart.playToMs === Infinity ? 0 : chart.playToMs;
+  } else if (scene === 'songs') {
+    // It mouths the chosen song to itself while you decide.
+    player = IDLE;
+    if (chart.notes.length && !reduced.matches) { const a = chart.notes[0].startMs - 600, m = mockPlayerState(chart, a + (now % (chart.playToMs - a)), MOCK_STYLES.maestro); player = { ...IDLE, midi: m.midi, voiced: m.voiced, position: midiToPosition(m.midi, 'semitone', RANGES['g3-d6']) }; }
+  } else {
+    const idle = 0.5 + 0.1 * Math.sin(now / 1300);
+    player = { ...IDLE, position: pointerSeen ? snap.position : idle, midi: 60 + 24 * (pointerSeen ? snap.position : idle), voiced: titlePress, mouth: 0.9 };
+  }
+  const pose = body.update({ dtMs: dt, pitchNorm: player.position, midi: player.midi, voiced: player.voiced, mouth: player.mouth });
+  const result = scene === 'replay' ? replay && replay.take.result : scene === 'encore' && last ? last.result : null;
+  theme.draw(ctx, {
+    w: W, h: H, t: now / 1000, songMs: viewMs, chart: showChart ? chart : null, solo: scene !== 'play' && scene !== 'replay', narrow: H > W && W < 900, touch: document.body.classList.contains('touchmode'),
+    range: engine.model.range, curve: engine.model.params.curve, player, live: scene === 'play' ? live : null, pose, trail, countdown: 0,
+    title: scene === 'play' || scene === 'replay' ? chart.title : '',
+    peek: scene === 'play' && engine.judge ? k => engine.judge.peek(k) : result ? k => result.results[k] : null,
+  }, L);
+  if (encore.on) encore.draw(ctx, now, W, H, L, theme);
+  updateCount(heard);
+  updateProgress();
+  updateTouchMarks(player);
+}
+
+// READY 3 2 1 START, timed by what is heard.
+let countTimer = 0;
+function updateCount(heard) {
+  const el = $('count');
+  if (scene !== 'play') return;
+  const label = countLabel(chart, running || heard != null ? heard : null);
+  if (label) { clearTimeout(countTimer); countTimer = 0; }
+  if (label && el.textContent !== label) {
+    const [cx, cy] = scoreCentre(); el.style.left = `${cx}px`; el.style.top = `${cy}px`;
+    el.textContent = label; el.className = `count ${label.length > 1 ? 'word' : ''}`;
+    void el.offsetWidth; el.classList.add('hit');
+    if (label !== 'READY') body.squash.kick(-1.8);
+  } else if (!label && el.textContent && !countTimer) { el.classList.add('gone'); countTimer = setTimeout(() => { el.textContent = ''; countTimer = 0; }, 260); }
+}
+function updateProgress() {
+  if ($('hud').hidden) return;
+  let p = 0;
+  if (scene === 'replay' && replay) p = (rig.clock.soundMs(performance.now()) - replay.startMs) / (replay.endMs - replay.startMs);
+  else if (running && chart.kind !== 'free' && snap.songMs != null) p = (snap.songMs - chart.notes[0].startMs) / (chart.playToMs - chart.notes[0].startMs);
+  $('progress').style.transform = `scaleX(${clamp(p, 0, 1) || 0})`;
 }
 
 function driveDemo(now) {
@@ -335,11 +520,11 @@ function driveDemo(now) {
 const coarse = window.matchMedia('(pointer: coarse)').matches;
 function applyTouch() {
   const on = S.touch === 'on' || (S.touch === 'auto' && coarse);
-  $('touchLayer').hidden = !on;
+  $('touchLayer').hidden = !on || scene !== 'play' || !!demo;
   $('touchLayer').className = `touch ${S.hand === 'left' ? 'left' : ''}`;
   document.body.classList.toggle('touchmode', on);
   updateTouchHints();
-  resize();
+  L = layoutNow();
 }
 // Always-on operating hints on the two touch surfaces. They follow the touch
 // scheme (who sounds the note) and the neck direction (invert = down is high).
@@ -362,165 +547,66 @@ function updateTouchMarks(player) {
   $('pad').firstElementChild.style.height = `${8 + (player.voiced ? player.mouth * 50 : 0)}%`;
 }
 
-// ── Transport ─────────────────────────────────────────────────────────────
-function updateTransport() {
-  const playing = phase === 'play';
-  $('startBtn').innerHTML = `${icon(playing ? 'restart' : 'play')}<span class="l">${playing ? '重來' : '演奏'}</span> <kbd>R</kbd>`;
-  $('stopBtn').innerHTML = `${icon('stop')}<span class="l">${chart.kind === 'free' && playing ? '結束錄製' : '停止'}</span> <kbd>Esc</kbd>`;
-  $('replayBtn').innerHTML = `${icon('ear')}<span class="l">${phase === 'replay' ? '重播中' : '聆聽我的演奏'}</span> <kbd>P</kbd>`;
-  $('replayBtn').disabled = !lastLog || phase === 'replay';
-  $('demoBtn').innerHTML = `${icon('auto')}<span class="l">自動示範</span>`;
-  $('demoBtn').disabled = chart.kind === 'free' && S.challenge === 'free';
-  $('songBtn').innerHTML = `${icon('songs')}<span class="l">選歌</span> <kbd>S</kbd>`;
-  $('nowLabel').textContent = `${challengeLabel(S.challenge)}　${MODEL_INFO[S.model].name}　${VOICES[S.voice].label}　${theme.label}`;
-}
-const blurAfter = fn => e => { fn(); e.currentTarget.blur(); };
-$('startBtn').onclick = blurAfter(() => start());
-$('stopBtn').onclick = blurAfter(stop);
-$('replayBtn').onclick = blurAfter(startReplay);
-$('demoBtn').onclick = blurAfter(() => start({ mock: S.mock }));
-$('songBtn').onclick = blurAfter(openPicker);
-$('panelBtn').innerHTML = icon('sliders');
-$('panelBtn').onclick = blurAfter(togglePanel);
-$('gateBtn').onclick = async () => {
-  try { await unlock(); } catch (e) { toast(e.message); }
-  $('gate').remove();
-  if (AUTO) startAuto();
-  else if (!URLOPT.song) openPicker();
-};
+// ── Title, HUD, song select ───────────────────────────────────────────────
+$('restartBtn').innerHTML = icon('restart'); $('exitBtn').innerHTML = icon('close');
+$('restartBtn').onclick = () => { $('restartBtn').blur(); start({ mock: demo && S.mock }); };
+$('exitBtn').onclick = () => { $('exitBtn').blur(); if (scene === 'replay') endReplay(); else toSongs(); };
+$('endBtn').onclick = () => { if (running) finish(); };
 
-// ── Song picker ───────────────────────────────────────────────────────────
+const title = $('title');
+const follow = e => { pointerSeen = true; bus.emit({ kind: 'position', value: clamp(1 - (e.clientY - H * 0.15) / (H * 0.7), 0, 1), source: 'title', timeMs: e.timeStamp }); };
+title.addEventListener('pointermove', follow);
+title.addEventListener('pointerdown', e => { follow(e); titlePress = true; });
+for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { titlePress = false; });
+title.onclick = async () => {
+  if (maw.busy || scene !== 'title') return;
+  try { await unlock(); } catch (e) { toast(e.message); return; }
+  hello();
+  if (AUTO) { await songReady; if (S.challenge === 'free') pickChallenge(available('turkish-simplified') ? 'turkish-simplified' : 'scale'); start({ mock: S.mock }); }
+  else toSongs();
+};
+// One glide up as the mouth opens for the first time.
+function hello() {
+  const s = rig.synth, t = rig.ctx.currentTime + 0.02;
+  s.setPitch(64, t); s.voiceOn(t);
+  for (let i = 1; i <= 12; i++) s.setPitch(64 + 12 * ease(i / 12), t + 0.08 + i * 0.022);
+  s.voiceOff(t + 0.55);
+}
+
+function pickChallenge(id) { S.challenge = id; unpin('challenge'); save(); chart = buildChart(id); applyModel(); }
 const picker = new SongPicker($('picker'), {
   songs: SONGS, levels: LEVELS, exercises: EXERCISES,
   chartOf: id => (available(id) ? buildChart(id) : null),
-  onPick: pickChallenge,
-  onStart: () => start(),
-  onDemo: () => start({ mock: S.mock }),
+  bestOf: id => records.get(id), takes: () => takes.items,
+  onPick: pickChallenge, onStart: () => start(), onDemo: () => start({ mock: S.mock }),
+  onSettings: () => settings.open(), onBack: toTitle, onTake: openTake, onDelete: t => takes.remove(t.id).catch(() => toast('刪除失敗')),
 });
-async function openPicker() {
-  if (picker.isOpen) return;
-  startSeq++; hideToast();
-  engine.releaseAll();
-  stopAll(false); hideResults(); $('panel').hidden = true;
-  await songReady;
-  picker.open(S.challenge);
-  if (songError) toast(songError);
-}
-// ?mode=auto: the 開始 button (still needed — browsers only allow sound after
-// a tap) goes straight into the automatic performer on a song chart.
-async function startAuto() {
-  await songReady;
-  if (S.challenge === 'free') pickChallenge(available('turkish-simplified') ? 'turkish-simplified' : 'scale');
-  start({ mock: S.mock });
-}
-if (AUTO) {
-  $('gateBtn').textContent = '開始自動演奏';
-  $('gateNote').textContent = '自動演奏模式：按下後由自動演奏者示範整首曲子，隨時可按「停止」或「演奏」自己接手。';
-  $('demoBtn').classList.add('primary'); $('startBtn').classList.remove('primary');
-}
 
-function togglePanel() { const p = $('panel'); p.hidden = !p.hidden; if (!p.hidden) renderPanel(); }
-
-// ── Lab panel ─────────────────────────────────────────────────────────────
-function h(tag, attrs = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) { if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (v === true) el.setAttribute(k, ''); else if (v !== false && v != null) el.setAttribute(k, v); }
-  for (const kid of kids.flat()) if (kid != null) el.append(kid.nodeType ? kid : document.createTextNode(kid));
-  return el;
-}
-function choices(items, current, pick, row = false) {
-  return h('div', { class: `choices${row ? ' row' : ''}` }, items.map(it => h('button', { class: 'choice', 'aria-pressed': String(it.id === current), disabled: it.disabled, onclick: e => { pick(it.id); e.currentTarget.blur(); } }, it.label, it.note ? h('small', {}, it.note) : null)));
-}
-function slider(label, value, min, max, step, fmt, set) {
-  const out = h('output', {}, fmt(value));
-  const input = h('input', { type: 'range', min, max, step, value, oninput: e => { const v = Number(e.target.value); out.textContent = fmt(v); set(v); } });
-  return h('div', { class: 'field' }, h('label', {}, label), input, out);
-}
-function select(label, value, options, set) {
-  const sel = h('select', { onchange: e => set(e.target.value) }, options.map(([v, t]) => h('option', { value: v, selected: v === value }, t)));
-  return h('div', { class: 'field' }, h('label', {}, label), sel);
-}
-function renderPanel() {
-  const p = $('panel'); if (p.hidden) return;
-  p.replaceChildren();
-  const append = p.append.bind(p);
-  p.append = (...kids) => append(...kids.filter(k => k != null));
-  const mp = S.params[S.model], setP = (k, v) => { mp[k] = v; save(); applyModel(); };
-  p.append(
-    h('h2', {}, '曲目與挑戰'),
-    h('button', { class: 'mini', onclick: openPicker }, challengeLabel(S.challenge)),
-    songError ? h('p', { class: 'note warn' }, songError) : null,
-
-    h('h2', {}, '演奏控制模型'),
-    choices(MODEL_IDS.map(id => ({ id, label: MODEL_INFO[id].name, note: MODEL_INFO[id].label })), S.model, id => { S.model = id; save(); applyModel(); renderPanel(); updateTransport(); }, true),
-    h('p', { class: 'note' }, MODEL_INFO[S.model].summary),
-    select('音域', mp.range, Object.values(RANGES).map(r => [r.id, `${r.label}（${r.semitones} 半音）`]), v => { setP('range', v); renderPanel(); }),
-    select('映射曲線', mp.curve, Object.entries(CURVES).map(([k, c]) => [k, c.label]), v => { setP('curve', v); renderPanel(); }),
-    h('p', { class: 'note' }, CURVES[mp.curve].hint),
-    slider('靈敏度', mp.sensitivity, 0.6, 2.5, 0.05, v => `×${v.toFixed(2)}`, v => setP('sensitivity', v)),
-    slider('音高輔助', mp.assist, 0, 0.95, 0.05, v => (v ? `${Math.round(v * 100)}%` : '關'), v => setP('assist', v)),
-    slider('吸附半徑', mp.assistRadius, 0.2, 2, 0.05, v => `${v.toFixed(2)} 半音`, v => setP('assistRadius', v)),
-    slider('滑音平滑', mp.smoothing, 0, 1, 0.05, v => (v ? `${Math.round(v * 100)}%` : '無'), v => setP('smoothing', v)),
-    slider('彎音幅度', mp.bendCents, 0, 200, 5, v => `${v}¢`, v => setP('bendCents', v)),
-    h('label', { class: 'inline' }, h('input', { type: 'checkbox', checked: mp.invert, onchange: e => setP('invert', e.target.checked) }), '反轉方向（向下為高音，像真的琴頸）'),
-    h('div', { class: 'inline' }, h('button', { class: 'mini', onclick: () => { S.params[S.model] = { ...MODEL_DEFAULTS[S.model] }; save(); applyModel(); renderPanel(); } }, '恢復此模型預設')),
-
-    h('h2', {}, '音色研究'),
-    h('div', { class: 'choices' }, VOICE_IDS.map(id => h('div', { style: 'display:flex;gap:6px;align-items:center' },
-      h('button', { class: 'choice', style: 'flex:1', 'aria-pressed': String(id === S.voice), onclick: () => { S.voice = id; save(); applyAudio(); renderPanel(); updateTransport(); } }, VOICES[id].label, h('small', {}, VOICES[id].origin)),
-      h('button', { class: 'mini', title: '試聽', 'aria-label': `試聽 ${VOICES[id].label}`, onclick: () => audition(id) }, '試聽')))),
-    h('p', { class: 'note' }, VOICES[S.voice].note),
-    slider('嘴巴開合', S.mouth, 0, 1, 0.01, v => `${Math.round(v * 100)}%`, v => { S.mouth = v; save(); bus.emit({ kind: 'mouth', value: v, source: 'ui' }); }),
-    slider('自動顫音', S.vibrato, 0, 40, 1, v => (v ? `${v}¢` : '關'), v => { S.vibrato = v; save(); applyAudio(); }),
-    h('p', { class: 'note' }, '自動顫音預設關閉：遊戲中的顫音應該來自玩家的手。開啟只用於比較音色。滑鼠滾輪或按住 W 也能改變嘴巴。'),
-
-    h('h2', {}, '藝術方向'),
-    choices(THEMES.map((t, i) => ({ id: t.id, label: `${i + 1}　${t.label}`, note: t.name })), theme.id, id => { theme = THEMES.find(t => t.id === id); S.theme = id; save(); applyTheme(); renderPanel(); updateTransport(); }),
-    h('p', { class: 'note' }, theme.blurb),
-
-    h('h2', {}, '判定'),
-    choices(Object.entries(JUDGE_PROFILES).map(([id, j]) => ({ id, label: j.label, note: `±${j.toleranceCents}¢` })), S.judge, id => { S.judge = id; save(); engine.setProfile(id); renderPanel(); }, true),
-
-    h('h2', {}, '模擬滑桿（研究用）'),
-    choices(Object.entries(SLIDER_PRESETS).map(([id, s]) => ({ id, label: s.label })), S.slider, id => { S.slider = id; save(); applySlider(); renderPanel(); }),
-    h('p', { class: 'note' }, '只模擬解析度、更新頻率、延遲與抖動等能力，用來比較控制模型；不是 MasterHUB 或 Pico 的實測效能。'),
-
-    h('h2', {}, '輸入與音量'),
-    select('觸控版面', S.touch, [['auto', '自動（觸控裝置開啟）'], ['on', '開啟'], ['off', '關閉']], v => { S.touch = v; unpin('touch'); save(); applyTouch(); }),
-    select('觸控方式', S.scheme, [['two-hand', '雙手：琴頸＋嘴發聲'], ['one-hand', '單手：按琴頸即發聲']], v => { S.scheme = v; save(); updateTouchHints(); }),
-    select('慣用手', S.hand, [['right', '右手琴頸'], ['left', '左手琴頸']], v => { S.hand = v; unpin('hand'); save(); applyTouch(); }),
-    select('自動示範', S.mock, Object.entries(MOCK_STYLES).map(([k, m]) => [k, m.label]), v => { S.mock = v; save(); }),
-    slider('總音量', S.levels.master, 0, 1, 0.01, v => `${Math.round(v * 100)}`, v => { S.levels.master = v; save(); applyAudio(); }),
-    slider('伴奏', S.levels.backing, 0, 1, 0.01, v => `${Math.round(v * 100)}`, v => { S.levels.backing = v; save(); applyAudio(); }),
-    slider('樂器', S.levels.synth, 0, 1.5, 0.01, v => `${Math.round(v * 100)}`, v => { S.levels.synth = v; save(); applyAudio(); }),
-    h('p', { class: 'note' }, '鍵盤：Space 發聲、W 張嘴、↑↓ 移動音高、Shift 微調、R 重來、Esc 停止、P 重播、M 切換模型、1–5 藝術方向、L 設定。'),
-  );
-}
-
+let auditionTimer = 0;
 async function audition(id) {
   await unlock();
-  if (phase === 'play') return;
+  if (scene !== 'songs') return;
+  const seq = seqNo;
   const s = rig.synth, prev = S.voice;
   s.setPreset(id);
   const t = rig.ctx.currentTime + 0.05;
-  const seq = [[69, 0, true], [76, 0.45], [76, 0.55], [72, 1.0, false], [72, 1.15, true], [72.25, 1.4], [71.75, 1.5], [72.2, 1.6], [71.8, 1.7], [72, 1.8], [64, 2.2], [81, 2.6]];
-  for (const [m, dt, v] of seq) { s.setPitch(m, t + dt); if (v === true) s.voiceOn(t + dt); if (v === false) s.voiceOff(t + dt); }
+  const tune = [[69, 0, true], [76, 0.45], [76, 0.55], [72, 1.0, false], [72, 1.15, true], [72.25, 1.4], [71.75, 1.5], [72.2, 1.6], [71.8, 1.7], [72, 1.8], [64, 2.2], [81, 2.6]];
+  for (const [m, dt, v] of tune) { s.setPitch(m, t + dt); if (v === true) s.voiceOn(t + dt); if (v === false) s.voiceOff(t + dt); }
   s.voiceOff(t + 2.9);
-  setTimeout(() => { if (phase !== 'play') { s.setPreset(prev === id ? id : S.voice); s.setPitch(engine.out.midi); } }, 3100);
+  clearTimeout(auditionTimer); auditionTimer = setTimeout(() => { if (seq === seqNo) { s.setPreset(prev === id ? id : S.voice); s.setPitch(engine.out.midi); } }, 3100);
 }
 
-// ── Results ───────────────────────────────────────────────────────────────
+// ── Details ───────────────────────────────────────────────────────────────
 const fmt = (v, d = 0, unit = '') => (v == null || !Number.isFinite(v) ? '—' : `${v.toFixed(d)}${unit}`);
 const signedMs = v => (v == null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v))} ms`);
-function showResults(profile = null) {
-  const box = $('results');
-  const res = profile && lastLog && lastChart && lastChart.notes.length ? rejudge(lastLog, lastChart, profile) : lastResult;
-  box.replaceChildren();
+function showDetails(profile = null) {
+  const outer = $('details'), { log: lastLog, chart: lastChart } = last, box = h('div', { class: 'sheet list' });
+  const res = profile && lastChart.notes.length ? rejudge(lastLog, lastChart, profile) : last.result;
   const graph = h('canvas', { width: 1400, height: 360 });
   const meta = lastLog.meta;
   box.append(
     h('h3', {}, lastChart.title),
-    h('div', { class: 'sub' }, `${lastChart.subtitle || ''}　${MODEL_INFO[meta.model].name}・${VOICES[meta.voice].label}・判定 ${JUDGE_PROFILES[res ? res.summary.profile : meta.judge].label}`),
+    h('div', { class: 'sub' }, `${lastChart.subtitle || ''}　${MODEL_INFO[meta.model].label}・${VOICES[meta.voice].label}・評分 ${JUDGE_PROFILES[res ? res.summary.profile : meta.judge].label}`),
     graph,
   );
   if (res) {
@@ -539,25 +625,22 @@ function showResults(profile = null) {
         stat(fmt(s.coverage * 100, 0, '%'), '音符完成程度（發聲覆蓋）'),
       ),
       h('div', { class: 'scores' }, Object.entries(SCORING_METHODS).map(([k, m]) => h('div', {}, h('b', {}, fmt(s.scores[k], 0)), h('p', {}, `${m.label}：${m.describe}`)))),
-      h('div', { class: 'inline' }, '換判定重新計算同一次演奏：', ...Object.entries(JUDGE_PROFILES).map(([id, j]) => h('button', { class: 'mini', onclick: () => showResults(id) }, j.label))),
+      h('div', { class: 'inline' }, '換個評分標準再算一次：', ...Object.entries(JUDGE_PROFILES).map(([id, j]) => h('button', { class: 'mini', onclick: () => showDetails(id) }, j.label))),
     );
   } else box.append(h('p', { class: 'note' }, `自由演奏 ${fmt((lastLog.frames.t.at(-1) - lastLog.frames.t[0]) / 1000, 1)} 秒，沒有判定。`));
-  box.append(h('div', { class: 'acts' },
-    h('button', { class: 'mini primary', onclick: () => start() }, '再演奏一次（R）'),
-    h('button', { class: 'mini', onclick: startReplay }, '聆聽我的演奏（P）'),
-    h('button', { class: 'mini', onclick: openPicker }, '選歌（S）'),
-    h('button', { class: 'mini', onclick: downloadLog }, '下載演奏紀錄 JSON'),
-    h('button', { class: 'mini', onclick: hideResults }, '關閉'),
-  ));
-  box.hidden = false;
+  box.append(h('div', { class: 'inline' }, h('button', { class: 'mini', onclick: downloadLog }, '下載演奏紀錄 JSON')));
+  box.prepend(h('button', { class: 'round x', 'aria-label': '關閉細節', html: icon('close'), onclick: hideDetails }));
+  outer.replaceChildren(box);
+  outer.hidden = false; box.querySelector('.x').focus({ preventScroll: true });
   drawGraph(graph, res);
 }
 function stat(v, label) { return h('div', { class: 'stat' }, h('b', {}, v), h('span', {}, label)); }
-function hideResults() { $('results').hidden = true; }
+function hideDetails() { const d = $('details'); if (d.hidden) return; d.hidden = true; d.replaceChildren(); const b = $('encore').querySelector('[data-act="details"]'); if (b) b.focus({ preventScroll: true }); }
+$('details').addEventListener('click', e => { if (e.target === $('details')) hideDetails(); });
 
 // Whole-take view: target notes and the actual pitch the player produced.
 function drawGraph(cv, res) {
-  const g = cv.getContext('2d'), w = cv.width, hh = cv.height, f = lastLog.frames, cs = getComputedStyle(document.documentElement);
+  const g = cv.getContext('2d'), w = cv.width, hh = cv.height, f = last.log.frames, cs = getComputedStyle(document.documentElement), lastChart = last.chart;
   const ink = cs.getPropertyValue('--ink').trim(), acc = cs.getPropertyValue('--accent').trim(), dim = cs.getPropertyValue('--dim').trim();
   const notes = lastChart.notes;
   const t0 = notes.length ? notes[0].startMs - 400 : f.t[0], t1 = notes.length ? notes.at(-1).endMs + 600 : f.t.at(-1);
@@ -585,21 +668,26 @@ function drawGraph(cv, res) {
 }
 
 function downloadLog() {
+  const lastLog = last.log;
   const blob = new Blob([JSON.stringify(lastLog)], { type: 'application/json' });
   const a = h('a', { href: URL.createObjectURL(blob), download: `otama-${lastLog.meta.chart}-${Date.now()}.json` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-let toastEl = null;
-function toast(msg) { hideToast(); toastEl = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(toastEl); setTimeout(hideToast, 3500); }
-function hideToast() { if (toastEl) { toastEl.remove(); toastEl = null; } }
+let toastEl = null, toastTimer = 0;
+function toast(msg) { hideToast(); toastEl = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(toastEl); toastTimer = setTimeout(hideToast, 3500); }
+function hideToast() { clearTimeout(toastTimer); if (toastEl) { toastEl.remove(); toastEl = null; } }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { if (phase === 'play') stop(); engine.releaseAll(); } });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  engine.releaseAll();
+  if (scene === 'play') { if (!maw.busy) toSongs(); } else if (scene === 'replay') endReplay(); else if (scene === 'encore') encore.skip(performance.now(), true);
+});
 window.addEventListener('blur', () => engine.releaseAll());
 
 // ── Boot ──────────────────────────────────────────────────────────────────
-applyModel(); applySlider(); applyTheme(); applyTouch();
-updateTransport();
-const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (phase === 'idle') { chart = buildChart(S.challenge); applyModel(); } renderPanel(); updateTransport(); });
+applySlider(); applyTheme(); setScene('title'); applyModel();
+const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (scene === 'title') { chart = buildChart(S.challenge); applyModel(); } });
+setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, bus, sim, body, get phase() { return phase; }, get lastLog() { return lastLog; }, get lastResult() { return lastResult; }, start, stop, replay: () => startReplay(), setChallenge: pickChallenge, get chart() { return chart; }, picker, setTheme: id => { theme = THEMES.find(t => t.id === id); applyTheme(); } };
+window.__otama = { engine, rig, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };

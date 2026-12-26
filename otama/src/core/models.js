@@ -6,15 +6,15 @@ export const MODEL_IDS = ['continuous', 'magnetic', 'virtuoso'];
 
 export const MODEL_INFO = Object.freeze({
   continuous: {
-    name: 'Continuous', label: '完全連續',
+    name: 'Continuous', label: '標準',
     summary: '滑到哪裡就發出哪個音，沒有任何修正。走音會被忠實地演奏出來。',
   },
   magnetic: {
-    name: 'Magnetic', label: '音高磁力',
+    name: 'Magnetic', label: '引導',
     summary: '接近目標音時被輕輕吸過去，仍然可以滑音；離開吸附半徑就完全自由。',
   },
   virtuoso: {
-    name: 'Virtuoso', label: '名家',
+    name: 'Virtuoso', label: '大師',
     summary: '反比琴弦曲線、寬音域、零平滑。水平移動可細微彎音，Shift 進入微調。',
   },
 });

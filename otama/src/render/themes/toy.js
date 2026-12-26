@@ -11,6 +11,7 @@ export default {
   blurb: '日系玩具工業設計：高彩塑膠、精密零件、液晶視窗與實體指針。',
   ui: { bg: '#f6efe2', ink: '#1f2a5a', dim: '#6b6f86', accent: '#e2412b', panel: 'rgba(250,246,238,0.96)', line: 'rgba(31,42,90,0.16)', font: ROUND },
   voice: 'rubber', reverb: 0.5,
+  cast: { head: YEL, mouth: NAVY, eye: NAVY }, flowers: [CREAM, NAVY, '#3f9a5b', YEL],
   layout(w, h) {
     const lcd = { x: w * 0.36, y: h * 0.12, w: w * 0.58, h: h * 0.56 };
     return { lcd, axis: { top: lcd.y + 14, bottom: lcd.y + lcd.h - 14 }, left: lcd.x + 10, right: lcd.x + lcd.w - 10, nowX: lcd.x + lcd.w * 0.3, pxPerMs: lcd.w / 4200, char: { x: w * 0.18, y: h * 0.8, s: Math.min(w, h) * 0.15 } };
@@ -54,11 +55,12 @@ export default {
     const gl = ctx.createLinearGradient(d.x, d.y, d.x + d.w * 0.6, d.y + d.h); gl.addColorStop(0, 'rgba(255,255,255,0.22)'); gl.addColorStop(0.4, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(d.x, d.y, d.w, d.h);
     ctx.restore();
     // Label plate
-    ctx.fillStyle = CREAM; roundRect(ctx, d.x, d.y + d.h + 22, d.w * 0.42, h * 0.07, 8); ctx.fill();
-    ctx.fillStyle = NAVY; ctx.font = `bold ${Math.round(h * 0.028)}px ${ROUND}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    ctx.fillText(vm.title, d.x + 14, d.y + d.h + 22 + h * 0.035);
+    ctx.fillStyle = CREAM; const ph = vm.narrow ? h * 0.042 : h * 0.07, py0 = d.y + d.h + (vm.narrow ? 14 : 22);
+    roundRect(ctx, d.x, py0, vm.narrow ? d.w : d.w * 0.42, ph, 8); ctx.fill();
+    ctx.fillStyle = NAVY; ctx.font = `bold ${Math.round(h * (vm.narrow ? 0.02 : 0.028))}px ${ROUND}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText(vm.title, d.x + 14, py0 + ph / 2);
     // Tuning dial with a real needle (cents).
-    const dx = d.x + d.w * 0.78, dy = d.y + d.h + 22 + h * 0.15, dr = Math.min(h * 0.13, d.w * 0.18);
+    const dx = d.x + d.w * (vm.narrow && L.char.x > d.x + d.w / 2 ? 0.22 : 0.78), dy = d.y + d.h + 22 + h * 0.15, dr = Math.min(h * 0.13, d.w * 0.18);
     const target = vm.player.voiced && vm.player.cents != null ? clamp(vm.player.cents / 50, -1, 1) : 0;
     st.needle = lerp(st.needle, target, 0.25);
     ctx.fillStyle = CREAM; ctx.beginPath(); ctx.arc(dx, dy, dr, Math.PI, 0); ctx.closePath(); ctx.fill();
@@ -70,7 +72,7 @@ export default {
     ctx.fillStyle = NAVY; ctx.font = `${Math.round(h * 0.018)}px ${ROUND}`; ctx.textAlign = 'center'; ctx.fillText('音程', dx, dy + dr * 0.25);
     // Streak lamps
     st.lamps = vm.live && vm.live.inTune ? Math.min(6, st.lamps + 0.12) : Math.max(0, st.lamps - 0.2);
-    for (let i = 0; i < 6; i++) { const lx = d.x + d.w * 0.5 + i * h * 0.04, ly = d.y + d.h + 22 + h * 0.035; ctx.fillStyle = i < st.lamps ? YEL : '#8e2414'; ctx.beginPath(); ctx.arc(lx, ly, h * 0.012, 0, TAU); ctx.fill(); }
+    if (!vm.narrow) for (let i = 0; i < 6; i++) { const lx = d.x + d.w * 0.5 + i * h * 0.04, ly = d.y + d.h + 22 + h * 0.035; ctx.fillStyle = i < st.lamps ? YEL : '#8e2414'; ctx.beginPath(); ctx.arc(lx, ly, h * 0.012, 0, TAU); ctx.fill(); }
     if (vm.countdown > 0) { ctx.fillStyle = NAVY; ctx.font = `bold ${Math.round(h * 0.09)}px ${ROUND}`; ctx.textAlign = 'center'; ctx.fillText(String(vm.countdown), d.x + d.w * 0.6, d.y + d.h * 0.5); }
     // Figure: glossy plastic.
     const g = characterGeometry(vm.pose, L.char.x, L.char.y, L.char.s);

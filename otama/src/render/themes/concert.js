@@ -11,6 +11,7 @@ export default {
   blurb: '世界級音樂廳的正式演出。隆重的舞台與誠實的走音形成反差。',
   ui: { bg: '#140b0c', ink: '#f3ead6', dim: '#a8977c', accent: '#c9a45c', panel: 'rgba(24,14,14,0.94)', line: 'rgba(201,164,92,0.28)', font: SERIF },
   voice: 'velvet', reverb: 1.4,
+  cast: { head: '#efe6d6', mouth: '#3b1d1a', eye: '#1a1210' }, flowers: ['#b3232f', '#e9d9b8', '#8f1a3a', '#c9a45c'],
   layout(w, h) {
     const top = h * 0.13, bottom = h * 0.6;
     return { axis: { top, bottom }, left: w * 0.06, right: w * 0.97, nowX: w * 0.34, pxPerMs: w / 5200, char: { x: w * 0.2, y: h * 0.86, s: Math.min(w, h) * 0.13 } };
@@ -43,7 +44,7 @@ export default {
       const y = ln.y(g.midi);
       ctx.strokeStyle = rgba(GOLD, g.tonic ? 0.3 : 0.1); ctx.lineWidth = g.tonic ? 1.2 : 0.8;
       ctx.beginPath(); ctx.moveTo(L.left, y); ctx.lineTo(L.right, y); ctx.stroke();
-      if (g.tonic || vm.range.semitones <= 31) { ctx.fillStyle = rgba(GOLD, g.tonic ? 0.75 : 0.4); ctx.fillText(g.name, L.left - 6, y); }
+      if (!vm.touch && (g.tonic || vm.range.semitones <= 31)) { ctx.fillStyle = rgba(GOLD, g.tonic ? 0.75 : 0.4); ctx.fillText(g.name, L.left - 6, y); }
     }
     // Notes: ivory ribbons; tarnish to bronze once played sour.
     const th = Math.max(6, (L.axis.bottom - L.axis.top) / vm.range.semitones * 0.62);

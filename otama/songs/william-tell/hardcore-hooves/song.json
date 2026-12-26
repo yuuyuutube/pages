@@ -156,7 +156,83 @@
   },
   "credits": "credits.json",
   "charts": {
-    "tempoform": [],
+    "tempoform": [
+      {
+        "chartId": "basic-3x5",
+        "path": "charts/tempoform/basic-3x5.json",
+        "layout": "3x5",
+        "difficulty": "BASIC",
+        "level": 4,
+        "notes": 293,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "advanced-3x5",
+        "path": "charts/tempoform/advanced-3x5.json",
+        "layout": "3x5",
+        "difficulty": "ADVANCED",
+        "level": 8,
+        "notes": 645,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "extreme-3x5",
+        "path": "charts/tempoform/extreme-3x5.json",
+        "layout": "3x5",
+        "difficulty": "EXTREME",
+        "level": 11,
+        "notes": 1046,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "basic-4x4",
+        "path": "charts/tempoform/basic-4x4.json",
+        "layout": "4x4",
+        "difficulty": "BASIC",
+        "level": 4,
+        "notes": 291,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "advanced-4x4",
+        "path": "charts/tempoform/advanced-4x4.json",
+        "layout": "4x4",
+        "difficulty": "ADVANCED",
+        "level": 8,
+        "notes": 629,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "extreme-4x4",
+        "path": "charts/tempoform/extreme-4x4.json",
+        "layout": "4x4",
+        "difficulty": "EXTREME",
+        "level": 11,
+        "notes": 864,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      }
+    ],
     "otama": []
   },
   "tags": [

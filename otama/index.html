@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#140b0c">
   <meta name="otama-song-base" content="songs/">
-  <title>OTAMA VIRTUOSO — PERFORMANCE LAB</title>
-  <meta name="description" content="連續音高演奏實驗室：上下移動控制音高，讓 TAMARU 唱出旋律。">
+  <title>OTAMA VIRTUOSO</title>
+  <meta name="description" content="上下移動控制音高，讓 TAMARU 唱出旋律。">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="OTAMA VIRTUOSO — PERFORMANCE LAB">
-  <meta property="og:description" content="連續音高演奏實驗室：上下移動控制音高，讓 TAMARU 唱出旋律。">
+  <meta property="og:title" content="OTAMA VIRTUOSO">
+  <meta property="og:description" content="上下移動控制音高，讓 TAMARU 唱出旋律。">
   <meta property="og:url" content="https://yuuyuutube.github.io/pages/otama/">
   <meta property="og:image" content="https://yuuyuutube.github.io/pages/otama/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -23,19 +23,14 @@
 <body>
   <canvas id="stage" aria-label="演奏舞台：上下移動控制音高，按住滑鼠或空白鍵發聲"></canvas>
 
-  <header class="bar">
-    <div class="brand"><b>OTAMA VIRTUOSO</b><span>PERFORMANCE LAB</span></div>
-    <div class="now" id="nowLabel"></div>
-    <button class="icon" id="panelBtn" title="實驗設定（L）" aria-label="實驗設定"></button>
-  </header>
-
-  <nav class="transport" aria-label="演奏控制">
-    <button id="startBtn" class="primary"></button>
-    <button id="stopBtn"></button>
-    <button id="replayBtn" disabled></button>
-    <button id="demoBtn"></button>
-    <button id="songBtn"></button>
-  </nav>
+  <button class="title" id="title" aria-label="OTAMA VIRTUOSO，按下開始"><span>PRESS START</span></button>
+  <div class="count" id="count" role="status"></div>
+  <div class="hud" id="hud" hidden>
+    <i class="progress" id="progress"></i>
+    <button class="mini" id="endBtn" hidden>結束</button>
+    <button class="round" id="restartBtn" aria-label="重來"></button>
+    <button class="round" id="exitBtn" aria-label="離開"></button>
+  </div>
 
   <div class="touch" id="touchLayer" hidden>
     <div class="ribbon" id="ribbon" aria-label="琴頸（音高）"><i class="mark" id="ribbonMark"></i>
@@ -49,20 +44,11 @@
     </div>
   </div>
 
-  <aside class="panel" id="panel" hidden aria-label="Performance Lab 設定"></aside>
-
-  <section class="picker" id="picker" role="dialog" aria-modal="true" aria-label="選歌" hidden></section>
-
-  <section class="results" id="results" hidden aria-live="polite"></section>
-
-  <div class="gate" id="gate">
-    <div>
-      <h1>OTAMA VIRTUOSO</h1>
-      <p>連續音高演奏實驗室</p>
-      <button id="gateBtn">開始</button>
-      <small id="gateNote">滑鼠上下移動控制音高，按住滑鼠或空白鍵發聲。觸控裝置：一手滑琴頸，一手按嘴。</small>
-    </div>
-  </div>
+  <section class="encore" id="encore" hidden></section>
+  <section class="modal picker" id="picker" role="dialog" aria-modal="true" aria-label="選歌" hidden></section>
+  <section class="modal panel" id="panel" role="dialog" aria-modal="true" aria-label="設定" hidden></section>
+  <section class="modal details" id="details" role="dialog" aria-modal="true" aria-label="演奏細節" hidden></section>
+  <div class="maw" id="maw" aria-hidden="true" hidden></div>
 
   <script type="module" src="src/ui/app.js"></script>
 </body>

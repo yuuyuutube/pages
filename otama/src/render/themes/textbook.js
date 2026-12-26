@@ -12,6 +12,7 @@ export default {
   blurb: '復古音樂教科書與教育影片：科學圖解、編號圖表、極度認真的教學口吻。',
   ui: { bg: '#f2ead6', ink: '#1d2a44', dim: '#6d6a5c', accent: '#b3322a', panel: 'rgba(246,240,226,0.97)', line: 'rgba(29,42,68,0.18)', font: BOOK },
   voice: 'whistle', reverb: 0.3,
+  cast: { head: PAPER, mouth: INK, eye: INK }, flowers: [RED, INK, '#183a7a', '#8a8468'],
   layout(w, h) {
     const fig = { x: w * 0.36, y: h * 0.14, w: w * 0.58, h: h * 0.62 };
     return { fig, axis: { top: fig.y, bottom: fig.y + fig.h }, left: fig.x, right: fig.x + fig.w, nowX: fig.x + fig.w * 0.55, pxPerMs: fig.w / 6400, char: { x: w * 0.17, y: h * 0.8, s: Math.min(w, h) * 0.13 } };
@@ -36,7 +37,7 @@ export default {
       ctx.strokeStyle = g.tonic ? 'rgba(29,42,68,0.3)' : FAINT; ctx.lineWidth = 0.7;
       ctx.beginPath(); ctx.moveTo(f.x, y); ctx.lineTo(f.x + f.w, y); ctx.stroke();
       ctx.fillStyle = INK; ctx.fillText(g.name, f.x - 6, y);
-      if (g.tonic) { ctx.textAlign = 'left'; ctx.fillText(`${Math.round(midiToHz(g.midi))} Hz`, f.x + f.w + 6, y); ctx.textAlign = 'right'; }
+      if (g.tonic && !vm.narrow) { ctx.textAlign = 'left'; ctx.fillText(`${Math.round(midiToHz(g.midi))} Hz`, f.x + f.w + 6, y); ctx.textAlign = 'right'; }
     }
     // Time ticks (seconds relative to now)
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -75,10 +76,12 @@ export default {
     ctx.restore();
     // Caption
     ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = `${Math.round(h * 0.018)}px ${BOOK}`;
-    ctx.fillText(`圖 3-2　「${vm.title}」的目標音高（斜線）與實際演奏音高（墨線）`, f.x, f.y + f.h + h * 0.07);
+    if (vm.narrow) { const far = L.char.x < f.x + f.w / 2; ctx.textAlign = far ? 'right' : 'left'; ctx.fillText(`圖 3-2　${vm.title}`, far ? f.x + f.w : f.x, f.y + f.h + h * 0.06); }
+    else ctx.fillText(`圖 3-2　「${vm.title}」的目標音高（斜線）與實際演奏音高（墨線）`, f.x, f.y + f.h + h * 0.07);
     // Diagram of the performer with numbered callouts
     const g = characterGeometry(vm.pose, L.char.x, L.char.y, L.char.s);
     drawCharacter(ctx, g, { outlineOnly: true, paper: PAPER, headEdge: INK, stem: INK, lineWidth: 1.6, mouth: INK, mouthInner: vm.player.voiced ? 'rgba(29,42,68,0.85)' : PAPER, eye: INK, sprout: INK });
+    if (vm.solo || vm.touch) return; // no figure beside it, or no room for callouts
     const hz = vm.player.midi ? midiToHz(vm.player.midi) : 0;
     const items = [
       ['①', '共鳴口開合', `${Math.round(vm.player.mouth * 100)}%`, [g.head[0] + g.rx * 0.5, g.head[1] + g.ry * 0.35]],

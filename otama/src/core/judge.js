@@ -5,7 +5,7 @@ import { targetMidiAt, noteIndexAt } from './chart.js';
 
 export const JUDGE_PROFILES = Object.freeze({
   lenient: { label: '寬鬆', toleranceCents: 50, onsetMs: 180, releaseMs: 220, graceMs: 140 },
-  standard: { label: '標準', toleranceCents: 35, onsetMs: 120, releaseMs: 160, graceMs: 110 },
+  standard: { label: '普通', toleranceCents: 35, onsetMs: 120, releaseMs: 160, graceMs: 110 },
   strict: { label: '嚴格', toleranceCents: 20, onsetMs: 70, releaseMs: 100, graceMs: 80 },
 });
 

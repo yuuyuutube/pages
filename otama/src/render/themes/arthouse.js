@@ -13,6 +13,7 @@ export default {
   blurb: '當代藝術展覽：極簡空間、雕塑般的樂器，時間從遠方的消失點走向觀眾。',
   ui: { bg: '#ebe9e4', ink: '#2b2b2b', dim: '#8a8780', accent: '#2b2b2b', panel: 'rgba(240,238,233,0.97)', line: 'rgba(43,43,43,0.14)', font: SANS },
   voice: 'tama', reverb: 1.1,
+  cast: { head: PLASTER, mouth: '#4a4741', eye: '#55524b' }, flowers: ['#c23b22', CHAR, '#8a8780', '#d9a441'],
   layout(w, h) {
     const frame = { x: w * 0.46, y: h * 0.12, w: w * 0.06, h: h * 0.64 };
     return { frame, vp: [w * 0.86, h * 0.42], axis: { top: frame.y, bottom: frame.y + frame.h }, left: w * 0.3, right: w * 0.46, nowX: frame.x + frame.w / 2, pxPerMs: w * 0.14 / 4000, char: { x: w * 0.18, y: h * 0.7, s: Math.min(w, h) * 0.14 } };
@@ -79,6 +80,7 @@ export default {
       stem: '#e5e2da', stemEdge: '#bdb9ae', head: PLASTER, headEdge: '#bdb9ae', lineWidth: 1, foot: '#e5e2da', mouth: '#6a665e', mouthInner: '#4a4741', eye: '#55524b', sprout: '#bdb9ae',
       shade: (cc, gg) => { const r = cc.createLinearGradient(-gg.rx, -gg.ry, gg.rx, gg.ry); r.addColorStop(0, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(120,110,95,0.28)'); cc.fillStyle = r; cc.beginPath(); cc.ellipse(0, 0, gg.rx, gg.ry, 0, 0, TAU); cc.fill(); },
     });
+    if (vm.solo || vm.touch) return;
     // Museum label
     const lx = w * 0.06, ly = h * 0.86;
     ctx.fillStyle = '#fbfaf7'; ctx.fillRect(lx, ly, w * 0.2, h * 0.09);

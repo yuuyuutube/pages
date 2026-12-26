@@ -11,6 +11,7 @@ export default {
   blurb: '復古電視音樂節目：類比映像管、攝影棚布景、鏡頭在長音時推近。',
   ui: { bg: '#141210', ink: '#f0dfb8', dim: '#a8977a', accent: '#e0782f', panel: 'rgba(28,24,20,0.95)', line: 'rgba(240,223,184,0.18)', font: COND },
   voice: 'tama', reverb: 0.6,
+  cast: { head: CREAMY, mouth: '#1d1a17', eye: '#1d1a17' }, flowers: ['#f0dfb8', '#b23a2a', TEAL, ORANGE],
   layout(w, h) {
     const sh = Math.min(h * 0.9, w * 0.9 * 0.75), sw = sh / 0.75;
     const scr = { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };
@@ -24,7 +25,7 @@ export default {
     roundRect(ctx, s.x - 18, s.y - 18, s.w + 36, s.h + 36, 34); ctx.fillStyle = '#2b2622'; ctx.fill();
     ctx.save(); roundRect(ctx, s.x, s.y, s.w, s.h, 26); ctx.clip();
     // Camera: close-up while sustaining, cut back on release.
-    const wantZoom = vm.pose.belt > 0.65 || vm.pose.bow > 0.4 ? 1 : 0;
+    const wantZoom = !vm.solo && (vm.pose.belt > 0.65 || vm.pose.bow > 0.4) ? 1 : 0;
     st.zoom = lerp(st.zoom, wantZoom, wantZoom ? 0.025 : 0.2);
     ctx.save();
     const zc = [L.char.x, L.char.y - L.char.s * 1.2], z = 1 + 0.55 * st.zoom;
@@ -57,17 +58,19 @@ export default {
     ctx.shadowBlur = 0;
     ctx.restore();
     // Applause meter (needle VU) under the monitor
-    const ax = m.x + m.w * 0.82, ay = m.y + m.h + s.h * 0.12, ar = s.h * 0.07;
+    const ax = m.x + m.w * (vm.narrow && L.char.x > m.x + m.w / 2 ? 0.2 : 0.82), ay = m.y + m.h + s.h * 0.12, ar = s.h * 0.07;
     st.vu = lerp(st.vu || 0, vm.live && vm.live.inTune ? clamp(vm.live.streakMs / 1500, 0.2, 1) : 0, 0.12);
     ctx.fillStyle = CREAMY; ctx.beginPath(); ctx.arc(ax, ay, ar, Math.PI, 0); ctx.closePath(); ctx.fill();
     const a = Math.PI + 0.25 + st.vu * (Math.PI - 0.5);
     ctx.strokeStyle = '#1d1a17'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + Math.cos(a) * ar * 0.9, ay + Math.sin(a) * ar * 0.9); ctx.stroke();
     ctx.fillStyle = '#1d1a17'; ctx.font = `${Math.round(s.h * 0.025)}px ${COND}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('掌聲', ax, ay - ar * 0.25);
     // Lower-third caption (outside the camera move)
+    if (!vm.solo && !vm.touch) {
     ctx.fillStyle = 'rgba(20,16,12,0.82)'; ctx.fillRect(s.x + s.w * 0.05, s.y + s.h * 0.86, s.w * 0.5, s.h * 0.08);
     ctx.fillStyle = ORANGE; ctx.fillRect(s.x + s.w * 0.05, s.y + s.h * 0.86, 6, s.h * 0.08);
     ctx.fillStyle = CREAMY; ctx.font = `bold ${Math.round(s.h * 0.04)}px ${COND}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(vm.title, s.x + s.w * 0.05 + 18, s.y + s.h * 0.9);
+    }
     if (vm.countdown > 0) { ctx.font = `bold ${Math.round(s.h * 0.14)}px ${COND}`; ctx.textAlign = 'center'; ctx.fillStyle = CREAMY; ctx.fillText(String(vm.countdown), s.x + s.w * 0.5, s.y + s.h * 0.45); }
     // CRT: scanlines, flicker, vignette
     ctx.fillStyle = 'rgba(0,0,0,0.16)';

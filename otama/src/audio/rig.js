@@ -35,6 +35,7 @@ export class AudioRig {
       this.reverb.connect(this.reverbOut).connect(this.master);
       this.backingGain = ctx.createGain(); this.backingGain.gain.value = 0.8; this.backingGain.connect(this.master);
       this.clickGain = ctx.createGain(); this.clickGain.gain.value = 0.5; this.clickGain.connect(this.master);
+      this.fxGain = ctx.createGain(); this.fxGain.gain.value = 0.7; this.fxGain.connect(this.master); this.fxGain.connect(this.reverb);
       this.synthBus = ctx.createGain(); this.synthBus.gain.value = 1; this.synthBus.connect(this.master);
       this.synth = new OtamaSynth(ctx, this.synthBus, this.reverb);
       this.clock = new SongClock(ctx);
@@ -63,7 +64,8 @@ export class AudioRig {
     return buf;
   }
   // Start song time `fromMs` at context time now + lead. Returns ctx start time.
-  startSong({ fromMs = 0, toMs = Infinity, audio, beatMs = 500, leadSec = 0.12 }) {
+  // audioFromMs: where the backing starts, if the clock runs up before it.
+  startSong({ fromMs = 0, audioFromMs = fromMs, toMs = Infinity, audio, beatMs = 500, leadSec = 0.12 }) {
     this.stopSong();
     const ctx = this.ctx, when = ctx.currentTime + leadSec;
     const zero = when - fromMs / 1000;
@@ -71,11 +73,11 @@ export class AudioRig {
     if (audio && audio.type === 'backing' && this.buffers.has(audio.url)) {
       const src = ctx.createBufferSource(); src.buffer = this.buffers.get(audio.url);
       const fade = ctx.createGain(); src.connect(fade).connect(this.backingGain);
-      const offset = (fromMs - (audio.startOffsetMs || 0)) / 1000;
-      const dur = Number.isFinite(toMs) ? (toMs - fromMs) / 1000 + 0.6 : undefined;
-      src.start(when, Math.max(0, offset), dur);
+      const at = when + (audioFromMs - fromMs) / 1000, offset = (audioFromMs - (audio.startOffsetMs || 0)) / 1000;
+      const dur = Number.isFinite(toMs) ? (toMs - audioFromMs) / 1000 + 0.6 : undefined;
+      src.start(at, Math.max(0, offset), dur);
       // The passage may stop mid-song: let the backing fade instead of cutting.
-      if (dur) { fade.gain.setValueAtTime(1, Math.max(when, when + dur - 1)); fade.gain.linearRampToValueAtTime(0, when + dur); }
+      if (dur) { fade.gain.setValueAtTime(1, Math.max(at, at + dur - 1)); fade.gain.linearRampToValueAtTime(0, at + dur); }
       this.backing = src;
     } else if (audio && audio.type === 'metronome') {
       for (let b = 0; b < audio.beats; b++) {
@@ -86,13 +88,43 @@ export class AudioRig {
     }
     return zero;
   }
-  click(t, accent) {
+  click(t, accent, bus = this.clickGain) {
     const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.value = accent ? 1568 : 1046.5;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
-    o.connect(g).connect(this.clickGain); o.start(t); o.stop(t + 0.08);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + 0.08);
     this.clicks.push(o);
   }
+  // Count-in ticks at the given song times (call right after startSong).
+  countIn(songTimes, zero) { songTimes.forEach((ms, i) => this.click(zero + ms / 1000, i === 3, this.fxGain)); }
+  // A flower landing: a short soft thud, a little higher each time.
+  thud(step = 0) {
+    const ctx = this.ctx; if (!ctx) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(210 * 2 ** (step * 2 / 12), t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.18);
+    o.connect(g).connect(this.fxGain); o.start(t); o.stop(t + 0.2);
+  }
+  // Applause built from single hand claps; `size` 1–5 sets how many people.
+  applause(size) {
+    const ctx = this.ctx; if (!ctx) return;
+    this.hushApplause();
+    const sec = 1.6 + size * 0.45, sr = ctx.sampleRate, buf = ctx.createBuffer(2, Math.floor(sr * sec), sr), L = buf.getChannelData(0), R = buf.getChannelData(1);
+    const people = [0, 5, 9, 18, 34, 60][size] || 5;
+    for (let p = 0; p < people; p++) {
+      const pan = Math.random(), amp = 0.5 / Math.sqrt(people) * (0.6 + Math.random() * 0.8), gap = 0.17 + Math.random() * 0.12, tone = 0.25 + Math.random() * 0.4;
+      for (let t = Math.random() * 0.35; t < sec - 0.05; t += gap * (0.9 + Math.random() * 0.2)) {
+        const fade = Math.min(1, (sec - t) / (sec * 0.6)); let lp = 0;
+        for (let i = 0, at = Math.floor(t * sr), n = Math.floor(sr * 0.03); i < n && at + i < L.length; i++) {
+          const x = Math.random() * 2 - 1; lp += (x - lp) * tone;
+          const v = (x - lp) * Math.exp(-i / (sr * 0.006)) * amp * fade;
+          L[at + i] += v * (1 - pan * 0.7); R[at + i] += v * (0.3 + pan * 0.7);
+        }
+      }
+    }
+    const src = this.clapping = ctx.createBufferSource(); src.buffer = buf; src.connect(this.fxGain); src.start();
+  }
+  hushApplause() { if (this.clapping) { try { this.clapping.stop(); } catch { /* already over */ } this.clapping = null; } }
   stopSong() {
     const t = this.ctx ? this.ctx.currentTime : 0;
     if (this.backing) { try { this.backing.stop(t + 0.03); } catch { /* ok */ } this.backing = null; }
@@ -100,12 +132,13 @@ export class AudioRig {
     this.clicks = [];
     if (this.clock) this.clock.stop();
   }
-  setLevels({ master, backing, synth, reverb } = {}) {
+  setLevels({ master, backing, synth, reverb, fx } = {}) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     if (master != null) this.master.gain.setTargetAtTime(master, t, 0.03);
     if (backing != null) { this.backingGain.gain.setTargetAtTime(backing, t, 0.03); this.clickGain.gain.setTargetAtTime(backing * 0.6, t, 0.03); }
     if (synth != null) this.synthBus.gain.setTargetAtTime(synth, t, 0.03);
+    if (fx != null) this.fxGain.gain.setTargetAtTime(fx, t, 0.03);
     if (reverb != null) this.synth.setReverb(reverb);
   }
 }

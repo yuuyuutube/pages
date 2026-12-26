@@ -1,10 +1,13 @@
-// Song picker. Every song is drawn from its own level data: one bar per note,
-// at its pitch and length, so 輕鬆 and 原譜 visibly differ.
+// Song select. Every song is drawn from its own level data: one bar per note,
+// at its pitch and length, so 輕鬆 and 原譜 visibly differ. Saved performances
+// sit behind the second tab, drawn from the pitch that was really played.
 import { icon } from './icons.js';
+import { h, blooms, trapTab } from './dom.js';
 import { parseChallenge, challengeId } from '../core/songs.js';
 
 const SHORT = { free: '自由', scale: '音階', glide: '滑音', long: '長音' };
 const clock = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const day = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 function contour(chart) {
   const W = 168, H = 52, t = 3, a = chart.notes[0].startMs, b = chart.notes[chart.notes.length - 1].endMs;
@@ -16,25 +19,31 @@ function contour(chart) {
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bars.join('')}</svg>`;
 }
 
+// The voiced pitch line of a take, thinned to what 168 px can show.
+export function takeLine(log) {
+  const W = 168, H = 52, f = log.frames, n = f.t.length, a = f.t[0], b = f.t[n - 1], step = Math.max(1, Math.floor(n / 420));
+  let lo = 127, hi = 0, d = '', open = false;
+  for (let i = 0; i < n; i++) if (f.v[i]) { lo = Math.min(lo, f.midi[i]); hi = Math.max(hi, f.midi[i]); }
+  for (let i = 0; i < n; i += step) {
+    if (!f.v[i]) { open = false; continue; }
+    d += `${open ? 'L' : 'M'}${((f.t[i] - a) / Math.max(1, b - a) * W).toFixed(1)} ${(3 + (1 - (f.midi[i] - lo) / Math.max(1, hi - lo)) * (H - 6)).toFixed(1)}`; open = true;
+  }
+  return `<svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+
 export class SongPicker {
   constructor(el, opts) {
-    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.current = null;
+    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.current = null; this.tab = 'songs'; this.asking = null;
     el.addEventListener('keydown', e => this.key(e));
-    el.addEventListener('pointerdown', e => { if (e.target === el) this.close(); });
   }
   get isOpen() { return !this.el.hidden; }
 
-  open(id) {
-    this.back = document.activeElement;
+  open(id, tab = 'songs') {
     const p = parseChallenge(id);
     if (p) this.level = p.level.id;
-    this.current = id; this.el.hidden = false; this.render(); this.focusCurrent();
+    this.current = id; this.tab = tab; this.asking = null; this.el.hidden = false; this.render(); this.focusCurrent();
   }
-  close() {
-    if (!this.isOpen) return;
-    this.el.hidden = true; this.el.replaceChildren();
-    if (this.back && this.back.focus && this.back !== document.body) { this.back.focus(); this.back.blur(); }
-  }
+  close() { this.el.hidden = true; this.el.replaceChildren(); }
   pick(id) {
     const p = parseChallenge(id);
     if (p) this.level = p.level.id;
@@ -42,40 +51,60 @@ export class SongPicker {
     const top = this.el.querySelector('.list').scrollTop;
     this.render(); this.el.querySelector('.list').scrollTop = top;
   }
-  focusCurrent() { const b = this.el.querySelector('.list [aria-checked="true"]') || this.el.querySelector('.list button'); if (b) b.focus(); }
+  focusCurrent() { const b = this.el.querySelector('.list [aria-checked="true"]') || this.el.querySelector('.list button'); if (b) b.focus({ preventScroll: false }); }
 
   render() {
+    const takes = this.takes();
+    if (!takes.length) this.tab = 'songs';
+    const tabs = takes.length ? `<div class="tabs" role="tablist">${[['songs', '曲目'], ['takes', '存檔']].map(([id, t]) => `<button role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${t}</button>`).join('')}</div>` : '';
+    this.el.innerHTML = `<div class="sheet">${tabs}${this.tab === 'takes' ? '<div class="list takes"></div>' : this.songsHtml()}</div>`;
+    if (this.tab === 'takes') this.renderTakes(takes);
+    for (const b of this.el.querySelectorAll('button[data-id],button[data-level],button[data-act],button[data-tab]')) b.onclick = () => this.act(b.dataset);
+  }
+  songsHtml() {
     const cur = parseChallenge(this.current), radio = on => `role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"`;
     const songs = this.songs.map(s => {
-      const id = challengeId(s.id, this.level), c = this.chartOf(id), on = !!cur && cur.song === s;
-      return `<button class="song" data-id="${id}" ${radio(on)}${c ? '' : ' disabled'}>${c ? contour(c) : '<i></i>'}<span><b>${s.title}</b><small>${s.composer}</small></span><time>${c ? clock(c.playToMs - c.playFromMs) : ''}</time></button>`;
+      const id = challengeId(s.id, this.level), c = this.chartOf(id), on = !!cur && cur.song === s, best = this.bestOf(id);
+      return `<button class="song" data-id="${id}" ${radio(on)}${c ? '' : ' disabled'}>${c ? contour(c) : '<i></i>'}<span><b>${s.title}</b><small>${s.composer}</small></span><span class="end"><time>${c ? clock(c.playToMs - c.playFromMs) : ''}</time>${best ? blooms(best.flowers) : ''}</span></button>`;
     });
     const drills = this.exercises.map(x => `<button data-id="${x.id}" aria-label="${x.label}" ${radio(x.id === this.current)}>${SHORT[x.id]}</button>`);
     const levels = this.levels.map(l => `<button data-level="${l.id}" ${radio(l.id === this.level)}>${l.label}</button>`);
     const credit = cur && cur.song.credit;
-    this.el.innerHTML = `<div class="sheet">
-      <div class="list" role="radiogroup" aria-label="曲目">${songs.join('')}<div class="drills" role="presentation">${drills.join('')}</div></div>
+    return `<div class="list" role="radiogroup" aria-label="曲目">${songs.join('')}<div class="drills" role="presentation">${drills.join('')}</div></div>
       ${credit ? `<div class="credit"><a href="${credit.url}" target="_blank" rel="noopener">${credit.text}</a></div>` : ''}
       <div class="foot">
         <div class="levels${cur ? '' : ' off'}" role="radiogroup" aria-label="難度">${levels.join('')}</div>
-        <button class="round" data-act="close" aria-label="關閉">${icon('close')}</button>
-        <button class="round" data-act="demo" aria-label="自動示範"${this.current === 'free' ? ' disabled' : ''}>${icon('auto')}</button>
+        <button class="round" data-act="settings">${icon('sliders')}<small>設定</small></button>
+        <button class="round" data-act="demo"${this.current === 'free' ? ' disabled' : ''}>${icon('auto')}<small>示範</small></button>
         <button class="go" data-act="start">${icon('play')}演奏</button>
-      </div></div>`;
-    for (const b of this.el.querySelectorAll('button')) b.onclick = () => this.act(b.dataset);
+      </div>`;
   }
-  act({ id, level, act }) {
+  // Built as nodes: titles inside saved takes are data, not markup.
+  renderTakes(takes) {
+    this.el.querySelector('.list').append(...takes.map(t => {
+      const row = h('button', { class: 'song', 'data-take': t.id, 'aria-label': `重播 ${t.title}`, onclick: () => this.onTake(t) },
+        h('i', { html: takeLine(t.log) }), h('span', {}, h('b', {}, t.title), h('small', {}, t.award)),
+        h('span', { class: 'end' }, h('time', {}, day(t.at)), t.flowers ? h('i', { html: blooms(t.flowers) }) : null));
+      const ask = this.asking === t.id;
+      const del = h('button', { class: `round del${ask ? ' ask' : ''}`, 'data-del': t.id, 'aria-label': ask ? `確定刪除 ${t.title}` : `刪除 ${t.title}`, html: ask ? '<small>刪除？</small>' : icon('trash'),
+        onclick: async () => { if (ask) { this.asking = null; await this.onDelete(t); this.render(); this.focusCurrent(); } else { this.asking = t.id; this.render(); this.el.querySelector('.ask').focus(); } },
+        onblur: () => { if (ask && this.asking === t.id) { this.asking = null; if (this.isOpen && this.tab === 'takes') setTimeout(() => this.isOpen && this.tab === 'takes' && !this.asking && this.render(), 150); } } });
+      return h('div', { class: 'take' }, row, del);
+    }));
+  }
+  act({ id, level, act, tab }) {
     if (id) { this.pick(id); this.focusCurrent(); }
     else if (level) {
       const cur = parseChallenge(this.current);
       if (cur) this.pick(challengeId(cur.song.id, level));
       this.el.querySelector(`[data-level="${this.level}"]`).focus();
-    } else if (act === 'close') this.close();
+    } else if (tab) { this.tab = tab; this.asking = null; this.render(); this.el.querySelector(`[data-tab="${tab}"]`).focus(); }
+    else if (act === 'settings') this.onSettings();
     else if (act === 'demo') this.onDemo();
     else if (act === 'start') this.onStart();
   }
   key(e) {
-    if (e.key === 'Escape') { e.preventDefault(); this.close(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); this.onBack(); return; }
     const group = e.target.closest('[role="radiogroup"]');
     const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (group && step) {
@@ -83,9 +112,6 @@ export class SongPicker {
       const all = [...group.querySelectorAll('button:not(:disabled)')];
       this.act(all[(all.indexOf(e.target) + step + all.length) % all.length].dataset);
     } else if (e.key === 'Enter' && group && group.classList.contains('list')) { e.preventDefault(); this.onStart(); }
-    else if (e.key === 'Tab') {
-      const all = [...this.el.querySelectorAll('button:not(:disabled):not([tabindex="-1"]), a')], i = all.indexOf(document.activeElement);
-      if (e.shiftKey ? i <= 0 : i === all.length - 1) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
-    }
+    else trapTab(this.el, e);
   }
 }
