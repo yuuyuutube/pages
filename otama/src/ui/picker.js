@@ -56,7 +56,7 @@ export class SongPicker {
   render() {
     const takes = this.takes();
     if (!takes.length) this.tab = 'songs';
-    const tabs = takes.length ? `<div class="tabs" role="tablist">${[['songs', '曲目'], ['takes', '存檔']].map(([id, t]) => `<button role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${t}</button>`).join('')}</div>` : '';
+    const tabs = takes.length ? `<div class="tabs" role="tablist">${[['songs', '曲目'], ['takes', '收藏']].map(([id, t]) => `<button role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${t}</button>`).join('')}</div>` : '';
     this.el.innerHTML = `<div class="sheet">${tabs}${this.tab === 'takes' ? '<div class="list takes"></div>' : this.songsHtml()}</div>`;
     if (this.tab === 'takes') this.renderTakes(takes);
     for (const b of this.el.querySelectorAll('button[data-id],button[data-level],button[data-act],button[data-tab]')) b.onclick = () => this.act(b.dataset);

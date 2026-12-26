@@ -81,6 +81,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .encore .tally em { font-style: normal; font-size: 13px; letter-spacing: .1em; padding: 4px 9px; border: 1.5px solid var(--accent); color: var(--accent); transform: rotate(-5deg); opacity: 0; }
 .encore .acts { position: absolute; left: 0; right: 0; bottom: calc(3.6vh + var(--safe-b)); display: flex; justify-content: center; align-items: center; gap: 10px; opacity: 0; visibility: hidden; }
 .encore .round { width: 56px; height: 56px; }
+.encore .round[data-act="save"] { width: auto; min-width: 56px; padding: 0 14px; border-radius: 28px; }
 .encore .go { height: 56px; font-size: 17px; letter-spacing: .06em; }
 .encore.called .piece { opacity: 1; }
 .encore.called h2 { visibility: visible; animation: sung .62s cubic-bezier(.2,.9,.3,1.2) both; }
@@ -195,6 +196,8 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
   .picker .take .song { grid-template-columns: 64px 1fr auto; }
   .choices.stages { grid-template-columns: repeat(3, 1fr); }
   .encore .acts { gap: 7px; }
+  .encore .round[data-act="save"] { padding: 0 9px; }
+  .encore .round[data-act="save"] small { max-width: 4.6em; white-space: normal; text-align: center; word-break: keep-all; line-height: 1.15; }
   .encore .go { padding: 0 18px; font-size: 16px; }
   .scores { grid-template-columns: 1fr; }
 }
@@ -204,8 +207,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
   .picker .round { width: 44px; height: 44px; }
   .picker .go { padding: 0 12px; gap: 5px; }
   .encore .round { width: 50px; height: 50px; }
+  .encore .round[data-act="save"] { min-width: 50px; padding: 0 7px; }
   .encore .go { padding: 0 13px; }
 }
+@media (max-width: 340px) { .encore .acts { gap: 4px; } .encore .round { width: 44px; height: 44px; } .encore .round .i { width: 18px; height: 18px; } .encore .round[data-act="save"] { height: 50px; } }
 /* Phones on their side: the performer left, the words right. */
 @media (max-height: 499px) and (orientation: landscape) {
   .encore .cap { left: 46%; right: 5%; top: calc(7vh + var(--safe-t)); }

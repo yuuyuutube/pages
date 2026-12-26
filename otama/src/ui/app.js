@@ -313,7 +313,7 @@ function showEncore(instant) {
       act('again', 'restart', '重來', () => start()),
       act('replay', 'ear', '重播', () => startReplay(last, 'encore')),
       h('button', { class: 'go', 'data-act': 'songs', onclick: () => toSongs() }, '再玩一首'),
-      act('save', last.saved ? 'check' : 'save', last.saved ? '已存' : '存檔', saveTake),
+      act('save', last.saved ? 'check' : 'save', last.saved ? '已收藏' : '收藏<wbr>這次演奏', saveTake),
       act('details', 'chart', '細節', () => showDetails())));
   if (last.saved) box.querySelector('[data-act="save"]').disabled = true;
   encore.start(last, performance.now(), { instant: instant || reduced.matches });
@@ -327,7 +327,7 @@ async function saveTake() {
   try {
     const p = parseChallenge(take.chart.challenge);
     await takes.add({ at: Date.now(), chartId: take.chart.challenge, title: p ? `${p.song.title}　${p.level.label}` : take.chart.title, award: take.verdict.award, flowers: take.verdict.flowers, points: take.verdict.points, log: take.log });
-    if (btn.isConnected) btn.innerHTML = `${icon('check')}<small>已存</small>`;
+    if (btn.isConnected) btn.innerHTML = `${icon('check')}<small>已收藏</small>`;
     if (!takes.persistent) toast('這個瀏覽器不能長期保存，離開後就會消失');
   } catch { take.saved = false; btn.disabled = false; toast('存不進去，可能是裝置空間不夠'); }
 }
