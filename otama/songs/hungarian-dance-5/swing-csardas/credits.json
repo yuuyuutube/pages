@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Ungarische Tänze WoO 1, Nr. 5（匈牙利舞曲第 5 號）",
+    "composer": "Johannes Brahms (1833–1897)",
+    "year": 1869,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "Internet Archive（掃描譜，編曲者自行記譜）",
+    "url": "https://archive.org/details/johannesbrahmshu00unse",
+    "edition": "Hungarian Dances，鋼琴四手聯彈，Wm. Scharfenberg 校訂與指法，New York: G. Schirmer, 1898（印刷頁 26–31）",
+    "license": "Public Domain",
+    "downloadedAt": "2026-12-23",
+    "crossCheck": {
+      "edition": "Hungarian dances for the piano（布拉姆斯鋼琴獨奏版），New York: G. Schirmer, 1893（印刷頁 20–23）；只線上閱覽，未下載",
+      "url": "https://archive.org/details/brahmshungariand0256unse",
+      "license": "Public Domain",
+      "viewedAt": "2026-12-23"
+    }
+  },
+  "arrangement": {
+    "id": "swing-csardas",
+    "title": "HUNGARIAN DANCE No. 5 — SWING CSÁRDÁS",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs（--drive 6）",
+      "music-kit/tools/encode.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/hungarian-dance-5/swing-csardas/source/arrangement.mjs、brahms.mjs、kit.mjs"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "hd5.vlnSus：獨奏小提琴（長弓）（tempoform）；hd5.vlnSpicc：獨奏小提琴（跳弓）（tempoform）；hd5.clarLead：木簧（wild-composer:l1-clarinet）；hd5.gtr：尼龍弦感（wild-composer:l1-nylon）；hd5.honky：舊直立琴（wild-composer:l1-honky）；hd5.vibes：搖光鐵琴（wild-composer:l1-vibes）；hd5.clar：木簧（wild-composer:l1-clarinet）；hd5.brass：銅管齊奏（wild-composer:l1-brass）；riser：上升雜訊（tempoform）；hd5.upright：木身低音（wild-composer:l1-upright-bass）；hd5.sub：短起音次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "旋律、和聲與低音走向由編曲者依公有領域的 G. Schirmer 1898 年四手聯彈版掃描譜自行記譜，並與布拉姆斯的鋼琴獨奏版（G. Schirmer 1893）逐小節對照；改動、省略與搖擺方式見 source/LICENSE-NOTES.md。"
+}

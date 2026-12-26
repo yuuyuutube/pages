@@ -8,6 +8,8 @@
 //   pulse       beats per felt pulse: the count-in and metronome use it
 //   slotBeats   the easy version keeps at most one note per slot this long
 //   scale/tonic pitch classes for the guide lines
+//   octaveDownFromMs  from here on the lead is played an octave lower, where it
+//               would otherwise leave the neck (whole phrases only)
 //   credit      shown in the song picker where the score's licence asks for it
 import { turkishChallenge, songChallenge } from './chart.js';
 
@@ -31,6 +33,25 @@ export const SONGS = [
     fromMs: 48200, toMs: 79800, playFromMs: 45517.241, playToMs: 80500,
     pulse: 2, slotBeats: 1, tonic: 4, scale: [4, 6, 8, 9, 11, 1, 3],
     credit: { text: '樂譜 Max Wilkinson・CC BY 3.0・有改編', url: 'https://creativecommons.org/licenses/by/3.0/' } },
+  { id: 'carmen', package: 'carmen-prelude/toreador-anthem', title: '卡門：鬥牛士', composer: '比才',
+    // The first Toreador chorus, complete. The last chorus goes above the neck.
+    fromMs: 41250, toMs: 71000, playFromMs: 37500, playToMs: 71400,
+    pulse: 1, slotBeats: 1, tonic: 5, scale: [5, 7, 9, 10, 0, 2, 4] },
+  { id: 'hungarian', package: 'hungarian-dance-5/swing-csardas', title: '匈牙利舞曲第 5 號', composer: '布拉姆斯',
+    // The theme at half speed, then its fast reprise. Stops on the cadence,
+    // before a pickup that goes above the neck. The last phrase reaches F#6, so
+    // it is played an octave lower: the same pitches as its first statement
+    // (bars 8-9 of the arrangement).
+    fromMs: 74200, toMs: 94900, playFromMs: 70724.5, playToMs: 95400, octaveDownFromMs: 91900,
+    pulse: 1, slotBeats: 1, tonic: 6, scale: [6, 8, 9, 11, 1, 2, 4, 5] },
+  { id: 'mountain-king', package: 'hall-of-the-mountain-king/troll-run', title: '山魔王的宮殿', composer: '葛利格',
+    // The last chase, from the low theme to the final chord of the piece.
+    fromMs: 68600, toMs: 100300, playFromMs: 65843, playToMs: 101000,
+    pulse: 2, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
+  { id: 'swan-lake', package: 'swan-lake/swan-trance', title: '天鵝湖', composer: '柴可夫斯基',
+    // The last full statement of the theme, up to its closing B.
+    fromMs: 59100, toMs: 90400, playFromMs: 55652, playToMs: 91300,
+    pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
 ];
 
 export const LEVELS = [{ id: 'simplified', label: '輕鬆' }, { id: 'full', label: '原譜' }];

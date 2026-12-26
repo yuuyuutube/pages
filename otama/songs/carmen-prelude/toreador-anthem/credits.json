@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Carmen — Prélude（第一幕前奏曲）",
+    "composer": "Georges Bizet (1838–1875)",
+    "year": 1875,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "Internet Archive",
+    "url": "https://archive.org/details/carmenopracomi00bize",
+    "edition": "Carmen，鋼琴聲樂譜，Paris: Choudens，1883，第 1–4 頁（鋼琴縮編 arrangée par l’auteur）",
+    "license": "Public Domain",
+    "downloadedAt": "2026-12-23",
+    "engraver": "編曲者依掃描譜自行記譜（carmen.mjs）",
+    "crossCheck": {
+      "edition": "Carmen，New York: G. Schirmer，1895，第 1–4 頁",
+      "url": "https://archive.org/details/carmenoperainfou00bize2",
+      "license": "Public Domain",
+      "downloadedAt": "2026-12-23"
+    }
+  },
+  "arrangement": {
+    "id": "toreador-anthem",
+    "title": "CARMEN — TOREADOR ANTHEM",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/carmen-prelude/toreador-anthem/source/arrangement.mjs、carmen.mjs、carmen-common.mjs"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "cp.pluck：電子撥奏主奏（tempoform）；cp.sing：大合唱主奏（tempoform）；cp.dark：命運銅管（tempoform）；cp.singBig：大合唱主奏・全開（tempoform）；supersaw：超鋸齒主奏（tempoform）；piano：晴窗琴（wild-composer:l1-bright-piano）；cp.choir：遠方合唱（wild-composer:l1-choir）；cp.strings：弦樂群（wild-composer:l1-ensemble）；cp.trem：弦樂群（wild-composer:l1-ensemble）；cp.horns：銅管齊奏（wild-composer:l1-brass）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；riser：上升雜訊（tempoform）；cp.growl：反拍電子低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "旋律與和聲由編曲者依公有領域的 Choudens 1883 年鋼琴聲樂譜逐音記譜，並與 G. Schirmer 1895 年版逐小節對照；使用小節、版本差異與把握較低的小節見 source/LICENSE-NOTES.md。沒有使用錄音、取樣、MIDI 檔或他人的改編。"
+}

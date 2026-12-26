@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "songId": "carmen-prelude",
+  "arrangementId": "toreador-anthem",
+  "title": "CARMEN — TOREADOR ANTHEM",
+  "subtitle": "卡門第一幕前奏曲 音樂節電子 House",
+  "original": {
+    "title": "Prélude (Act I)",
+    "work": "Carmen (1875)",
+    "composer": "Georges Bizet"
+  },
+  "durationMs": 108750,
+  "bpm": 128,
+  "tempoChanges": false,
+  "timeSignature": [
+    4,
+    4
+  ],
+  "key": "A major → F major",
+  "audio": {
+    "fullMix": {
+      "path": "audio/full-mix.flac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "startOffsetMs": 0,
+      "alternates": [
+        {
+          "path": "audio/full-mix.m4a",
+          "codec": "aac",
+          "startOffsetMs": 0,
+          "note": "網頁與 iPad Safari 用"
+        },
+        {
+          "path": "audio/full-mix.wav",
+          "codec": "pcm16",
+          "startOffsetMs": 0,
+          "note": "建置時產生，不進版本庫"
+        }
+      ]
+    },
+    "stems": {
+      "backingTrack": {
+        "path": "audio/backing-track.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/backing-track.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0,
+            "note": "網頁與 iPad Safari 用"
+          },
+          {
+            "path": "audio/backing-track.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "melody": {
+        "path": "audio/melody.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/melody.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0,
+            "note": "網頁與 iPad Safari 用"
+          },
+          {
+            "path": "audio/melody.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "drums": {
+        "path": "audio/drums.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/drums.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0,
+            "note": "網頁與 iPad Safari 用"
+          },
+          {
+            "path": "audio/drums.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "bass": {
+        "path": "audio/bass.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/bass.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0,
+            "note": "網頁與 iPad Safari 用"
+          },
+          {
+            "path": "audio/bass.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      },
+      "harmony": {
+        "path": "audio/harmony.flac",
+        "sampleRate": 48000,
+        "channels": 2,
+        "startOffsetMs": 0,
+        "alternates": [
+          {
+            "path": "audio/harmony.m4a",
+            "codec": "aac",
+            "startOffsetMs": 0,
+            "note": "網頁與 iPad Safari 用"
+          },
+          {
+            "path": "audio/harmony.wav",
+            "codec": "pcm16",
+            "startOffsetMs": 0,
+            "note": "建置時產生，不進版本庫"
+          }
+        ]
+      }
+    },
+    "mastering": {
+      "method": "shared-gain-curve",
+      "note": "同一條增益曲線乘到完整混音與所有分軌，所以分軌加總等於完整混音",
+      "maxLimiterDb": 3.95,
+      "ceilingDb": -1
+    }
+  },
+  "arrangement": {
+    "midi": "arrangement/arrangement.mid",
+    "tempoMap": "arrangement/tempo-map.json",
+    "sections": "arrangement/sections.json",
+    "melody": "arrangement/melody.json",
+    "noteEvents": "arrangement/note-events.json"
+  },
+  "credits": "credits.json",
+  "charts": {
+    "tempoform": [
+      {
+        "chartId": "basic-3x5",
+        "path": "charts/tempoform/basic-3x5.json",
+        "layout": "3x5",
+        "difficulty": "BASIC",
+        "level": 4,
+        "notes": 260,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "advanced-3x5",
+        "path": "charts/tempoform/advanced-3x5.json",
+        "layout": "3x5",
+        "difficulty": "ADVANCED",
+        "level": 8,
+        "notes": 543,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "extreme-3x5",
+        "path": "charts/tempoform/extreme-3x5.json",
+        "layout": "3x5",
+        "difficulty": "EXTREME",
+        "level": 11,
+        "notes": 783,
+        "devices": [
+          "keyboard",
+          "touch",
+          "masterhub"
+        ]
+      },
+      {
+        "chartId": "basic-4x4",
+        "path": "charts/tempoform/basic-4x4.json",
+        "layout": "4x4",
+        "difficulty": "BASIC",
+        "level": 4,
+        "notes": 257,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "advanced-4x4",
+        "path": "charts/tempoform/advanced-4x4.json",
+        "layout": "4x4",
+        "difficulty": "ADVANCED",
+        "level": 8,
+        "notes": 497,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      },
+      {
+        "chartId": "extreme-4x4",
+        "path": "charts/tempoform/extreme-4x4.json",
+        "layout": "4x4",
+        "difficulty": "EXTREME",
+        "level": 11,
+        "notes": 621,
+        "devices": [
+          "touch",
+          "keyboard"
+        ]
+      }
+    ],
+    "otama": []
+  },
+  "tags": [
+    "classical-remix"
+  ]
+}

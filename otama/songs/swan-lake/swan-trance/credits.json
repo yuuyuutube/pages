@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Swan Lake Suite, Op. 20a — No. 1 Scène",
+    "composer": "Pyotr Ilyich Tchaikovsky (1840–1893)",
+    "year": 1876,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "IMSLP",
+    "url": "https://imslp.org/wiki/Swan_Lake_(suite),_Op.20a_(Tchaikovsky,_Pyotr)",
+    "id": "IMSLP917974（PMLP59697-Swan_Lake_Suite_Op20a.zip）",
+    "maintainers": "Eugene Gajewski",
+    "engraving": "Dorico（MusicXML 匯出），2024",
+    "basedOn": "柴可夫斯基原作的組曲總譜（打譜者新打譜）",
+    "license": "Creative Commons Zero 1.0（CC0）",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "files": [
+      "source/original-scene.mxl"
+    ],
+    "downloadedAt": "2026-12-14"
+  },
+  "arrangement": {
+    "id": "swan-trance",
+    "title": "SWAN LAKE — SWAN TRANCE",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "source/arrangement.mjs、source/swan.mjs（本曲編曲原始碼；重新渲染見檔頭指令）",
+      "tools/remix/musicxml.mjs（讀取原曲打譜檔）",
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "sw.pluck：柔光主奏（wild-composer:l1-soft-lead）；sw.piano：晴窗琴（wild-composer:l1-bright-piano）；supersaw：超鋸齒主奏（tempoform）；sw.harp：豎琴感（wild-composer:l1-harp）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；trancePad：側鏈鋪底（tempoform）；riser：上升雜訊（tempoform）；rollBass：滾動低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "原作為公有領域（柴可夫斯基，1840–1893）。主題在每次渲染時從 source/original-scene.mxl（Eugene Gajewski 2024 年打譜，CC0）讀出並逐音驗證。"
+}

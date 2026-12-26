@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Peer Gynt Suite No. 1, Op. 46 — IV. In the Hall of the Mountain King",
+    "composer": "Edvard Grieg (1843–1907)",
+    "year": 1875,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "The Mutopia Project",
+    "url": "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1888",
+    "id": "Mutopia-2013/12/07-1888",
+    "maintainers": "Coyau",
+    "engraving": "LilyPond 2.16.1",
+    "basedOn": "The University Society, 1918（IMSLP 掃描）",
+    "license": "Public Domain",
+    "licenseUrl": "http://creativecommons.org/licenses/publicdomain/",
+    "files": [
+      "source/original.mid",
+      "source/original.ly",
+      "source/original-a4.pdf",
+      "source/mutopia-piece-info.html"
+    ],
+    "downloadedAt": "2026-12-14"
+  },
+  "arrangement": {
+    "id": "troll-run",
+    "title": "HALL OF THE MOUNTAIN KING — TROLL RUN",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "source/arrangement.mjs、source/grieg.mjs（本曲編曲原始碼；重新渲染見檔頭指令）",
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "hk.pluck：悶音撥（wild-composer:l1-muted-pluck）；supersaw：超鋸齒主奏（tempoform）；bell：玻璃微光（wild-composer:glass）；chipPulse：窄脈衝副奏（tempoform）；hk.marimba：深木琴（wild-composer:l1-marimba）；trancePad：側鏈鋪底（tempoform）；brassStab：銅管齊奏（wild-composer:l1-brass）；riser：上升雜訊（tempoform）；fmBass：齒輪 FM 低音（tempoform）；hk.reese：Reese 低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "原曲作曲者 Grieg 於 1907 年過世，作品為公有領域。樂譜採用 Mutopia Project 標示為 Public Domain 的版本；主題音符在渲染時與 source/original.mid 逐音比對。未使用任何錄音、取樣、SoundFont、商業 MIDI 或其他音樂遊戲的音樂。"
+}

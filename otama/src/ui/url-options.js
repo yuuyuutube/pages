@@ -1,7 +1,7 @@
 // URL options: shareable links that open the lab in a given mode.
 //   ?hand=left|right   which side the touch neck sits on
 //   ?mode=auto         the 開始 button starts the automatic performer
-//   ?song=turkish|sugar-plum|magic-flute|bolero|william-tell   open that song
+//   ?song=<id>          open that song (ids: core/songs.js)
 //   ?level=easy|full   輕鬆 or 原譜 (used with ?song)
 //   ?touch=on|off|auto force the touch layout (handy for testing on desktop)
 // Several can be combined: ?hand=left&mode=auto

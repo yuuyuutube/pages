@@ -144,10 +144,12 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
 //              first onset. Slots that repeat a pitch inside one pair of slots
 //              join into one held note. Every pitch stays an original lead
 //              pitch at its original place, so it still fits the backing.
+// song.octaveDownFromMs lowers a closing phrase that would leave the neck.
 export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
   const lead = (melody.tracks || []).find(t => t.id === 'lead');
   if (!lead) throw new Error('melody.json 缺少 lead 單音主旋律');
-  const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && n.kind !== 'grace' && n.durationMs >= 50);
+  const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && n.kind !== 'grace' && n.durationMs >= 50)
+    .map(n => (n.timeMs >= song.octaveDownFromMs ? { ...n, midi: n.midi - 12 } : n)); // undefined: never
   const beats = tempoMap.beatsMs, at = beatIndex(beats, src[0].timeMs);
   const beatMs = (beats[at + 1] - beats[at]) * song.pulse;
   const kindOf = ms => (ms >= 700 ? 'long' : 'note');
