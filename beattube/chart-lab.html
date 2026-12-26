@@ -72,12 +72,6 @@ a { color: inherit; }
 .screen { position: absolute; z-index: 5; }
 .screen[hidden], .sheet[hidden], [hidden] { display: none !important; }
 
-.select {
-  left: calc(var(--sal) + 0px); top: 0; bottom: 0; width: min(460px, 100%);
-  background: var(--panel); border-right: 1px solid var(--line);
-  padding: calc(var(--sat) + 22px) 32px calc(var(--sab) + 28px) calc(var(--sal) + 32px);
-  display: flex; flex-direction: column; gap: 26px; overflow-y: auto; -webkit-overflow-scrolling: touch;
-}
 .topline { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
 .wordmark { letter-spacing: 0.3em; font-weight: 600; font-size: 13px; }
 .topline nav { display: flex; gap: 16px; font-size: 12px; color: var(--mute); flex-wrap: wrap; justify-content: flex-end; }
@@ -85,13 +79,7 @@ a { color: inherit; }
 .topline nav a:hover, .link:hover { color: var(--fg); }
 
 .eyebrow { margin: 0; font-size: 11px; letter-spacing: 0.24em; color: var(--mute); text-transform: uppercase; }
-.song-block h1 { margin: 10px 0 8px; font-size: clamp(34px, 5.4vw, 52px); line-height: 1.02; font-weight: 600; letter-spacing: -0.01em; }
-.song-block .meta { margin: 0; color: #bdb9b1; font-size: 13px; line-height: 1.6; }
-.song-block h1::after { content: ''; display: block; width: 56px; height: 6px; background: var(--accent); margin-top: 18px; }
 
-.pickers { display: flex; flex-direction: column; gap: 18px; }
-.pick { display: grid; grid-template-columns: 64px 1fr; align-items: start; gap: 12px; }
-.pick-label { font-size: 11px; letter-spacing: 0.16em; color: var(--mute); padding-top: 11px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button {
   min-height: 40px; padding: 0 14px; background: none; border: 1px solid var(--line); color: #bdb9b1; cursor: pointer; font-size: 14px;
@@ -100,8 +88,6 @@ a { color: inherit; }
 .chips button[aria-pressed='true'] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .chips.small button { min-height: 34px; font-size: 12.5px; padding: 0 10px; }
 .chips button.dim:not([aria-pressed='true']) { opacity: 0.55; }
-.chart-note { margin: -8px 0 0 76px; font-size: 12.5px; line-height: 1.6; color: var(--mute); max-width: 46em; }
-.chart-note:empty { display: none; }
 .check { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #bdb9b1; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }
 
@@ -115,17 +101,7 @@ a { color: inherit; }
 .plain.small { min-height: 34px; font-size: 12.5px; padding: 0 12px; }
 .hint { margin: 0; font-size: 12px; color: var(--mute); line-height: 1.6; }
 
-.center {
-  inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: rgba(14, 14, 13, 0.88);
-}
-.stack { display: flex; flex-direction: column; gap: 10px; width: min(320px, 80vw); }
 
-.corner-btn {
-  position: absolute; z-index: 6; right: calc(var(--sar) + 10px); bottom: calc(var(--sab) + 10px);
-  width: 48px; height: 48px; border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(18, 18, 17, 0.6); color: #fff;
-  font-size: 16px; cursor: pointer; touch-action: none;
-}
 .countdown {
   position: absolute; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%);
   font-size: min(34vw, 34vh); font-weight: 700; line-height: 1; color: #fff; pointer-events: none;
@@ -134,22 +110,6 @@ a { color: inherit; }
 .countdown.tick { animation: cd 0.45s ease-out; }
 @keyframes cd { from { transform: translate(-50%, -50%) scale(1.25); opacity: 0.4; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 
-/* ───── 結算 ───── */
-.results {
-  inset: 0; background: var(--panel); overflow-y: auto;
-  padding: calc(var(--sat) + 36px) calc(var(--sar) + 40px) calc(var(--sab) + 36px) calc(var(--sal) + 40px);
-  display: flex; flex-direction: column; gap: 28px; align-items: flex-start; justify-content: center;
-}
-.res-head { display: flex; align-items: flex-end; gap: 36px; }
-.rank { font-size: clamp(88px, 16vw, 168px); font-weight: 700; line-height: 0.8; color: var(--accent); letter-spacing: -0.04em; }
-.res-score { font-size: clamp(40px, 6vw, 64px); font-weight: 600; font-variant-numeric: tabular-nums; margin: 8px 0 4px; }
-.badges { margin: 0; font-size: 13px; letter-spacing: 0.3em; color: var(--accent); min-height: 1em; }
-.res-grid { display: grid; grid-template-columns: repeat(4, minmax(110px, 1fr)); gap: 0; border-top: 1px solid var(--line); width: min(720px, 100%); }
-.res-grid div { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--line); }
-.res-grid span { display: block; font-size: 11px; letter-spacing: 0.16em; color: var(--mute); }
-.res-grid b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.res-dist { width: min(720px, 100%); }
-.res-dist canvas { width: 100%; height: 120px; display: block; }
 .row-btns { display: flex; gap: 12px; flex-wrap: wrap; }
 
 /* ───── 設定面板 ───── */
@@ -182,15 +142,7 @@ a { color: inherit; }
 .keygrid .key.wait { background: var(--accent); color: #111; }
 
 /* ───── 直向 ───── */
-@media (orientation: portrait) {
-  .select { width: 100%; top: auto; max-height: 62%; border-right: 0; border-top: 1px solid var(--line); padding-left: calc(var(--sal) + 24px); padding-right: calc(var(--sar) + 24px); gap: 18px; }
-  .song-block h1 { font-size: 34px; }
-  .res-grid { grid-template-columns: repeat(2, 1fr); }
-  .res-head { gap: 22px; }
-}
 @media (max-height: 560px) and (orientation: landscape) {
-  .select { gap: 14px; padding-top: calc(var(--sat) + 14px); }
-  .song-block h1 { font-size: 30px; }
   .go { min-height: 52px; }
 }
 
@@ -241,14 +193,6 @@ body.bench { display: flex; }
 }
 @media (max-width: 1100px) and (orientation: landscape) {
   .bench-panel { width: 360px; }
-}
-
-/* 直式畫面的按鈕陣列貼齊底邊，右下角的暫停鈕會蓋住最後一格：移到陣列上方的空白處 */
-@media (orientation: portrait) {
-  .corner-btn {
-    top: calc(50% - 40px);
-    bottom: auto;
-  }
 }
 </style>
     <style>
@@ -4459,7 +4403,7 @@ const h = (tag, attrs = {}, ...kids) => {
 
 /**
  * @param root      容器
- * @param state     { settings, layoutId }
+ * @param state     { settings, layoutId, advancedOnly }  advancedOnly：只要延遲、輔助、鍵位（其餘由遊戲的視覺化設定負責）
  * @param player    Player（鍵位擷取、即時套用）
  * @param onChange  (settings) => void
  */
@@ -4501,7 +4445,7 @@ function mountSettings(root, state, player, onChange) {
   };
 
   root.innerHTML = '';
-  root.append(
+  if (!state.advancedOnly) root.append(
     h('section', { class: 'set-block' },
       h('h3', {}, '音量'),
       slider('音樂', () => s.volMusic, (v) => (s.volMusic = v), 0, 1, 0.05, (v) => `${Math.round(v * 100)}`),
@@ -4513,6 +4457,8 @@ function mountSettings(root, state, player, onChange) {
       slider('Marker 速度', () => s.speed, (v) => (s.speed = v), 1, 10, 1, (v) => `${v}（${MARKER_SPEEDS[v - 1].leadMs}ms）`),
     ),
     markerBlock(s, player, commit),
+  );
+  root.append(
     h('section', { class: 'set-block' },
       h('h3', {}, '延遲補償'),
       h('p', { class: 'set-note' }, '正值：我的輸入被記錄得比實際晚，判定時往前修正。可在 RHYTHM BENCH 的 Pulse 關卡量測後自動套用。'),
@@ -5656,6 +5602,41 @@ class MockAdapter {
 
 return { InputBus, KeyboardAdapter, TouchAdapter, MockAdapter };
 })();
+// ── src/input/replay.js ──
+__m['src/input/replay.js'] = (() => {
+// 重播：把一次演奏收到的每個輸入（歌曲時間）原樣再送一次。
+// 引擎只看輸入時間，所以同一份譜面、同一組判定規則，重播會得到完全相同的判定與分數。
+
+class ReplayAdapter {
+  /** events: [{ phase, cell, contact, t, source }]，依收到的順序 */
+  constructor(bus, events) {
+    this.bus = bus;
+    this.events = events;
+    this.i = 0;
+    this.open = new Map();
+    this.now = 0;
+  }
+  emit(e, phase, t) {
+    this.bus.emit({ kind: 'button', device: 'replay', source: e.source, control: 'matrix', index: e.cell, phase, contact: e.contact, songMs: t, timeMs: null });
+  }
+  tick(songMs) {
+    this.now = songMs;
+    while (this.i < this.events.length && this.events[this.i].t <= songMs) {
+      const e = this.events[this.i++];
+      if (e.phase === 'down') this.open.set(e.contact, e);
+      else this.open.delete(e.contact);
+      this.emit(e, e.phase, e.t);
+    }
+  }
+  /** 停止或暫停：放開還按著的格子 */
+  cancelAll() {
+    for (const e of this.open.values()) this.emit(e, 'cancel', this.now);
+    this.open.clear();
+  }
+}
+
+return { ReplayAdapter };
+})();
 // ── src/input/mapper.js ──
 __m['src/input/mapper.js'] = (() => {
 // 輸入對應：所有 Adapter 的邏輯事件在此匯流，換算成歌曲時間後交給遊戲核心。
@@ -6373,6 +6354,7 @@ __m['src/app/player.js'] = (() => {
 // 輸入以事件本身的時間戳判定，不等下一次畫面更新。
 
 const { InputBus, KeyboardAdapter, TouchAdapter, MockAdapter } = __m['src/input/adapters.js'];
+const { ReplayAdapter } = __m['src/input/replay.js'];
 const { InputMapper } = __m['src/input/mapper.js'];
 const { toCodeMap } = __m['src/input/keymap.js'];
 const { AudioClock } = __m['src/audio/clock.js'];
@@ -6454,6 +6436,7 @@ class Player {
    *   music,          // { buffer } 音檔，或 { events } 程式合成事件
    *   rules?,         // 判定規則
    *   countInBeats?,  // 預備拍數
+   *   countUnitBeats?,// 每幾拍數一下（快歌用 2，數字才看得清楚）；有給時重音在最後一下（START）
    *   endMs?,         // 結束時間（預設：最後一個音符＋1 秒）
    * }
    */
@@ -6468,7 +6451,7 @@ class Player {
   }
 
   /** 必須在使用者手勢中呼叫（音訊解鎖） */
-  start({ autoplay = false } = {}) {
+  start({ autoplay = false, replay = null } = {}) {
     const lv = this.level;
     if (!lv) return;
     this.stop();
@@ -6484,11 +6467,17 @@ class Player {
     const countIn = lv.countInBeats ?? 4;
     const t0 = this.clock.scheduleStart(countIn * beatSec + 0.12);
     const ticks = [];
-    for (let i = countIn; i >= 1; i--) ticks.push({ t: -i * beatSec, type: 'tick', accent: i === countIn });
+    const unit = lv.countUnitBeats || 1;
+    for (let i = countIn; i >= 1; i -= unit) ticks.push({ t: -i * beatSec, type: 'tick', accent: lv.countUnitBeats ? i === unit : i === countIn });
     this.sources = [this.audio.playEvents(ticks, t0)];
     if (lv.music.buffer) this.sources.push(this.audio.playBuffer(lv.music.buffer, t0 + (lv.music.offsetMs || 0) / 1000));
     if (lv.music.events) this.sources.push(this.audio.playEvents(lv.music.events, t0));
     this.mock = autoplay ? new MockAdapter(this.bus, this.chart.notes.map((n) => ({ atMs: n.t, index: n.cell, holdMs: n.type === 'hold' ? n.end - n.t : 60 }))) : null;
+    if (replay) this.mock = new ReplayAdapter(this.bus, replay);
+    // 重播時真的手指與按鍵不參與，結果才會和原本一模一樣
+    this.replaying = !!replay;
+    this.keyboard.enabled = this.touch.enabled = !replay;
+    this.performance = []; // 這次收到的所有輸入（含放開），重播用
     this.endMs = lv.endMs ?? lv.chart.lastMs + 1200;
     this.inputRecord = [];
     this.pressAt = [];
@@ -6503,6 +6492,8 @@ class Player {
     this.sources = null;
     if (this.mock) this.mock.cancelAll();
     this.mock = null;
+    this.replaying = false;
+    this.keyboard.enabled = this.touch.enabled = true;
     this.releaseInputs();
     if (this.audio.ctx && this.audio.ctx.state === 'suspended' && this.status !== 'idle') this.audio.resume();
     if (this.status !== 'test') this.setStatus('idle');
@@ -6525,7 +6516,7 @@ class Player {
   resume() {
     if (this.status !== 'paused') return;
     this.audio.unlock();
-    this.resumeAt = performance.now() + (this.level.info.beatMs * 3);
+    this.resumeAt = performance.now() + (this.level.info.beatMs * (this.level.countUnitBeats || 1) * 3);
     this.setStatus('resuming');
   }
 
@@ -6562,6 +6553,7 @@ class Player {
     if (!this.game) return;
     // 放開與取消永遠交給核心（避免卡住的接觸點）；按下只在遊玩中有效
     if (e.phase === 'down' && this.status !== 'play' && this.status !== 'countdown') return;
+    if (this.performance && !this.replaying) this.performance.push({ phase: e.phase, cell: e.cell, contact: e.contact, t: e.t ?? Math.max(0, this.game.now), source: e.source });
     const r = this.game.input(e);
     if (e.phase === 'down') {
       this.inputRecord.push({ t: e.t, cell: e.cell, source: e.source, kind: r.kind, grade: r.grade, err: r.err });
@@ -6636,9 +6628,10 @@ class Player {
       stepMs,
       held: this.mapper.held(),
       info,
-      layout: this.level ? this.level.chart.layout : { rows: 3, cols: 5 },
+      layout: (!g && this.idleLayout) || (this.level ? this.level.chart.layout : { rows: 3, cols: 5 }),
       state: g ? this.status : 'idle',
     });
+    if (!g && this.decorate) this.decorate(F); // 選單畫面：放入示範音符
     this.lastFrame = F;
     const win = g ? g.rules.windowsMs : { perfect: 42, good: 133, poor: 200 };
     this.stage.render(F, { marker: this.settings.marker, mk, goodMs: win.poor ?? win.good, perfectMs: win.perfect, lo: this.renderMode === 'lock', step: stepMs / 1000, small: false, reduceMotion: this.settings.reduceMotion, keyLabels: this.keyLabels, mkCells: this.mkCells || null, captions: this.captions || null });
