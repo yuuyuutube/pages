@@ -1,0 +1,119 @@
+{
+ "format": "visual-world/1",
+ "id": "tide",
+ "name": "潮線",
+ "about": "水退了，每一次停留都留下一條鹽線。",
+ "scale": 1,
+ "clock": {
+  "base": 0.6,
+  "by": "pace",
+  "gain": 2
+ },
+ "params": [
+  {
+   "id": "level",
+   "name": "水位",
+   "min": -0.7,
+   "max": 0.7,
+   "value": -0.15,
+   "glide": 2.5
+  },
+  {
+   "id": "ragged",
+   "name": "曲折",
+   "min": 0.4,
+   "max": 4,
+   "value": 1.4,
+   "glide": 2
+  },
+  {
+   "id": "slant",
+   "name": "傾斜",
+   "min": -0.8,
+   "max": 0.8,
+   "value": 0.3,
+   "glide": 2
+  },
+  {
+   "id": "salt",
+   "name": "鹽",
+   "min": 0,
+   "max": 1,
+   "value": 0.8,
+   "glide": 1
+  },
+  {
+   "id": "pace",
+   "name": "快慢",
+   "min": 0,
+   "max": 1,
+   "value": 0.3,
+   "glide": 1.5
+  }
+ ],
+ "events": [
+  {
+   "id": "surge",
+   "name": "漲",
+   "shape": {
+    "attack": 1,
+    "decay": 0.4,
+    "sustain": 0.9,
+    "release": 3
+   }
+  },
+  {
+   "id": "ebb",
+   "name": "退",
+   "shape": {
+    "attack": 1.4,
+    "decay": 0.4,
+    "sustain": 1,
+    "release": 3.5
+   }
+  }
+ ],
+ "presets": [
+  {
+   "name": "靜",
+   "values": {
+    "level": -0.15,
+    "ragged": 1.4,
+    "slant": 0.3,
+    "salt": 0.8,
+    "pace": 0.3
+   }
+  },
+  {
+   "name": "灣",
+   "values": {
+    "level": 0.1,
+    "ragged": 0.6,
+    "slant": -0.6,
+    "salt": 1,
+    "pace": 0.15
+   }
+  },
+  {
+   "name": "碎岸",
+   "values": {
+    "level": -0.35,
+    "ragged": 3.6,
+    "slant": 0.1,
+    "salt": 0.9,
+    "pace": 0.6
+   }
+  }
+ ],
+ "drift": {
+  "level": {
+   "period": 70,
+   "depth": 0.12
+  },
+  "slant": {
+   "period": 110,
+   "depth": 0.1
+  }
+ },
+ "fs": "// 潮：一條潮線，水退了留下的鹽線一層一層\nvec3 paint(vec2 p) {\n  vec3 sand = vec3(.86, .80, .70), wet = vec3(.55, .47, .40), sea = vec3(.10, .27, .33), salt = vec3(.97, .95, .90);\n  float slow = t * .16, shore = p.x * p_slant + (fbm(vec2(p.x * p_ragged, slow * .35)) - .5) * .55;\n  float level = p_level + sin(slow * 1.7) * .07 + e_surge * .55 - e_ebb * .5;\n  float d = p.y - level - shore;\n  vec3 c = mix(wet, sand, smoothstep(0., .75, d));\n  // 舊的潮線：越久越淡\n  for (int i = 1; i < 9; i++) { float k = float(i), y = d - k * .105 - (fbm(vec2(p.x * p_ragged + k * 7.3, k)) - .5) * .16; c = mix(c, salt, p_salt * (1. - k / 9.) * smoothstep(.012, .0, abs(y)) * smoothstep(.25, .6, noise(vec2(p.x * 3. + k * 5., k)))); }\n  // 水裡的浪是同一條岸線的回聲\n  float w = sin((d * 26. + fbm(p * 2.2 + slow) * 5.) - t * .5), deep = clamp(-d, 0., 1.6);\n  vec3 water = mix(sea * 1.75, sea * .55, deep * .7) + salt * .10 * smoothstep(.86, 1., w) * exp(-deep * 1.4);\n  float edge = smoothstep(.006, -.006, d); c = mix(c, water, edge);\n  c = mix(c, salt, smoothstep(.028 + e_surge * .05, .0, abs(d + .012)) * (.55 + .45 * noise(p * 40.)));\n  return c * (1. - .08 * noise(p * 380.) );\n}"
+}
