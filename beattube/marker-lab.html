@@ -8,7 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#121211" />
     <title>TEMPOFORM — MARKER LAB</title>
-<meta name="description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的八種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
+<meta name="description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的十一種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <meta property="og:locale" content="zh_TW">
 <meta property="og:site_name" content="TEMPOFORM">
 <meta property="og:title" content="MARKER LAB｜TEMPOFORM 目押研究室">
-<meta property="og:description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的八種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
+<meta property="og:description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的十一種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
 <meta property="og:url" content="https://yuuyuutube.github.io/pages/beattube/marker-lab.html">
 <meta property="og:image" content="https://yuuyuutube.github.io/pages/beattube/og-markerlab.png?v=ed3eb0cbc87e">
 <meta property="og:image:width" content="1200">
@@ -25,10 +25,10 @@
 <meta property="og:image:alt" content="MARKER LAB：深色格子裡的米白目標框與金色接近框">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MARKER LAB｜TEMPOFORM 目押研究室">
-<meta name="twitter:description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的八種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
+<meta name="twitter:description" content="TEMPOFORM 的 Marker 研究室：遊戲裡的十一種 Marker、輸入確認、命中回饋、格內判定與打擊音效，用「全種類同場」（每格一種、每顆都真的判定）與八個固定測試直接遊玩比較並評分。鍵盤與 iPad 觸控皆可玩。">
 <meta name="twitter:image" content="https://yuuyuutube.github.io/pages/beattube/og-markerlab.png?v=ed3eb0cbc87e">
 <meta name="twitter:image:alt" content="MARKER LAB：深色格子裡的米白目標框與金色接近框">
-    <meta name="claude:search" content="MARKER LAB for TEMPOFORM: a playable lab for note-marker readability and hit impact. Switch between the eight in-game markers (fill, assembly, interference, print, rose, plumb bob, dial, rendezvous), hit feedback, in-cell judgment display, hit sounds, lead time and latency settings; play an all-markers test (eight cells, one marker each, every note judged) and eight tests (timing, random timing, silent, chords, fast repeats, movement, high density, Turkish March excerpts); rate each marker on eight criteria, review objective run records, preview 72×72 hardware renders, and export preferences as JSON." />
+    <meta name="claude:search" content="MARKER LAB for TEMPOFORM: a playable lab for note-marker readability and hit impact. Switch between the eleven in-game markers (assembly, plumb bob, rose, print, dial, rendezvous, fill, aim, focus, interference, iris), hit feedback, in-cell judgment display, hit sounds, lead time and latency settings; play an all-markers test (eight cells, one marker each, every note judged) and eight tests (timing, random timing, silent, chords, fast repeats, movement, high density, Turkish March excerpts); rate each marker on eight criteria, review objective run records, preview 72×72 hardware renders, and export preferences as JSON." />
     <style>
 /* 正式遊戲與 RHYTHM BENCH 的外框。畫面主體是畫布（Stage 00 的主題），這裡只負責覆蓋在上面的選單。 */
 :root {
@@ -3325,7 +3325,7 @@ return { default: __default };
 __m['src/marker/touch.js'] = (() => {
 // 2026-12-29：三種「最後一瞬間給最強訊號」的原創 Marker，以及所有 Marker 共用的 TOUCH 字樣。
 //
-// 時間結構參考 jubeat 的逐幀研究，造形全部自己畫，沒有使用任何 KONAMI 素材：
+// 時間結構（造形全部原創）：
 //   1. 出現後一路等速，看得出什麼時候會完成
 //   2. 打擊點前 150ms 多一個訊號：TOUCH 浮現、整格變亮或換色
 //   3. 打擊點就是最亮、最完整的一刻
@@ -3399,10 +3399,10 @@ function brackets(ctx, h, len) {
   }
   ctx.stroke();
 }
-const makeAim = (id, zh, bold) => ({
-  id,
+const aimX = {
+  id: 'aim-x',
   name: 'AIM',
-  zh,
+  zh: '瞄準',
   principle: '對準 · 整格點亮',
   desc: '金色取景框和藍色圓環從對角等速滑進來，一邊轉正；兩個圖形對準、整格亮起來的瞬間就是打擊點。',
   anchor: '格子正中央',
@@ -3417,17 +3417,15 @@ const makeAim = (id, zh, bold) => ({
     rr(ctx, x, y, s, s, s * 0.09);
     ctx.clip();
     ctx.globalAlpha *= 1 - 0.85 * fadeOf(n, o);
-    if (lock > 0 || bold) {
-      const from = bold ? mix('#141312', '#7A5A18', p) : '#3A2C10';
-      ctx.fillStyle = mix(from, '#FFC94F', done ? 1 : lock * 0.8);
-      ctx.fillRect(x, y, s, s);
-    }
+    // 底色從一開始就慢慢變亮
+    ctx.fillStyle = mix(mix('#141312', '#7A5A18', p), '#FFC94F', done ? 1 : lock * 0.8);
+    ctx.fillRect(x, y, s, s);
     const piece = (sx, sy, turn, color, fn) => {
       ctx.save();
       ctx.translate(x + s / 2 + sx * d * s, y + s / 2 + sy * d * s);
       ctx.rotate(turn * d);
       ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(2, s * (bold ? 0.115 : 0.075));
+      ctx.lineWidth = Math.max(2, s * 0.115);
       fn();
       ctx.restore();
     };
@@ -3446,9 +3444,7 @@ const makeAim = (id, zh, bold) => ({
     });
     ctx.restore();
   },
-});
-const aim = makeAim('aim', '瞄準', false);
-const aimX = makeAim('aim-x', '瞄準（改）', true); // 圖形加粗，底色從一開始就慢慢變亮
+};
 
 // ─────────────────────────────────────────────────────────────
 // 對焦：4×4 方塊牆，鏡頭等速拉遠。一開始只看得到中間失焦的 2×2，拉到剛好看見完整 4×4 就是打擊點；
@@ -3456,10 +3452,10 @@ const aimX = makeAim('aim-x', '瞄準（改）', true); // 圖形加粗，底色
 // ─────────────────────────────────────────────────────────────
 const HEAT = ['#FF4F9B', '#EF3340', '#FF8B33', '#FFDD3C'];
 const FRAME = '#FFF8EC';
-const makeFocus = (id, zh, ramp) => ({
-  id,
+const focusX = {
+  id: 'focus-x',
   name: 'FOCUS',
-  zh,
+  zh: '對焦',
   principle: '佔位 · 拉遠 · 換色',
   desc: '一面 4×4 的方塊牆，一開始鏡頭很近，只看得到中間模糊的 2×2；鏡頭等速拉遠，過了一半才對到焦，最後轉紅、轉橘，看見完整 4×4、變成黃色的瞬間就是打擊點。',
   anchor: '格子邊緣',
@@ -3469,7 +3465,8 @@ const makeFocus = (id, zh, ramp) => ({
     const p = clamp(progress(n, o.env || {}));
     const done = n.dt >= 0;
     const heat = HEAT[done ? 3 : n.dt >= -0.05 ? 2 : n.dt >= -0.1 ? 1 : 0];
-    const col = ramp && heat === HEAT[0] ? mix('#5C1238', heat, clamp(1 + (n.dt + 0.1) / (n.lead - 0.1))) : heat;
+    // 失焦時粉紅由暗慢慢變亮，連打時看得出先後
+    const col = heat === HEAT[0] ? mix('#5C1238', heat, clamp(1 + (n.dt + 0.1) / (n.lead - 0.1))) : heat;
     const zoom = lerp(2, 1, p);
     const sharp = clamp((p - 0.5) / 0.4); // 前半段完全失焦，過了一半才開始對焦
     const blur = s * 0.07 * (1 - sharp);
@@ -3547,9 +3544,7 @@ const makeFocus = (id, zh, ramp) => ({
     }
     ctx.restore();
   },
-});
-const focus = makeFocus('focus', '對焦', false);
-const focusX = makeFocus('focus-x', '對焦（改）', true); // 失焦時粉紅由暗慢慢變亮，連打時看得出先後
+};
 
 // ─────────────────────────────────────────────────────────────
 // 光圈：六片相機光圈葉片等速旋轉收合，中央的黑洞就是剩餘時間；關緊的瞬間整格最亮。
@@ -3603,12 +3598,12 @@ const iris = {
   },
 };
 
-return { mix, drawTouch, aim, aimX, focus, focusX, iris };
+return { mix, drawTouch, aimX, focusX, iris };
 })();
 // ── src/marker/lineup.js ──
 __m['src/marker/lineup.js'] = (() => {
 // 遊戲的 Marker 名單。2026-12 依試玩感受從 18 種整理成 8 種，其餘收藏在 Marker 博物館；
-// 2026-12-29 加上瞄準、對焦、光圈（touch.js）與各種改良版（id 以 -x 結尾），等使用者挑選後再收斂。
+// 2026-12-29 加上瞄準、對焦、光圈（touch.js）與改良版（id 以 -x 結尾）；使用者試玩後全部選改良版，原版收藏在博物館。
 //
 // 留下來的共同點：愈接近打擊點，色塊愈大、愈滿，或明顯聚成一塊；「滿了就按」，眼睛看著別格時餘光也接得到。
 // 加強版（＋）替原版多加一塊隨時間等速長滿的底色：
@@ -3623,7 +3618,7 @@ const toy = __m['src/themes/toy.js'].default;
 const opart = __m['src/themes/opart.js'].default;
 const score = __m['src/themes/score.js'].default;
 const { MECHANISMS, PAPER, RED, GOLD, BLUE, DIM } = __m['src/marker/mechanisms.js'];
-const { aim, aimX, focus, focusX, iris, mix } = __m['src/marker/touch.js'];
+const { aimX, focusX, iris, mix } = __m['src/marker/touch.js'];
 const STEEL = '#302F2B';
 const BRASS = '#C9A25A';
 const CAP = '#F4F0E6';
@@ -3832,7 +3827,7 @@ const opartA = own(opart, 2, 0, 'opart-a', '干涉 A', '#0B0B0B', '格子邊緣'
 const scoreB = own(score, 4, 1, 'score-b', '新古典 B', '#13110F', '虛線目標圓', '花紋貼合目標圓');
 
 // ─────────────────────────────────────────────────────────────
-// 改良版（2026-12-29 使用者同意試做，原版保留並排比較）。共同規則：
+// 改良版。原版已退出選單，留在這裡當底稿：命中、MISS 與「晚了」的畫法沿用它們。共同規則：
 //   1. 最後 100ms 才換色，連打時只有快到的那一格不一樣
 //   2. 打擊點整格最亮
 //   3. PERFECT 範圍內維持完成的樣子，超過才轉紅
@@ -3868,7 +3863,7 @@ const improve = (base, zh, desc, hit, draw) => ({
   ...base,
   id: `${base.id}-x`,
   key: `${base.id}-x`,
-  zh: `${zh}（改）`,
+  zh,
   desc,
   hit,
   draw(ctx, r, n, o = {}) {
@@ -4072,24 +4067,36 @@ const opartX = improve(opartA, '干涉 A', '黑白方環從中心向外擴張，
   opartA.draw(ctx, r, n.dt > perfSec(o) ? lateNote(n, o) : n.dt >= 0 ? { ...n, p: 1 } : n, o),
 );
 
-/** 遊戲與各實驗室可以選的 Marker，依選單順序：原版與改良版成對排列（左原版、右改良版），使用者還沒挑，先全部留著 */
-const LINEUP = [assembleBase, assembleX, bobPlus, bobX, scoreB, scoreX, posterA, posterX, dialPlus, dialX, orbitPlus, orbitX, fillBase, fillX, aim, aimX, focus, focusX, opartA, opartX, iris];
+/** 遊戲與各實驗室可以選的 Marker，依選單順序（2026-12-30 使用者選定） */
+const LINEUP = [assembleX, bobX, scoreX, posterX, dialX, orbitX, fillX, aimX, focusX, opartX, iris];
 const MARKER_BY_ID = Object.fromEntries(LINEUP.map((m) => [m.id, m]));
-const DEFAULT_MARKER = 'poster-a'; // 色塊推入（2026-12-26 使用者指定；之前是 'fill'）
+const DEFAULT_MARKER = 'poster-a-x'; // 色塊推入
 
-/** 已退出遊戲的 Marker → 接手的那一種；沒有列出的一律換成預設 */
+/** 已退出遊戲的 Marker → 接手的那一種（一定還在 LINEUP 裡）；沒有列出的一律換成預設 */
 const SUCCESSOR = {
-  orbit: 'orbit-plus',
-  'theme:0:0': 'poster-a',
-  'theme:0:1': 'poster-a',
-  'theme:1:0': 'dial-plus',
-  'theme:1:1': 'dial-plus',
-  'theme:2:0': 'opart-a',
-  'theme:2:1': 'opart-a',
-  'theme:3:0': 'bob-plus',
-  'theme:3:1': 'bob-plus',
-  'theme:4:0': 'score-b',
-  'theme:4:1': 'score-b',
+  // 原版 → 改良版
+  assemble: 'assemble-x',
+  'bob-plus': 'bob-plus-x',
+  'score-b': 'score-b-x',
+  'poster-a': 'poster-a-x',
+  'dial-plus': 'dial-plus-x',
+  'orbit-plus': 'orbit-plus-x',
+  fill: 'fill-x',
+  aim: 'aim-x',
+  focus: 'focus-x',
+  'opart-a': 'opart-a-x',
+  // 更早退出的
+  orbit: 'orbit-plus-x',
+  'theme:0:0': 'poster-a-x',
+  'theme:0:1': 'poster-a-x',
+  'theme:1:0': 'dial-plus-x',
+  'theme:1:1': 'dial-plus-x',
+  'theme:2:0': 'opart-a-x',
+  'theme:2:1': 'opart-a-x',
+  'theme:3:0': 'bob-plus-x',
+  'theme:3:1': 'bob-plus-x',
+  'theme:4:0': 'score-b-x',
+  'theme:4:1': 'score-b-x',
 };
 /** 玩家以前存下來的選擇換成現在的 Marker（'theme'＝當時所選提案的 A／B） */
 function currentMarker(id, theme = 1, marker = 0) {
@@ -4098,7 +4105,7 @@ function currentMarker(id, theme = 1, marker = 0) {
 }
 
 /** 退出的 Marker 名稱：只用來顯示 MARKER LAB 的舊紀錄 */
-const RETIRED_NAMES = { reference: '功能基準', converge: '收束', align: '對齊', sweep: '掃描', steps: '離散倒數', orbit: '會合' };
+const RETIRED_NAMES = { reference: '功能基準', converge: '收束', align: '對齊', sweep: '掃描', steps: '離散倒數', orbit: '會合', assemble: '組合（原版）', fill: '填滿（原版）', 'bob-plus': '鉛錘＋（原版）', 'dial-plus': '精密玩具 A＋（原版）', 'orbit-plus': '會合＋（原版）', aim: '瞄準（原版）', focus: '對焦（原版）' };
 
 return { LINEUP, MARKER_BY_ID, DEFAULT_MARKER, currentMarker, RETIRED_NAMES };
 })();
@@ -8210,14 +8217,14 @@ const C = (row, col) => row * 5 + col;
 const CENTER = C(1, 2);
 
 /**
- * 全種類同場：中央 3×3，每格固定一種 Marker（原本的八種），由上到下、由左到右。
+ * 全種類同場：中央 3×3，每格固定一種 Marker，由上到下、由左到右。
  * 每一顆都是正式判定的音符（標準窗口 ±42／83／133／200ms），沒按到就是 MISS。
  */
-const ALL_IDS = ['fill', 'assemble', 'opart-a', 'poster-a', 'score-b', 'bob-plus', 'dial-plus', 'orbit-plus']; // 九格放不下全部 21 種：固定原本八種，舊成績才接得上
+const ALL_IDS = ['fill-x', 'assemble-x', 'opart-a-x', 'poster-a-x', 'score-b-x', 'bob-plus-x', 'dial-plus-x', 'orbit-plus-x']; // 九格放不下全部 11 種：瞄準、對焦、光圈單獨測
 const ALL_CELLS = ALL_IDS.map((anticip, i) => ({ anticip, cell: C(Math.floor(i / 3), 1 + (i % 3)) }));
 
 const TESTS = [
-  { id: 'ALL', letter: '全', name: '全種類同場', zh: '每種 Marker 各一格', desc: '原本的八種 Marker 各放一格，每顆都是真的判定，沒按就是 MISS。第一輪依序、第二輪打亂、第三輪間隔不規則；結算時分開列出每一種 Marker 的成績。', silent: false, all: true },
+  { id: 'ALL', letter: '全', name: '全種類同場', zh: '八種 Marker 各一格', desc: '八種 Marker 各放一格（瞄準、對焦、光圈請單獨測），每顆都是真的判定，沒按就是 MISS。第一輪依序、第二輪打亂、第三輪間隔不規則；結算時分開列出每一種 Marker 的成績。', silent: false, all: true },
   { id: 'A', name: '目押', zh: '固定節奏', desc: '每拍一顆，從中央一格出發（一格一音：上一顆還沒過去時，下一顆會放到旁邊的格子）。最基本的目押：預告是否讓你在打擊點之前就「知道」何時要按。', silent: false },
   { id: 'B', name: '隨機時機', zh: '不規則間隔', desc: '從中央一格出發，間隔在半拍到兩拍之間隨機（固定種子）。不能靠固定節拍完成，只能靠 Marker 預測。', silent: false },
   { id: 'C', name: '無聲目押', zh: '關閉音樂與節拍', desc: '與 B 相同的譜面但完全無聲（打擊音效也關閉）。直接檢驗 Marker 本身的時間傳遞能力。', silent: true },
@@ -8782,7 +8789,7 @@ function drawPlay(el) {
       if (!S.audioBytes) el.append(h('p', { class: 'hint-inline' }, '音樂下載中…'));
     }
   } else el.append(row('速度', segs([90, 105, 120, 140, 160].map((b) => ({ id: b, label: `${b}` })), S.bpm, (v) => ((S.bpm = v), drawBody())), h('p', { class: 'hint-inline' }, 'BPM。所有 Marker 比較請使用同一速度。')));
-  const curMarker = t.all ? '原本的八種 Marker 各一格，判定窗口固定 ±42／83／133／200ms' : markerName(markerKey());
+  const curMarker = t.all ? '八種 Marker 各一格，判定窗口固定 ±42／83／133／200ms' : markerName(markerKey());
   el.append(row('目前', h('p', { class: 'logic' }, `${curMarker} · 回饋「${(FEEDBACKS.find((f) => f.id === mk().feedback) || {}).name}」· 判定「${(JUDGE_STYLES.find((j) => j.id === mk().judge) || {}).name}／${(JUDGE_POS.find((j) => j.id === mk().judgePos) || {}).name}」· 預告 ${leadMsOf(settings)}ms`)));
   el.append(h('div', { class: 'acts' }, [h('button', { type: 'button', class: 'go', onclick: () => play() }, '▶ 開始（Space）')]));
   if (!t.all) el.append(h('p', { class: 'hint-inline' }, 'A–H 使用「Marker」分頁選定的那一種（正式遊戲的設定）；想一次比較全部種類，請選上面的「全種類同場」。'));

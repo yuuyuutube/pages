@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Marker 博物館｜MARKER MUSEUM</title>
-    <meta name="description" content="十八種節奏遊戲 Marker，掛在牆上慢慢看，也可以敲。" />
+    <meta name="description" content="節奏遊戲的 Marker，掛在牆上慢慢看，也可以敲。" />
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-museum.png" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:site_name" content="TEMPOFORM" />
     <meta property="og:title" content="Marker 博物館" />
-    <meta property="og:description" content="十八種節奏遊戲 Marker，掛在牆上慢慢看，也可以敲。" />
+    <meta property="og:description" content="節奏遊戲的 Marker，掛在牆上慢慢看，也可以敲。" />
     <meta property="og:url" content="https://yuuyuutube.github.io/pages/beattube/marker-museum.html" />
     <meta property="og:image" content="https://yuuyuutube.github.io/pages/beattube/og-markermuseum.png" />
     <meta property="og:image:width" content="1200" />
@@ -18,11 +18,11 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:alt" content="紙色牆上掛著三幅裱框的 Marker" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="claude:search" content="A small museum wall of eighteen animated rhythm-game markers, hung as framed pictures on warm grey paper. Tap a frame to see it large, tap the picture to strike it, swipe to the next one, and drag along a film strip to watch the motion slowly forwards and backwards." />
+    <meta name="claude:search" content="A small museum wall of animated rhythm-game markers, hung as framed pictures on warm grey paper. Tap a frame to see it large, tap the picture to strike it, swipe to the next one, and drag along a film strip to watch the motion slowly forwards and backwards." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23fbfaf6'/%3E%3Crect x='9' y='9' width='46' height='46' fill='%23141312'/%3E%3Cpath fill='%23E8452C' d='M16 16h14v14H16z'/%3E%3Cpath fill='%23F2B33D' d='M34 16h14v14H34z'/%3E%3Cpath fill='%23F4F0E6' d='M16 34h14v14H16z'/%3E%3Cpath fill='%233D66E4' d='M34 34h14v14H34z'/%3E%3C/svg%3E" />
     <meta name="theme-color" content="#e8e4dc" />
     <style>
-/* Marker 博物館：一面紙色的牆，十八幅會動的小畫。顏色全部留給作品。 */
+/* Marker 博物館：一面紙色的牆，一幅幅會動的小畫。顏色全部留給作品。 */
 :root { color-scheme: light; --bg: #e8e4dc; --paper: #fbfaf6; --ink: #24221f; --mute: #6b6760; --red: #c8402e; }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--bg); }
@@ -1768,6 +1768,757 @@ function drawPlate(ctx, r, spawnSec, alpha = 1) {
 
 return { INK, PAPER, RED, GOLD, BLUE, MINT, DIM, MECHANISMS, MECH_BY_ID, discreteStates, drawPlate };
 })();
+// ── src/museum/archive/touch.js ──
+__m['src/museum/archive/touch.js'] = (() => {
+// 典藏：瞄準、對焦、光圈與 TOUCH 字樣，原版與改良版都在。原文取自 src/marker/touch.js（3834116）。
+// 2026-12-29：三種「最後一瞬間給最強訊號」的原創 Marker，以及所有 Marker 共用的 TOUCH 字樣。
+//
+// 時間結構（造形全部原創）：
+//   1. 出現後一路等速，看得出什麼時候會完成
+//   2. 打擊點前 150ms 多一個訊號：TOUCH 浮現、整格變亮或換色
+//   3. 打擊點就是最亮、最完整的一刻
+//   4. 過了打擊點不會變紅：PERFECT 範圍內維持完成的樣子，之後慢慢暗掉
+
+const { clamp, lerp, TAU, rr, progress } = __m['src/museum/archive/kit.js'];
+const { INK, PAPER, GOLD, BLUE } = __m['src/museum/archive/mechanisms.js'];
+/** 最後訊號開始的時間（秒）、TOUCH 完全清楚的時間（秒） */
+const CUE = 0.15;
+const CLEAR = 0.03;
+
+const cueOf = (n) => clamp((n.dt + CUE) / CUE); // 打擊點前 150ms 起 0 → 1
+const readOf = (n) => clamp((n.dt + CUE) / (CUE - CLEAR)); // TOUCH 的清楚程度
+/** 過了 PERFECT 範圍之後 0 → 1，到判定窗口結束為止 */
+function fadeOf(n, o) {
+  const perf = (o.env && o.env.perfectMs) || 42;
+  const end = Math.max(perf + 1, o.goodMs || 200);
+  return clamp((n.dt * 1000 - perf) / (end - perf));
+}
+const rgb = (h) => (h[0] === '#' ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).map(Number));
+const mix = (a, b, t) => {
+  const A = rgb(a);
+  const B = rgb(b);
+  return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`;
+};
+
+const FONT = `'Avenir Next', 'Helvetica Neue', Arial, sans-serif`;
+let unit = 0; // 1px 字級時 TOUCH 的寬度
+function word(ctx, cx, cy, width, color, edge) {
+  if (!unit) {
+    ctx.font = `800 100px ${FONT}`;
+    unit = ctx.measureText('TOUCH').width / 100;
+  }
+  const px = width / unit;
+  ctx.font = `800 ${px.toFixed(1)}px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (edge) {
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = px * 0.26;
+    ctx.strokeStyle = edge;
+    ctx.strokeText('TOUCH', cx, cy + px * 0.04);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText('TOUCH', cx, cy + px * 0.04);
+}
+
+/** 共用的 TOUCH：打擊點前 150ms 浮現並收攏，前 30ms 完全清楚；過了 PERFECT 範圍淡出 */
+function drawTouch(ctx, r, n, o = {}) {
+  if (n.result || n.dt < -CUE) return;
+  const q = readOf(n);
+  const a = q * (1 - fadeOf(n, o));
+  if (a <= 0) return;
+  const calm = o.env && o.env.reduceMotion;
+  ctx.save();
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.globalAlpha *= a;
+  word(ctx, r.x + r.s / 2, r.y + r.s / 2, r.s * 0.74 * (calm ? 1 : lerp(1.22, 1, q)), '#FFFFFF', INK);
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────────────────────
+// 瞄準：取景框從左上、圓環從右下，等速滑進來並轉正，對準的瞬間整格點亮。
+// ─────────────────────────────────────────────────────────────
+function brackets(ctx, h, len) {
+  ctx.beginPath();
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    ctx.moveTo(a * h, b * (h - len));
+    ctx.lineTo(a * h, b * h);
+    ctx.lineTo(a * (h - len), b * h);
+  }
+  ctx.stroke();
+}
+const makeAim = (id, zh, bold) => ({
+  id,
+  name: 'AIM',
+  zh,
+  principle: '對準 · 整格點亮',
+  desc: '金色取景框和藍色圓環從對角等速滑進來，一邊轉正；兩個圖形對準、整格亮起來的瞬間就是打擊點。',
+  anchor: '格子正中央',
+  hit: '框與環對準、整格點亮',
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const p = clamp(progress(n, o.env || {}));
+    const lock = cueOf(n);
+    const done = n.dt >= 0;
+    const d = 1 - p;
+    ctx.save();
+    rr(ctx, x, y, s, s, s * 0.09);
+    ctx.clip();
+    ctx.globalAlpha *= 1 - 0.85 * fadeOf(n, o);
+    if (lock > 0 || bold) {
+      const from = bold ? mix('#141312', '#7A5A18', p) : '#3A2C10';
+      ctx.fillStyle = mix(from, '#FFC94F', done ? 1 : lock * 0.8);
+      ctx.fillRect(x, y, s, s);
+    }
+    const piece = (sx, sy, turn, color, fn) => {
+      ctx.save();
+      ctx.translate(x + s / 2 + sx * d * s, y + s / 2 + sy * d * s);
+      ctx.rotate(turn * d);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2, s * (bold ? 0.115 : 0.075));
+      fn();
+      ctx.restore();
+    };
+    const dark = lock > 0.45;
+    piece(-0.62, -0.5, -Math.PI / 2, dark ? INK : GOLD, () => brackets(ctx, s * 0.4, s * 0.2));
+    piece(0.62, 0.5, Math.PI / 2, done ? PAPER : BLUE, () => {
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.27, 0, TAU);
+      ctx.stroke();
+      ctx.beginPath();
+      for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        ctx.moveTo(a * s * 0.27, b * s * 0.27);
+        ctx.lineTo(a * s * 0.16, b * s * 0.16);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+  },
+});
+const aim = makeAim('aim', '瞄準', false);
+const aimX = makeAim('aim-x', '瞄準', true); // 圖形加粗，底色從一開始就慢慢變亮
+
+// ─────────────────────────────────────────────────────────────
+// 對焦：4×4 方塊牆，鏡頭等速拉遠。一開始只看得到中間失焦的 2×2，拉到剛好看見完整 4×4 就是打擊點；
+// 最後 100ms 粉 → 紅 → 橘，打擊點變成最亮的黃，淺色框線也在這時最清楚。
+// ─────────────────────────────────────────────────────────────
+const HEAT = ['#FF4F9B', '#EF3340', '#FF8B33', '#FFDD3C'];
+const FRAME = '#FFF8EC';
+const makeFocus = (id, zh, ramp) => ({
+  id,
+  name: 'FOCUS',
+  zh,
+  principle: '佔位 · 拉遠 · 換色',
+  desc: '一面 4×4 的方塊牆，一開始鏡頭很近，只看得到中間模糊的 2×2；鏡頭等速拉遠，過了一半才對到焦，最後轉紅、轉橘，看見完整 4×4、變成黃色的瞬間就是打擊點。',
+  anchor: '格子邊緣',
+  hit: '完整 4×4、轉成黃色',
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const p = clamp(progress(n, o.env || {}));
+    const done = n.dt >= 0;
+    const heat = HEAT[done ? 3 : n.dt >= -0.05 ? 2 : n.dt >= -0.1 ? 1 : 0];
+    const col = ramp && heat === HEAT[0] ? mix('#5C1238', heat, clamp(1 + (n.dt + 0.1) / (n.lead - 0.1))) : heat;
+    const zoom = lerp(2, 1, p);
+    const sharp = clamp((p - 0.5) / 0.4); // 前半段完全失焦，過了一半才開始對焦
+    const blur = s * 0.07 * (1 - sharp);
+    const pitch = (s * 0.96 * zoom) / 4;
+    const w = pitch * 0.86;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    ctx.save();
+    rr(ctx, x, y, s, s, s * 0.09);
+    ctx.clip();
+    ctx.globalAlpha *= clamp((n.dt + n.lead) / 0.06) * (1 - 0.85 * fadeOf(n, o));
+    const base = ctx.globalAlpha;
+    const tiles = (fn) => {
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 4; i++) {
+          const l = cx + (i - 1.5) * pitch - w / 2;
+          const t = cy + (j - 1.5) * pitch - w / 2;
+          if (l - blur < x + s && t - blur < y + s && l + w + blur > x && t + w + blur > y) fn(l, t); // 鏡頭外的不畫
+        }
+    };
+    // 失焦的底：整片顏色，縫隙與淺色框線糊成又寬又淡的光帶
+    if (sharp < 1) {
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, s, s);
+      const half = pitch * 0.07 + s * 0.21 * (1 - sharp);
+      // 高斯形狀的光帶：中間沒有尖銳的線，才像真的失焦
+      const deep = lerp(0.34, 0.6, sharp);
+      const band = (g) => {
+        for (let q = 0; q <= 12; q++) {
+          const u = q / 6 - 1;
+          g.addColorStop(q / 12, `rgba(96,28,62,${(deep * Math.max(0, Math.exp(-5 * u * u) - 0.007)).toFixed(3)})`);
+        }
+        return g;
+      };
+      for (let i = 0; i <= 4; i++) {
+        const u = cx + (i - 2) * pitch;
+        const v = cy + (i - 2) * pitch;
+        if (u + half > x && u - half < x + s) {
+          ctx.fillStyle = band(ctx.createLinearGradient(u - half, 0, u + half, 0));
+          ctx.fillRect(u - half, y, half * 2, s);
+        }
+        if (v + half > y && v - half < y + s) {
+          ctx.fillStyle = band(ctx.createLinearGradient(0, v - half, 0, v + half));
+          ctx.fillRect(x, v - half, s, half * 2);
+        }
+      }
+    }
+    // 對到焦的方塊疊上來：同一塊由大到小疊幾層，邊緣還是軟的
+    if (sharp > 0) {
+      if (sharp >= 1) {
+        ctx.fillStyle = '#141312';
+        ctx.fillRect(x, y, s, s);
+      } else {
+        ctx.globalAlpha = base * sharp * sharp;
+        ctx.fillStyle = '#141312';
+        ctx.fillRect(x, y, s, s);
+      }
+      const soft = blur > 0.6;
+      ctx.fillStyle = col;
+      (soft ? [0.2, 0.3, 0.45, 0.65, 1] : [1]).forEach((a, q) => {
+        const e = soft ? blur * (1 - q / 2) : 0;
+        ctx.globalAlpha = base * a * sharp * sharp;
+        tiles((l, t) => ctx.fillRect(l - e, t - e, w + 2 * e, w + 2 * e));
+      });
+      const lw = Math.max(1, s * (done ? 0.026 : 0.02));
+      ctx.strokeStyle = FRAME;
+      if (soft) {
+        ctx.globalAlpha = base * 0.3 * sharp;
+        ctx.lineWidth = lw + blur * 0.8;
+        tiles((l, t) => ctx.strokeRect(l, t, w, w));
+      }
+      ctx.globalAlpha = base * (done ? 1 : 0.9 * sharp * sharp);
+      ctx.lineWidth = lw;
+      tiles((l, t) => ctx.strokeRect(l + lw / 2, t + lw / 2, w - lw, w - lw));
+    }
+    ctx.restore();
+  },
+});
+const focus = makeFocus('focus', '對焦', false);
+const focusX = makeFocus('focus-x', '對焦', true); // 失焦時粉紅由暗慢慢變亮，連打時看得出先後
+
+// ─────────────────────────────────────────────────────────────
+// 光圈：六片相機光圈葉片等速旋轉收合，中央的黑洞就是剩餘時間；關緊的瞬間整格最亮。
+// ─────────────────────────────────────────────────────────────
+const iris = {
+  id: 'iris',
+  name: 'IRIS',
+  zh: '光圈',
+  principle: '收合 · 變亮',
+  desc: '六片光圈葉片從外圍等速旋轉收合，中央的黑洞就是剩下的時間；黑洞消失、整格亮起來的瞬間就是打擊點。',
+  anchor: '格子正中央',
+  hit: '黑洞消失、整格最亮',
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const p = clamp(progress(n, o.env || {}));
+    const late = fadeOf(n, o);
+    const glow = n.dt >= 0 ? 1 : cueOf(n) * 0.75;
+    const calm = o.env && o.env.reduceMotion;
+    const hole = s * (0.66 * (1 - p) + 0.1 * late);
+    const rot = (calm ? 0 : (Math.PI / 2) * (1 - p)) - Math.PI / 2;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    ctx.save();
+    rr(ctx, x, y, s, s, s * 0.09);
+    ctx.clip();
+    const dim = 1 - 0.85 * late;
+    const tone = (from, mid, top) => mix('#141312', mix(mix(from, mid, p), top, glow), dim);
+    const colors = [tone('#5B2C1A', '#B4552A', '#FFD98A'), tone('#7A3B20', '#CF6A33', '#FFE9B8')];
+    const V = [];
+    for (let i = 0; i < 6; i++) V.push([cx + Math.cos(rot + (i * TAU) / 6) * hole, cy + Math.sin(rot + (i * TAU) / 6) * hole]);
+    const far = s * 3;
+    // 每條邊的方向固定由角度決定，黑洞縮到 0 時葉片仍然畫得出來
+    const dir = (i) => rot + (i * TAU) / 6 + (TAU * 2) / 6;
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < 6; i++) {
+      const [vx, vy] = V[(i + 1) % 6];
+      const a = dir(i);
+      const b = dir(i + 1);
+      ctx.beginPath();
+      ctx.moveTo(vx, vy);
+      ctx.lineTo(vx + Math.cos(a) * far, vy + Math.sin(a) * far);
+      ctx.lineTo(vx + Math.cos(b) * far, vy + Math.sin(b) * far);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % 2];
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(20,19,18,0.55)';
+      ctx.lineWidth = Math.max(1, s * 0.014);
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+};
+
+return { mix, drawTouch, aim, aimX, focus, focusX, iris };
+})();
+// ── src/museum/archive/lineup.js ──
+__m['src/museum/archive/lineup.js'] = (() => {
+// 典藏：加強版（＋）與 2026-12-29 的改良版。原文取自 src/marker/lineup.js（3834116）。
+const { TAU, clamp, lerp, progress, rr } = __m['src/museum/archive/kit.js'];
+const poster = __m['src/museum/archive/poster.js'].default;
+const toy = __m['src/museum/archive/toy.js'].default;
+const opart = __m['src/museum/archive/opart.js'].default;
+const score = __m['src/museum/archive/score.js'].default;
+const { MECHANISMS, PAPER, RED, GOLD, BLUE, DIM } = __m['src/museum/archive/mechanisms.js'];
+const { aim, aimX, focus, focusX, iris, mix } = __m['src/museum/archive/touch.js'];
+const STEEL = '#302F2B';
+const BRASS = '#C9A25A';
+const CAP = '#F4F0E6';
+const CAP_FILL = '#6E90F8';
+const CAP_LATE = '#F7A283';
+
+const lateOf = (n, o) => (n.dt > 0 ? clamp((n.dt * 1000) / (o.goodMs || 90)) : 0);
+
+/** 提案的底板顏色：與所在主題無關，任何提案上看起來都一樣 */
+function plateOf(color, radius) {
+  return (ctx, r, spawnSec, alpha = 1) => {
+    const k = spawnSec != null && spawnSec < 0.08 ? 0.92 + 0.08 * (spawnSec / 0.08) : 1;
+    const w = r.s * k;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    rr(ctx, r.x + (r.s - w) / 2, r.y + (r.s - w) / 2, w, w, r.s * radius);
+    ctx.fill();
+    ctx.restore();
+  };
+}
+
+/** 主題不認得 POOR：交給主題畫回饋時當作 GOOD（與 stage.js 相同） */
+const legacy = (n) => (n.result === 'poor' ? { ...n, result: 'good' } : n);
+
+function fromTheme(marker, plate, under) {
+  return {
+    plate,
+    ownFeedback: true, // 命中與 MISS 沿用提案自己的動畫
+    draw(ctx, r, n, o = {}) {
+      if (!n.result && under) under(ctx, r, n, o);
+      marker.draw(ctx, r, legacy(n), o.env || {});
+    },
+  };
+}
+
+function capSweep(ctx, r, n, o) {
+  const { x, y, s } = r;
+  const p = clamp(progress(n, o.env || {}));
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  ctx.save();
+  rr(ctx, x, y, s, s, s * 0.13);
+  ctx.clip();
+  ctx.fillStyle = n.dt > 0 ? CAP_LATE : CAP_FILL;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, s, -Math.PI / 2, -Math.PI / 2 + TAU * p);
+  ctx.closePath();
+  ctx.fill();
+  // 圓盤保留原本的鍵帽色：扇形與指針照樣讀得到
+  ctx.fillStyle = CAP;
+  ctx.beginPath();
+  ctx.arc(cx, cy, s * 0.33, 0, TAU);
+  ctx.fill();
+  ctx.restore();
+}
+
+const orbitPlus = {
+  id: 'orbit-plus',
+  name: 'ORBIT＋',
+  zh: '會合＋',
+  principle: '加強版 · 圓內填滿',
+  desc: '兩顆點照樣從底部反向等速前進，經過的扇形同時填滿；頂端的缺口愈來愈窄，兩點相會、圓剛好補滿的瞬間就是打擊點。圓比原版大一圈。',
+  anchor: '頂端朱紅刻痕＋完整的圓',
+  hit: '兩點重疊、圓補滿',
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const p = clamp(progress(n, o.env || {}));
+    const late = lateOf(n, o);
+    const cx = x + s / 2;
+    const cy = y + s * 0.53;
+    const R = s * 0.37;
+    const bottom = Math.PI / 2;
+    const ang = lerp(0, Math.PI, p);
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = Math.max(1, s * 0.014);
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = n.dt > 0 ? RED : PAPER;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R * (1 + 0.14 * late), bottom - ang, bottom + ang);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = RED;
+    ctx.fillRect(cx - Math.max(1, s * 0.016), y + s * 0.03, Math.max(2, s * 0.032), s * 0.08);
+    for (const [a, col] of [
+      [bottom + ang, GOLD],
+      [bottom - ang, BLUE],
+    ]) {
+      ctx.fillStyle = n.dt > 0 ? RED : col;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, s * 0.075, 0, TAU);
+      ctx.fill();
+    }
+  },
+};
+
+const dialPlus = {
+  id: 'dial-plus',
+  name: 'DIAL＋',
+  zh: '精密玩具 A＋',
+  principle: '加強版 · 鍵帽滿色',
+  desc: '圓餅順時針掃滿一圈，同一個角度也把圓外的鍵帽染色；指針回到 12 點、整顆鍵帽剛好滿色的瞬間就是打擊點。',
+  anchor: '12 點鐘刻度＋鍵帽邊緣',
+  hit: '指針回到 12 點、鍵帽滿色',
+  ...fromTheme(toy.markers[0], plateOf(CAP, 0.13), capSweep),
+};
+
+/**
+ * 鉛錘＋：把「從上往下」改成「從遠到近」。錘子沿吊線盪到面前，半徑等速變大，剛好填滿固定的黃銅環就是打擊點。
+ * 真正的透視會愈近愈快；這裡刻意維持等速，最後一段才讀得準。
+ */
+const BOB_RING = 0.4;
+function bob(ctx, r, cy, R, color) {
+  const cx = r.x + r.s / 2;
+  ctx.strokeStyle = '#7D786E';
+  ctx.lineWidth = Math.max(1, r.s * 0.012);
+  ctx.beginPath();
+  ctx.moveTo(cx, r.y);
+  ctx.lineTo(cx, Math.max(r.y, cy - R));
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.fill();
+}
+const bobPlus = {
+  id: 'bob-plus',
+  name: 'BOB＋',
+  zh: '鉛錘＋',
+  principle: '加強版 · 由遠到近',
+  desc: '紅色鉛錘從遠方盪到面前，等速變大；剛好填滿黃銅環的瞬間就是打擊點。遲了，鉛錘會超出黃銅環。',
+  anchor: '固定的黃銅環',
+  hit: '鉛錘填滿黃銅環',
+  plate: plateOf(STEEL, 0.09),
+  ownFeedback: true,
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const mid = y + s / 2;
+    const far = y + s * 0.2;
+    const ring = (R, w, a = 1) => {
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = BRASS;
+      ctx.lineWidth = Math.max(1, s * w);
+      ctx.beginPath();
+      ctx.arc(cx, mid, R, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+    ctx.save();
+    rr(ctx, x, y, s, s, s * 0.09);
+    ctx.clip();
+    if (n.result) {
+      const a = n.age;
+      ctx.globalAlpha = 1 - clamp((a - 0.2) / 0.25);
+      if (n.result === 'miss') {
+        // 吊線斷裂，錘子往下掉
+        ctx.fillStyle = '#5D5A53';
+        ctx.beginPath();
+        ctx.arc(cx, mid + 5.5 * s * a * a, s * BOB_RING, 0, TAU);
+        ctx.fill();
+      } else {
+        // 命中：錘子被敲回遠方，黃銅環依判定擴開
+        const t = clamp(a / 0.3);
+        const back = 1 - (1 - t) ** 3;
+        bob(ctx, r, lerp(mid, far, back), s * lerp(BOB_RING, 0.06, back), n.tint || RED);
+        const rings = n.result === 'perfect' ? 3 : n.result === 'great' ? 2 : 1;
+        for (let j = 0; j < rings; j++) {
+          const q = clamp((a - j * 0.06) / 0.3);
+          if (q > 0 && q < 1) ring(s * (BOB_RING + 0.2 * q), 0.03 * (1 - q), 1 - q);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    const p = clamp(progress(n, o.env || {}));
+    const late = lateOf(n, o);
+    bob(ctx, r, lerp(far, mid, p), s * (lerp(0.05, BOB_RING, p) + 0.14 * late), RED);
+    ring(s * (BOB_RING + 0.015), 0.03);
+    ctx.restore();
+  },
+};
+
+/**
+ * 提案自己的 Marker：home 是它的提案。在自己的提案上直接畫在格子裡（譜線、紙底都接得上），
+ * 到別的提案上才墊自己的底色。key 是它在 MARKER LAB 既有紀錄裡的名字，舊的評分與成績會接續下去。
+ */
+const own = (theme, ti, mi, id, zh, color, anchor, hit) => ({
+  id,
+  key: `theme:${ti}:${mi}`,
+  home: theme.id,
+  name: theme.markers[mi].name,
+  zh,
+  principle: '提案原版',
+  desc: theme.markers[mi].desc,
+  anchor,
+  hit,
+  ...fromTheme(theme.markers[mi], plateOf(color, 0.09)),
+});
+const posterA = own(poster, 0, 0, 'poster-a', '印刷節拍 A', '#ECE6D9', '格子上緣', '色塊推滿整格');
+const opartA = own(opart, 2, 0, 'opart-a', '干涉 A', '#0B0B0B', '格子邊緣', '整格全白');
+const scoreB = own(score, 4, 1, 'score-b', '新古典 B', '#13110F', '虛線目標圓', '花紋貼合目標圓');
+
+// ─────────────────────────────────────────────────────────────
+// 改良版（2026-12-29 使用者同意試做，原版保留並排比較）。共同規則：
+//   1. 最後 100ms 才換色，連打時只有快到的那一格不一樣
+//   2. 打擊點整格最亮
+//   3. PERFECT 範圍內維持完成的樣子，超過才轉紅
+// ─────────────────────────────────────────────────────────────
+const LIT = '#FFD75E'; // 打擊點的整格亮色
+const GLOW = '#FFF0BE';
+const perfSec = (o) => ((o.env && o.env.perfectMs) || 42) / 1000;
+const last = (n) => clamp((n.dt + 0.1) / 0.1);
+/** 打擊點到 PERFECT 結束 */
+const isHot = (n, o) => n.dt >= 0 && n.dt <= perfSec(o);
+/** 超過 PERFECT 之後才開始算晚；給原版的畫法用 */
+const lateNote = (n, o) => {
+  const dt = n.dt - perfSec(o);
+  return { ...n, dt, p: 1 + dt / n.lead };
+};
+const P_of = (n, o) => clamp(progress(n, o.env || {}));
+function flood(ctx, r, color, alpha = 1, radius = 0.09) {
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = color;
+  rr(ctx, r.x, r.y, r.s, r.s, r.s * radius);
+  ctx.fill();
+  ctx.restore();
+}
+const disc = (ctx, x, y, R, color) => {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, TAU);
+  ctx.fill();
+};
+/** 改良版：打擊前後自己畫；命中、MISS 的動畫沿用原版 */
+const improve = (base, zh, desc, hit, draw) => ({
+  ...base,
+  id: `${base.id}-x`,
+  key: `${base.id}-x`,
+  zh,
+  desc,
+  hit,
+  draw(ctx, r, n, o = {}) {
+    if (n.result) return base.draw(ctx, r, { ...n, tint: '#EFC05C' }, o);
+    ctx.save();
+    rr(ctx, r.x, r.y, r.s, r.s, r.s * 0.09);
+    ctx.clip();
+    draw(ctx, r, n, o);
+    ctx.restore();
+  },
+});
+
+const fillBase = MECHANISMS.find((m) => m.id === 'fill');
+const assembleBase = MECHANISMS.find((m) => m.id === 'assemble');
+const QUADS = [[-1, -1, RED], [1, -1, GOLD], [1, 1, BLUE], [-1, 1, PAPER]];
+
+const assembleX = {
+  ...improve(assembleBase, '組合', '四塊大積木從四角等速聚攏，中間的十字縫愈來愈窄；拼合、整塊變成亮金色的瞬間就是打擊點。', '拼合、整塊變金色', (ctx, r, n, o) => {
+    const { x, y, s } = r;
+    const cx = x + s / 2;
+    const cy = y + s / 2;
+    const h = s * 0.45;
+    if (isHot(n, o)) {
+      flood(ctx, r, LIT);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(2, s * 0.05);
+      return ctx.strokeRect(cx - h, cy - h, h * 2, h * 2);
+    }
+    const late = n.dt > 0 ? lateOf(lateNote(n, o), o) : 0;
+    ctx.strokeStyle = DIM;
+    ctx.lineWidth = Math.max(1, s * 0.012);
+    ctx.setLineDash([s * 0.03, s * 0.025]);
+    ctx.strokeRect(cx - h, cy - h, h * 2, h * 2);
+    ctx.setLineDash([]);
+    const d = n.dt < 0 ? s * 0.38 * (1 - P_of(n, o)) : 0;
+    const q = h - s * 0.05 * late;
+    for (const [a, b, c] of QUADS) {
+      ctx.fillStyle = n.dt > 0 ? RED : mix(c, '#FFFFFF', last(n) * 0.5);
+      ctx.fillRect(cx + a * d - (a < 0 ? q : 0), cy + b * d - (b < 0 ? q : 0), q, q);
+    }
+  }),
+  touchY: 0,
+};
+
+const bobX = improve(bobPlus, '鉛錘＋', '黃銅色的鉛錘從遠方盪到面前，等速變大；填滿圓環、整格亮起來的瞬間就是打擊點。晚了才會變紅。', '填滿圓環、整格亮起', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  const mid = y + s / 2;
+  const hot = isHot(n, o);
+  const p = P_of(n, o);
+  const late = n.dt > 0 && !hot ? lateOf(lateNote(n, o), o) : 0;
+  if (hot) flood(ctx, r, LIT);
+  bob(ctx, r, lerp(y + s * 0.2, mid, p), s * (lerp(0.05, BOB_RING, p) + 0.14 * late), hot ? '#FFFFFF' : n.dt > 0 ? RED : mix(mix('#9A7030', '#EFC05C', p), '#FFF0BE', last(n)));
+  ctx.strokeStyle = hot ? STEEL : '#F1E3C2';
+  ctx.lineWidth = Math.max(1, s * 0.03);
+  ctx.beginPath();
+  ctx.arc(x + s / 2, mid, s * (BOB_RING + 0.015), 0, TAU);
+  ctx.stroke();
+});
+
+/** 與新古典 B 同一條玫瑰線；多一個可以填色的路徑 */
+function rosePath(ctx, cx, cy, R, rot) {
+  ctx.beginPath();
+  for (let i = 0; i <= 220; i++) {
+    const th = (i / 220) * TAU * 3;
+    const q = R * (0.7 + 0.3 * Math.cos((7 * th) / 3 + rot)) * (0.86 + 0.14 * Math.cos(th * 2.333));
+    ctx.lineTo(cx + Math.cos(th + rot * 0.3) * q, cy + Math.sin(th + rot * 0.3) * q);
+  }
+}
+const scoreX = improve(scoreB, '新古典 B', '玫瑰線一邊旋轉一邊綻開，花瓣裡的淡金色也愈來愈滿；貼合目標圓、整格亮起來的瞬間就是打擊點。', '花瓣貼合目標圓、整格亮起', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const RT = s * 0.44;
+  const p = P_of(n, o);
+  const hot = isHot(n, o);
+  const over = n.dt > 0 && !hot;
+  if (hot) flood(ctx, r, LIT);
+  const R = RT * Math.max(0.08, p);
+  const rot = (1 - p) * (1 - p) * 9;
+  rosePath(ctx, cx, cy, R, rot);
+  ctx.fillStyle = hot ? '#FFFFFF' : over ? RED : mix(mix('#4A3A14', '#C9A24A', p), GLOW, last(n) * 0.85);
+  ctx.fill();
+  ctx.strokeStyle = hot ? '#6B4E0E' : over ? '#13110F' : p > 0.55 ? mix('#F3EBDA', '#3A2A08', last(n)) : '#F3EBDA';
+  ctx.lineWidth = Math.max(0.8, s * 0.013);
+  ctx.stroke();
+  ctx.globalAlpha *= 0.7;
+  ctx.setLineDash([s * 0.012, s * 0.03]);
+  ctx.strokeStyle = hot ? '#6B4E0E' : '#F3EBDA';
+  ctx.lineWidth = Math.max(0.7, s * 0.008);
+  ctx.beginPath();
+  ctx.arc(cx, cy, RT, 0, TAU);
+  ctx.stroke();
+  ctx.setLineDash([]);
+});
+
+const posterX = improve(posterA, '印刷節拍 A', '鈷藍色塊從底部等速推升，最後一刻變亮；推滿、整格變成亮黃色的瞬間就是打擊點。晚了才會變紅。', '推滿、整格變亮黃', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  const h = s * P_of(n, o);
+  ctx.fillStyle = isHot(n, o) ? '#FFE14A' : n.dt > 0 ? RED : mix('#2140C4', '#5FA8FF', last(n));
+  ctx.fillRect(x, y + s - h, s, h);
+  if (n.dt < 0) {
+    ctx.fillStyle = '#141312';
+    ctx.fillRect(x, y + s - h - Math.max(1, s * 0.025), s, Math.max(1, s * 0.03));
+  }
+});
+
+const dialX = improve(dialPlus, '精密玩具 A＋', '圓餅和鍵帽同時順時針染滿，最後一刻轉成亮藍；指針回到 12 點、整顆鍵帽亮起來的瞬間就是打擊點。晚了才會變橘。', '指針回到 12 點、鍵帽亮起', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const R = s * 0.33;
+  const a = -Math.PI / 2 + TAU * P_of(n, o);
+  const hot = isHot(n, o);
+  const over = n.dt > 0 && !hot;
+  const wedge = (rad, color) => {
+    ctx.fillStyle = color;
+    if (n.dt >= 0) return rad > s ? ctx.fillRect(x, y, s, s) : disc(ctx, cx, cy, rad, color);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, rad, -Math.PI / 2, a);
+    ctx.closePath();
+    ctx.fill();
+  };
+  wedge(s * 1.5, hot ? '#7FF0FF' : over ? CAP_LATE : mix('#5B7FF0', '#63C4FF', last(n)));
+  disc(ctx, cx, cy, R, CAP);
+  wedge(R * 0.92, hot ? '#FFFFFF' : over ? '#F05A28' : mix('#2350F0', '#1F9BFF', last(n)));
+  ctx.strokeStyle = '#26272B';
+  ctx.lineWidth = Math.max(1, s * 0.022);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1.2, s * 0.035);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(a) * R * 1.08, cy + Math.sin(a) * R * 1.08);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+  ctx.fillStyle = '#26272B';
+  ctx.fillRect(cx - s * 0.012, y + s * 0.06, s * 0.024, s * 0.07);
+  disc(ctx, cx, cy, s * 0.045, '#26272B');
+});
+
+const orbitX = improve(orbitPlus, '會合＋', '兩顆點從底部反向前進，經過的扇形同時填滿，最後一刻轉成金色；兩點相會、整格亮起來的瞬間就是打擊點。晚了才會變紅。', '兩點相會、整格亮起', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  if (n.dt > perfSec(o)) return orbitPlus.draw(ctx, r, lateNote(n, o), o);
+  const hot = isHot(n, o);
+  const cx = x + s / 2;
+  const cy = y + s * 0.53;
+  const R = s * 0.37;
+  const ang = Math.PI * P_of(n, o);
+  const down = Math.PI / 2;
+  if (hot) flood(ctx, r, LIT);
+  ctx.strokeStyle = DIM;
+  ctx.lineWidth = Math.max(1, s * 0.014);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R, 0, TAU);
+  ctx.stroke();
+  ctx.fillStyle = hot ? '#FFFFFF' : mix(PAPER, '#FFC93C', last(n));
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, R, down - ang, down + ang);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = RED;
+  ctx.fillRect(cx - Math.max(1, s * 0.016), y + s * 0.03, Math.max(2, s * 0.032), s * 0.08);
+  disc(ctx, cx + Math.cos(down + ang) * R, cy + Math.sin(down + ang) * R, s * 0.075, GOLD);
+  disc(ctx, cx + Math.cos(down - ang) * R, cy + Math.sin(down - ang) * R, s * 0.075, BLUE);
+});
+
+const fillX = improve(fillBase, '填滿', '米白方塊從中心等速長大，最後一刻轉成金色；填滿粗框、連外框一起亮起來的瞬間就是打擊點。晚了才會出現紅框。', '填滿、外框一起亮', (ctx, r, n, o) => {
+  const { x, y, s } = r;
+  if (n.dt > perfSec(o)) return fillBase.draw(ctx, r, lateNote(n, o), o);
+  const full = s * 0.6;
+  const w = full * P_of(n, o);
+  const fw = Math.max(2, s * 0.04);
+  const cx = x + s / 2;
+  const cy = y + s / 2;
+  const hot = isHot(n, o);
+  if (hot) flood(ctx, r, LIT);
+  ctx.strokeStyle = hot ? '#FFFFFF' : PAPER;
+  ctx.lineWidth = fw;
+  ctx.strokeRect(cx - (full + fw) / 2, cy - (full + fw) / 2, full + fw, full + fw);
+  ctx.fillStyle = hot ? '#FFFFFF' : mix(PAPER, '#FFC93C', last(n));
+  ctx.fillRect(cx - w / 2, cy - w / 2, w, w);
+});
+
+// 這兩種原版的命中動畫是紅色，會和「晚了」搞混：改良版換掉，MISS 照原版
+scoreX.ownFeedback = false;
+const posterDraw = posterX.draw;
+posterX.draw = (ctx, r, n, o = {}) => {
+  if (!n.result || n.result === 'miss' || n.result === 'bad') return posterDraw(ctx, r, n, o);
+  const t = clamp(n.age / 0.32);
+  const w = r.s * (1 - t * t);
+  ctx.save();
+  ctx.fillStyle = n.result === 'perfect' ? '#FFC21A' : n.result === 'great' ? '#5FA8FF' : '#9DB4D6';
+  ctx.fillRect(r.x + (r.s - w) / 2, r.y + (r.s - w) / 2, w, w);
+  ctx.restore();
+};
+
+const opartX = improve(opartA, '干涉 A', '黑白方環從中心向外擴張，整格變成一片白的瞬間就是打擊點。超過 PERFECT 範圍，中央才會出現黑塊。', '整格全白', (ctx, r, n, o) =>
+  opartA.draw(ctx, r, n.dt > perfSec(o) ? lateNote(n, o) : n.dt >= 0 ? { ...n, p: 1 } : n, o),
+);
+
+/** 只在 2026-12-29 當天並排過、隔天由改良版接手的原版 */
+const FIRST = [bobPlus, dialPlus, orbitPlus, aim, focus];
+/** 使用者選定、現在遊戲裡的十一種 */
+const PICKED = [assembleX, bobX, scoreX, posterX, dialX, orbitX, fillX, aimX, focusX, opartX, iris];
+
+return { FIRST, PICKED };
+})();
 // ── src/museum/archive/feedback.js ──
 __m['src/museum/archive/feedback.js'] = (() => {
 // 典藏：目押機制的按壓與命中回饋。原文取自 src/marker/feedback.js（2440bb3）。
@@ -1941,6 +2692,8 @@ const opart = __m['src/museum/archive/opart.js'].default;
 const sculpture = __m['src/museum/archive/sculpture.js'].default;
 const score = __m['src/museum/archive/score.js'].default;
 const { MECHANISMS, drawPlate } = __m['src/museum/archive/mechanisms.js'];
+const { FIRST, PICKED } = __m['src/museum/archive/lineup.js'];
+const { drawTouch } = __m['src/museum/archive/touch.js'];
 const { drawPress, drawHit } = __m['src/museum/archive/feedback.js'];
 const LEAD = 1.4; // 出現到擊打（秒）：比遊戲慢，看得清楚每一段
 const FEEDBACK = 0.6; // 擊打後的演出
@@ -1977,11 +2730,45 @@ const mechPiece = (m) => ({
   },
 });
 
-// 2026-12-26 整理後仍在遊戲裡的原版；其餘十三件只在館裡看得到。
-// 遊戲選單再調整時改這裡就好，畫面不受影響。
-const IN_GAME = new Set(['poster-a', 'opart-a', 'score-b', 'fill', 'assemble']);
+/** 2026-12-29 之後的 Marker：和遊戲一樣有自己的底板，部分有自己的命中動畫 */
+const latePiece = (m, series, touch) => ({
+  id: m.id,
+  name: m.zh,
+  series,
+  draw(ctx, s, cell) {
+    ctx.fillStyle = '#1c1b1a';
+    ctx.fillRect(0, 0, s, s);
+    const r = { x: s * 0.05, y: s * 0.05, s: s * 0.9 };
+    const o = { env: {}, goodMs: 200 };
+    const n = cell.notes[0];
+    (m.plate || drawPlate)(ctx, r, n && !n.result ? n.dt + n.lead : null);
+    if (n) {
+      ctx.save();
+      if (!n.result) m.draw(ctx, r, n, o);
+      else if (m.ownFeedback) {
+        if (n.age < 0.5) m.draw(ctx, r, n, o);
+      } else {
+        // 和目押機制相同：完成的樣子多留一會，再淡掉
+        ctx.globalAlpha = Math.min(1, (FEEDBACK - n.age) / 0.2);
+        m.draw(ctx, r, { ...n, result: null, dt: Math.min(0, n.err), p: Math.min(1, 1 + n.err / n.lead) }, o);
+      }
+      ctx.restore();
+      if (touch) drawTouch(ctx, r, n, o);
+      if (n.result && !m.ownFeedback) drawHit(ctx, r, n, 'ring');
+    }
+    drawPress(ctx, r, cell);
+  },
+});
 
-const PIECES = [...[poster, toy, opart, sculpture, score].flatMap((t) => [themePiece(t, 0), themePiece(t, 1)]), ...MECHANISMS.map(mechPiece)].map((p) => ({ ...p, inGame: IN_GAME.has(p.id) }));
+// 現在遊戲裡的十一種排在最前面；之後是所有退出的原版。瞄準、對焦的原版一開始就有 TOUCH，其他原版沒有。
+// 遊戲選單再調整時改這裡就好，畫面不受影響。
+const current = PICKED.map((m) => ({ ...latePiece(m, m.id === 'iris' ? '新作' : '改良版', true), inGame: true }));
+const retired = [
+  ...[poster, toy, opart, sculpture, score].flatMap((t) => [themePiece(t, 0), themePiece(t, 1)]),
+  ...MECHANISMS.map(mechPiece),
+  ...FIRST.map((m) => (['aim', 'focus'].includes(m.id) ? latePiece(m, '新作', true) : latePiece(m, '加強版', false))),
+].map((p) => ({ ...p, inGame: false }));
+const PIECES = [...current, ...retired];
 
 /** 早按或晚按多少秒 → 命中的等級；太早則不算擊中 */
 function gradeOf(dt) {
