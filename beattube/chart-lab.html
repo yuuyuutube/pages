@@ -4385,27 +4385,22 @@ function drawPress(ctx, r, cell, o = {}) {
   ctx.strokeStyle = PAPER;
   ctx.globalAlpha = held ? 0.95 : fresh;
   const w = Math.max(2, s * (0.022 + 0.025 * fresh));
-  const inset = s * 0.012 + w / 2;
-  rr(ctx, x + inset, y + inset, s - inset * 2, s - inset * 2, s * 0.08);
-  ctx.lineWidth = w;
-  ctx.stroke();
-  // 四角的「卡榫」：周邊視覺最容易察覺的位置
+  const R = s * Math.max(0.09, o.radius || 0); // 鍵帽的圓角：外框不能超出去
+  const ring = (inset, lw) => {
+    ctx.lineWidth = lw;
+    rr(ctx, x + inset + lw / 2, y + inset + lw / 2, s - 2 * inset - lw, s - 2 * inset - lw, R - inset - lw / 2);
+    ctx.stroke();
+  };
+  ring(s * 0.012, w);
+  // 四角加粗：周邊視覺最容易察覺的位置，順著圓角畫
   if (held) {
-    ctx.fillStyle = PAPER;
-    const c = s * 0.09;
-    const t = Math.max(2, s * 0.03);
-    for (const [cx, cy, dx, dy] of [
-      [x, y, 1, 1],
-      [x + s, y, -1, 1],
-      [x + s, y + s, -1, -1],
-      [x, y + s, 1, -1],
-    ]) {
-      ctx.fillRect(dx > 0 ? cx : cx - c, dy > 0 ? cy : cy - t, c, t);
-      ctx.fillRect(dx > 0 ? cx : cx - t, dy > 0 ? cy : cy - c, t, c);
-    }
+    const c = s * 0.2;
+    ctx.beginPath();
+    for (const [cx, cy] of [[x, y], [x + s - c, y], [x + s - c, y + s - c], [x, y + s - c]]) ctx.rect(cx, cy, c, c);
+    ctx.clip();
+    ring(0, Math.max(3, s * 0.05));
   }
   ctx.restore();
-  void o;
 }
 
 /** 命中確認的樣式 */
@@ -4783,6 +4778,7 @@ __m['src/marker/layer.js'] = (() => {
 //   5. 裝飾性動態效果            → 本圖層沒有
 // 「逼近」的門檻（clearSec）依預告時間自動調整；也可以關閉自適應，固定顯示判定時間。
 
+const { rr } = __m['src/render/kit.js'];
 const { drawPlate } = __m['src/marker/mechanisms.js'];
 const { MARKER_BY_ID, DEFAULT_MARKER } = __m['src/marker/lineup.js'];
 const { drawPress, drawHit } = __m['src/marker/feedback.js'];
@@ -4836,7 +4832,7 @@ function planCell(cell, mk, o = {}) {
  * @param r     格子矩形 { x, y, s }
  * @param cell  runtime 的格子資料
  * @param mk    Marker 設定
- * @param env   { lo, reduceMotion, small, goodMs, perfectMs, themeId }
+ * @param env   { lo, reduceMotion, small, goodMs, perfectMs, themeId, radius（鍵帽圓角，相對邊長） }
  */
 function drawCellLayer(ctx, r, cell, mk, env = {}) {
   const mech = MARKER_BY_ID[mk.anticip] || MARKER_BY_ID[DEFAULT_MARKER];
@@ -4879,15 +4875,28 @@ function drawCellLayer(ctx, r, cell, mk, env = {}) {
 
 const judgmentOf = (n) => ({ result: n.result, errMs: n.result === 'miss' ? null : n.err * 1000, age: n.age });
 
+/** 各外觀鍵帽的圓角（相對格子邊長）；其餘外觀的格子是方的 */
+const CAP_RADIUS = { toy: 0.13, sculpture: 0.05, score: 0.02 };
+
 /**
  * 整個矩陣：L 是主題的版面（cells: [{x,y,s}]）
  * env.mkCells（選用）：每一格各自覆寫的 Marker 設定，例如 MARKER LAB「全種類同場」每格一種 Marker
  */
 function drawMarkerLayer(ctx, L, F, mk, env = {}) {
+  const radius = CAP_RADIUS[env.themeId] || 0;
   for (let i = 0; i < L.cells.length; i++) {
     const cell = F.cells[i];
     if (!cell) continue;
-    drawCellLayer(ctx, L.cells[i], cell, cellMk(mk, env.mkCells, i), env);
+    const c = L.cells[i];
+    // 按住時鍵帽下沉（themes/toy.js 的 cap）：Marker 和外框跟著一起下去，才不會露在鍵帽外面
+    const r = cell.held && env.themeId === 'toy' ? { ...c, y: c.y + c.s * 0.06 } : c;
+    ctx.save();
+    if (radius) {
+      rr(ctx, r.x, r.y, r.s, r.s, r.s * radius);
+      ctx.clip();
+    }
+    drawCellLayer(ctx, r, cell, cellMk(mk, env.mkCells, i), { ...env, radius });
+    ctx.restore();
   }
 }
 
