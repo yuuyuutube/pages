@@ -9298,9 +9298,8 @@ function place() {
   const cb = $('cornerBtn');
   if (state.screen === 'looks') {
     // 關閉鈕自己佔最下面一條，不蓋住選項
-    // 直向時矩陣上方太矮就往下蓋，至少留兩列看得到示範
-    let low = rect.height + 9;
-    for (let row = 1; low < 400 && row <= GRID.rows - 2; row++) low = L.cells[row * GRID.cols].y - top + 4;
+    // 直向時不管視窗多高，都只露出最下面兩排（正拍示範用的那兩排）
+    const low = L.cells[(GRID.rows - 2) * GRID.cols].y - top + 4;
     const r = matchMedia('(orientation: portrait)').matches ? { ...rect, left: rect.left - 9, top: rect.top - 9, width: rect.width + 18, height: low } : { left: box.right + 14, top: box.top + 10, width: window.innerWidth - box.right - 28, height: box.height - 20 };
     put($('looks'), r);
     Object.assign(cb.style, { left: `${r.left + r.width / 2 - 23}px`, top: `${r.top + r.height - 50}px` });
