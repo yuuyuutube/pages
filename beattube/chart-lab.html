@@ -4764,6 +4764,571 @@ function drawJudgment(ctx, r, j, mk, o = {}) {
 
 return { GRADE_WORD, JUDGE_STYLES, JUDGE_POS, JUDGE_DETAIL, drawJudgment };
 })();
+// ── src/marker/reactions.js ──
+__m['src/marker/reactions.js'] = (() => {
+// 每種 Marker 自己的命中動效。五種判定各一套：愈準愈亮、顏色愈多、東西愈多；MISS 只有暗色的「掉下去」。
+//
+// 規則：
+//   - 全部是 age（判定後秒數）的純函式，0.5 秒內結束，裁在自己的格子裡
+//   - 亮度集中在前 0.12 秒，之後底色很快退掉，只剩碎片，不搶隔壁和下一顆的注意力
+//   - 造形取自 Marker 自己（積木、鉛錘、花瓣、色帶……），看得出是同一個東西被打中
+//   - reduceMotion／lowFlash：不閃、少移動，只留造形與顏色
+
+const { clamp, lerp, TAU, rr } = __m['src/render/kit.js'];
+const DUR = 0.5;
+const INK = '#141312';
+const PAPER = '#F4F0E6';
+const WHITE = '#FFFFFF';
+const GOLD = '#FFC62E';
+const RANK = { perfect: 4, great: 3, good: 2, poor: 1, miss: 0 };
+/** 依判定取值：of(k, miss, poor, good, great, perfect) */
+const of = (k, ...v) => v[k];
+const out = (t) => 1 - (1 - t) ** 3;
+
+/** 固定種子的亂數：同一顆音符每一幀都一樣 */
+function rng(seed) {
+  let a = (seed * 2654435761) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ── 共用的小零件（座標：格子中心為原點、格子邊長為 1）──
+const dot = (c, x, y, r) => {
+  c.beginPath();
+  c.arc(x, y, Math.max(0, r), 0, TAU);
+};
+const box = (c, x, y, w, h, rot = 0) => {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.fillRect(-w / 2, -h / 2, w, h);
+  c.restore();
+};
+/** 四角星：亮片 */
+const star = (c, x, y, r) => {
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const q = i % 2 ? r * 0.22 : r;
+    const a = (i * TAU) / 8;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  c.fill();
+};
+/** 撒亮片：從中心附近往外飄，各自一閃一閃 */
+function glitter(c, g, n, colors, size = 0.07, spread = 0.55) {
+  const rnd = rng(g.seed + 7);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * TAU;
+    const d = (0.12 + rnd() * spread) * lerp(0.55, 1, g.u);
+    const tw = 0.55 + 0.45 * Math.sin(g.t * 16 + rnd() * TAU);
+    c.fillStyle = colors[i % colors.length];
+    c.globalAlpha = g.a * (g.calm ? 1 : tw);
+    star(c, Math.cos(a) * d, Math.sin(a) * d + 0.1 * g.t * g.t, size * (0.6 + rnd() * 0.8));
+  }
+  c.globalAlpha = g.a;
+}
+function rays(c, n, r0, r1, w, rot = 0) {
+  for (let i = 0; i < n; i++) {
+    c.save();
+    c.rotate(rot + (i * TAU) / n);
+    c.beginPath();
+    c.moveTo(r0, -w / 2);
+    c.lineTo(r1, 0);
+    c.lineTo(r0, w / 2);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+}
+
+// ── 組合：積木炸開 ──
+const BRICK = ['#E8452C', '#FFC62E', '#3D66E4', '#F4F0E6'];
+function assemble(c, g) {
+  const { k, t, u } = g;
+  const rnd = rng(g.seed);
+  const split = of(k, 1, 1, 1, 2, 3); // 每塊再裂成幾乘幾
+  const far = of(k, 0.02, 0.05, 0.1, 0.2, 0.3);
+  const q = 0.36 / split;
+  for (let i = 0; i < 4; i++) {
+    const sx = i % 2 ? 1 : -1;
+    const sy = i < 2 ? -1 : 1;
+    for (let j = 0; j < split * split; j++) {
+      const ox = sx * 0.18 + ((j % split) - (split - 1) / 2) * q;
+      const oy = sy * 0.18 + (Math.floor(j / split) - (split - 1) / 2) * q;
+      const rot = (rnd() - 0.5) * of(k, 1.6, 0.5, 0.25, 2.4, 5) * u;
+      const drop = k ? 0 : 0.75 * t * t;
+      c.fillStyle = k === 0 ? '#5B5650' : k === 1 ? ['#8A4A3E', '#8C7440', '#4A598C', '#8F8B82'][i] : BRICK[(i + (split > 1 ? j : 0)) % 4];
+      box(c, ox * (1 + far * 4 * u) + (k === 1 ? 0.05 * sx * u : 0), oy * (1 + far * 4 * u) + drop, q * 0.94 * (1 - 0.35 * t * (k > 2)), q * 0.94 * (1 - 0.35 * t * (k > 2)), rot);
+    }
+  }
+  if (k >= 3) glitter(c, g, of(k, 0, 0, 0, 6, 18), [WHITE, GOLD, '#8FD0FF']);
+}
+
+// ── 鉛錘：敲響的銅鐘 ──
+function bob(c, g) {
+  const { k, t, u } = g;
+  const tone = of(k, '#6B645A', '#93835E', '#D9A94A', '#FFC93C', '#FFD75E');
+  if (k === 0) {
+    // 線斷掉，球掉下去
+    c.strokeStyle = tone;
+    c.lineWidth = 0.02;
+    c.beginPath();
+    c.moveTo(0, -0.5);
+    c.quadraticCurveTo(0.1 * u, -0.35, 0.04, -0.2);
+    c.stroke();
+    c.fillStyle = tone;
+    dot(c, 0, 0.1 + 0.6 * t * t, 0.13);
+    return c.fill();
+  }
+  const rings = of(k, 0, 1, 2, 3, 5);
+  for (let i = 0; i < rings; i++) {
+    const q = clamp(u * 1.15 - i * 0.13);
+    if (q <= 0) continue;
+    c.globalAlpha = g.a * (1 - q * 0.55);
+    c.strokeStyle = k === 4 ? [WHITE, '#FFE58A', GOLD, '#FF9A3D', '#FF7A59'][i] : k === 3 ? ['#FFE58A', GOLD, '#E89B2C'][i] : tone;
+    c.lineWidth = of(k, 0, 0.018, 0.028, 0.04, 0.05) * (1 - q * 0.4);
+    dot(c, 0, 0, 0.14 + q * of(k, 0, 0.16, 0.26, 0.4, 0.56));
+    c.stroke();
+  }
+  c.globalAlpha = g.a;
+  if (k >= 3) {
+    c.fillStyle = k === 4 ? '#FFF2B8' : '#FFD75E';
+    rays(c, of(k, 0, 0, 0, 8, 16), 0.2 + 0.12 * u, 0.2 + 0.5 * u, 0.05 * (1 - t), 0.2 * u);
+  }
+  const swing = g.calm ? 0 : Math.sin(t * 22) * (1 - t) * of(k, 0, 0.09, 0.05, 0.04, 0.03);
+  c.fillStyle = tone;
+  dot(c, swing, 0, 0.15);
+  c.fill();
+  if (k >= 2) {
+    c.fillStyle = k === 4 ? WHITE : '#FFF2CC';
+    dot(c, swing - 0.05, -0.05, 0.035);
+    c.fill();
+  }
+  if (k === 4) glitter(c, g, 14, [WHITE, '#FFF2B8', '#FF9A3D'], 0.06);
+}
+
+// ── 新古典 B：花開 ──
+function petals(c, n, r, w, color, line, rot) {
+  for (let i = 0; i < n; i++) {
+    c.save();
+    c.rotate(rot + (i * TAU) / n);
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(w, -r * 0.55, 0, -r);
+    c.quadraticCurveTo(-w, -r * 0.55, 0, 0);
+    c.fillStyle = color;
+    c.fill();
+    c.strokeStyle = line;
+    c.lineWidth = 0.012;
+    c.stroke();
+    c.restore();
+  }
+}
+function bloom(c, g) {
+  const { k, t, u } = g;
+  if (k === 0) {
+    const rnd = rng(g.seed);
+    for (let i = 0; i < 4; i++) {
+      c.save();
+      c.translate((rnd() - 0.5) * 0.6 + Math.sin(t * 6 + i) * 0.05, -0.15 + rnd() * 0.2 + 0.6 * t);
+      c.rotate(rnd() * TAU + t * 2);
+      petals(c, 1, 0.2, 0.09, '#6A625A', '#3A3632', 0);
+      c.restore();
+    }
+    return;
+  }
+  const line = k === 1 ? '#4D463F' : '#5A3A1C';
+  const open = lerp(0.6, 1, u);
+  if (k === 4) petals(c, 16, 0.6 * open, 0.13, '#FF8FA8', '#A33A55', -0.25 * u);
+  if (k >= 3) petals(c, of(k, 0, 0, 0, 10, 12), of(k, 0, 0, 0, 0.47, 0.47) * open, 0.13, k === 4 ? '#FFC62E' : '#FFD66B', line, 0.2 * u);
+  petals(c, of(k, 0, 3, 6, 8, 8), of(k, 0, 0.26, 0.34, 0.31, 0.31) * open, 0.12, of(k, '', '#8C8272', '#E3C98C', '#FFF3CF', WHITE), line, k === 1 ? 0.5 + 0.3 * u : -0.15 * u);
+  c.fillStyle = of(k, '', '#5E554A', '#B98A2E', '#E8862C', '#E8562C');
+  dot(c, 0, 0, 0.06);
+  c.fill();
+  if (k >= 3) glitter(c, g, of(k, 0, 0, 0, 6, 18), k === 4 ? [WHITE, '#FFF2B8', '#FFB3C4'] : ['#FFF2B8'], 0.055);
+}
+
+// ── 色塊推入：海報色帶掃過去 ──
+function poster(c, g) {
+  const { k, t, u } = g;
+  if (k === 0) {
+    c.fillStyle = '#3B4568';
+    return c.fillRect(-0.5, -0.1 + 0.7 * t * t, 1, 1);
+  }
+  const bands = of(k, [], ['#6D7694'], ['#3D66E4', '#8FB0FF'], ['#3D66E4', '#FFE14A', WHITE], ['#2F5BFF', '#FF6FA8', '#FFE14A', '#2FC79A', WHITE]);
+  c.save();
+  c.rotate(-Math.PI / 4);
+  const w = 1.5 / of(k, 1, 5, 4, 4, 5);
+  bands.forEach((color, i) => {
+    const q = clamp(u * 1.25 - i * 0.06);
+    const y = -0.75 + (i + (5 - bands.length) / 2) * w * (k === 4 ? 1 : 1.05);
+    c.fillStyle = color;
+    const dir = i % 2 ? 1 : -1;
+    c.fillRect(dir * lerp(0, 1.6, clamp((t - 0.3) / 0.7) ** 2) - 0.8, y, 1.6 * lerp(0.35, 1, q), w * 0.96);
+  });
+  c.restore();
+  if (k >= 3) {
+    c.fillStyle = k === 4 ? '#FFE14A' : WHITE;
+    dot(c, 0, 0, lerp(0.14, of(k, 0, 0, 0, 0.24, 0.34), u) * (1 - 0.5 * clamp((t - 0.5) / 0.5)));
+    c.fill();
+    if (k === 4) {
+      c.fillStyle = '#141312';
+      dot(c, 0, 0, 0.34 * u * 0.55 * (1 - t));
+      c.fill();
+      const rnd = rng(g.seed);
+      for (let i = 0; i < 14; i++) {
+        const a = rnd() * TAU;
+        const d = 0.2 + 0.42 * u * (0.5 + rnd() * 0.6);
+        c.fillStyle = bands[i % 5];
+        if (i % 3) box(c, Math.cos(a) * d, Math.sin(a) * d, 0.07, 0.07, rnd() * 4 + t * 5);
+        else {
+          dot(c, Math.cos(a) * d, Math.sin(a) * d, 0.04);
+          c.fill();
+        }
+      }
+    }
+  }
+}
+
+// ── 精密玩具：轉盤轉出彩色，撒彩紙 ──
+const TOY = ['#FF5A36', '#FFC62E', '#2FC79A', '#38B6FF', '#7A5CFF', '#FF6FA8'];
+function dial(c, g) {
+  const { k, t, u } = g;
+  const n = of(k, 0, 4, 6, 8, 12);
+  const R = of(k, 0.28, 0.28, 0.32, 0.38, 0.44);
+  const spin = g.calm ? 0 : of(k, 0, 0.4, 0.9, 1.8, 3) * u;
+  for (let i = 0; i < n; i++) {
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, R * lerp(0.75, 1, u), spin + (i * TAU) / n, spin + ((i + 0.94) * TAU) / n);
+    c.closePath();
+    c.fillStyle = k === 4 ? TOY[i % 6] : k === 3 ? ['#38B6FF', '#FFC62E', '#2FC79A', WHITE][i % 4] : k === 2 ? ['#7FA6D9', '#D5DEEA'][i % 2] : ['#8D8C88', '#B4B2AB'][i % 2];
+    c.fill();
+  }
+  c.fillStyle = k ? '#F4F0E6' : '#77736B';
+  dot(c, 0, 0, k ? 0.13 : 0.26);
+  c.fill();
+  // 指針：愈不準晃得愈厲害，MISS 垂下來
+  const nd = k === 0 ? lerp(0, Math.PI, out(clamp(t * 1.4))) : g.calm ? 0 : Math.sin(t * 30) * (1 - t) * of(k, 0, 0.7, 0.3, 0.1, 0);
+  c.save();
+  c.rotate(nd);
+  c.fillStyle = '#26272B';
+  c.fillRect(-0.02, -0.26, 0.04, 0.26);
+  c.restore();
+  const conf = of(k, 0, 0, 5, 14, 30);
+  const rnd = rng(g.seed);
+  for (let i = 0; i < conf; i++) {
+    const a = rnd() * TAU;
+    const d = 0.22 + (0.18 + rnd() * 0.34) * u;
+    c.fillStyle = TOY[i % 6];
+    box(c, Math.cos(a) * d, Math.sin(a) * d + 0.22 * t * t, 0.075, 0.035 + 0.02 * rnd(), rnd() * TAU + (g.calm ? 0 : t * 9));
+  }
+}
+
+// ── 會合：兩顆點撞出煙火 ──
+function orbit(c, g) {
+  const { k, t, u } = g;
+  if (k <= 1) {
+    c.fillStyle = k ? '#A79F92' : '#625D56';
+    for (const d of [-1, 1]) {
+      dot(c, d * (0.06 + 0.24 * u), -0.1 + (k ? -0.12 * Math.sin(Math.PI * t) : 0.7 * t * t), 0.06);
+      c.fill();
+    }
+    return;
+  }
+  const rings = of(k, 0, 0, 1, 2, 3);
+  for (let j = 0; j < rings; j++) {
+    const n = of(k, 0, 0, 8, 10, 12) + j * 2;
+    const R = (0.14 + 0.13 * j) + of(k, 0, 0, 0.12, 0.16, 0.2) * u;
+    const cols = k === 4 ? [[WHITE, '#FFF2B8'], [GOLD, '#FF9A3D'], ['#7FE0FF', '#FF8FC0']][j] : k === 3 ? [['#FFF2B8'], [GOLD]][j] : ['#D9C08A'];
+    for (let i = 0; i < n; i++) {
+      const a = (i * TAU) / n + (g.calm ? 0 : (j % 2 ? -1 : 1) * 0.9 * u);
+      const x = Math.cos(a);
+      const y = Math.sin(a);
+      c.strokeStyle = c.fillStyle = cols[i % cols.length];
+      c.lineWidth = 0.022;
+      c.lineCap = 'round';
+      c.globalAlpha = g.a * 0.5;
+      c.beginPath();
+      c.moveTo(x * R * lerp(0.95, 0.6, u), y * R * lerp(0.95, 0.6, u));
+      c.lineTo(x * R, y * R);
+      c.stroke();
+      c.globalAlpha = g.a;
+      dot(c, x * R, y * R, 0.034 * (1 - 0.4 * t));
+      c.fill();
+    }
+  }
+  c.fillStyle = k === 4 ? WHITE : '#FFE9B0';
+  star(c, 0, 0, of(k, 0, 0, 0.12, 0.22, 0.34) * (1 - t));
+}
+
+// ── 填滿：方塊一圈圈往外推 ──
+function fill(c, g) {
+  const { k, t, u } = g;
+  if (k <= 1) {
+    // 裂成兩半（POOR）／洩氣縮小（MISS）
+    c.fillStyle = k ? '#A89C84' : '#5F5A52';
+    const h = k ? 0.42 : 0.42 * (1 - 0.6 * u);
+    if (!k) return box(c, 0, 0.2 * u, h, h * (1 - 0.4 * u), 0);
+    for (const d of [-1, 1]) box(c, d * (0.115 + 0.05 * u), d * 0.03 * u, h / 2, h, d * 0.12 * u);
+    return;
+  }
+  const cols = of(k, 0, 0, ['#E8C878', '#8A6A2C'], ['#FFE58A', '#F2A93D', '#FFE58A', '#C97A22'], [WHITE, '#FF9A3D', '#FFF2B8', '#FF6FA8', GOLD, WHITE]);
+  for (let i = cols.length - 1; i >= 0; i--) {
+    const q = lerp(0.1, of(k, 0, 0, 0.62, 0.85, 1.15), clamp(u * 1.1 - 0.02)) * ((i + 1) / cols.length);
+    c.fillStyle = cols[i];
+    box(c, 0, 0, q, q, g.calm || k < 4 ? 0 : (i % 2 ? 1 : -1) * 0.12 * u);
+  }
+  if (k >= 3) {
+    c.fillStyle = WHITE;
+    const d = 0.3 + 0.14 * u;
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) star(c, a * d, b * d, of(k, 0, 0, 0, 0.09, 0.16) * (1 - 0.6 * t));
+    if (k === 4) glitter(c, g, 10, [WHITE, '#FFF2B8'], 0.05);
+  }
+}
+
+// ── 瞄準：命中靶心，靶子碎裂 ──
+function aim(c, g) {
+  const { k, t, u } = g;
+  if (k <= 1) {
+    // 打偏：彈孔在旁邊，框歪掉；MISS 框掉下去
+    c.save();
+    c.translate(0, k ? 0 : 0.6 * t * t);
+    c.rotate((k ? 0.18 : 0.4) * u);
+    c.strokeStyle = k ? '#A8935C' : '#645D50';
+    c.lineWidth = 0.05;
+    c.strokeRect(-0.27, -0.27, 0.54, 0.54);
+    c.restore();
+    if (k) {
+      c.fillStyle = '#C9BFA8';
+      dot(c, 0.33, -0.3, 0.05);
+      c.fill();
+    }
+    return;
+  }
+  const cols = of(k, 0, 0, ['#5C7BD6', PAPER], ['#3D66E4', WHITE, GOLD], ['#2F5BFF', WHITE, GOLD, WHITE, '#FF5A36']);
+  const n = cols.length;
+  const R = of(k, 0, 0, 0.3, 0.4, 0.5);
+  // 靶子裂成幾片往外飛
+  const parts = of(k, 0, 0, 1, 6, 10);
+  for (let p = 0; p < parts; p++) {
+    const a0 = (p * TAU) / parts + 0.3;
+    const mid = a0 + TAU / parts / 2;
+    const fly = parts > 1 ? 0.2 * u * u : 0;
+    c.save();
+    c.translate(Math.cos(mid) * fly, Math.sin(mid) * fly);
+    if (parts > 1 && !g.calm) c.rotate((p % 2 ? 1 : -1) * 0.25 * u * u);
+    for (let i = 0; i < n; i++) {
+      c.beginPath();
+      if (parts > 1) c.moveTo(0, 0);
+      c.arc(0, 0, (R * (n - i)) / n, a0, a0 + TAU / parts - (parts > 1 ? 0.03 : 0));
+      c.closePath();
+      c.fillStyle = cols[i];
+      c.fill();
+    }
+    c.restore();
+  }
+  c.fillStyle = k === 4 ? '#FFF6D0' : WHITE;
+  if (k >= 3) rays(c, of(k, 0, 0, 0, 8, 14), 0.05, of(k, 0, 0, 0, 0.42, 0.72) * lerp(0.5, 1, u), 0.07 * (1 - t), 0.2);
+  star(c, 0, 0, of(k, 0, 0, 0.12, 0.2, 0.34) * (1 - 0.8 * t));
+  if (k === 4) glitter(c, g, 12, [WHITE, GOLD, '#8FD0FF'], 0.055);
+}
+
+// ── 對焦：4×4 方塊翻面散開，撒亮片 ──
+function focus(c, g) {
+  const { k, t, u } = g;
+  const m = of(k, 4, 2, 4, 4, 4);
+  const pitch = of(k, 0.2, 0.2, 0.2, 0.23, 0.25);
+  const pal = of(k, ['#54474D'], ['#A3566E'], ['#4E7BE0', '#8DB4FF'], ['#2FC79A', '#B8E986', '#FFE14A'], ['#FF4F9B', '#FF8B3D', '#FFE14A', '#6BE08A', '#4FC3FF', '#B98CFF']);
+  const rnd = rng(g.seed);
+  for (let j = 0; j < m; j++)
+    for (let i = 0; i < m; i++) {
+      const x = (i - (m - 1) / 2) * pitch;
+      const y = (j - (m - 1) / 2) * pitch;
+      const late = Math.hypot(x, y) * 0.35; // 由中心往外一塊接一塊翻
+      const q = clamp((t - late) / 0.75);
+      const turn = g.calm || k < 2 ? 1 : Math.abs(Math.cos(q * Math.PI * of(k, 0, 0, 1, 1.5, 2)));
+      const push = 1 + of(k, 0.05, 0.25, 0.08, 0.22, 0.34) * u;
+      const w = pitch * 0.86 * (1 - 0.25 * t);
+      const jig = rnd();
+      c.fillStyle = k === 4 && turn < 0.35 ? WHITE : pal[(i + j + (k === 4 && q > 0.5 ? 2 : 0)) % pal.length];
+      c.globalAlpha = g.a * (k ? 1 : 0.7);
+      box(c, x * push, y * push + (k ? 0 : (0.3 + 0.5 * jig) * t * t), w * Math.max(0.06, turn), w, k === 1 || k === 0 ? (jig - 0.5) * 0.8 * u : 0);
+    }
+  c.globalAlpha = g.a;
+  const n = of(k, 0, 2, 5, 14, 34);
+  if (n) glitter(c, g, n, k === 4 ? [WHITE, '#FFF2B8', GOLD, '#FFD0E4'] : [WHITE, '#EFFFD8'], of(k, 0, 0.045, 0.055, 0.065, 0.075));
+}
+
+// ── 干涉：黑白射線加上印刷套色錯位 ──
+function opart(c, g) {
+  const { k, t, u } = g;
+  if (k === 0) {
+    c.fillStyle = '#6A6A6A';
+    for (let i = 0; i < 5; i++) c.fillRect(-0.4, -0.3 + i * 0.15 + (0.5 - i * 0.06) * t * t, 0.8, 0.03);
+    return;
+  }
+  const n = of(k, 0, 4, 8, 12, 18);
+  const R = of(k, 0, 0.3, 0.42, 0.56, 0.75);
+  const sectors = (color, rot, r, m = n) => {
+    c.fillStyle = color;
+    c.beginPath();
+    for (let i = 0; i < m; i++) {
+      c.moveTo(0, 0);
+      c.arc(0, 0, r, rot + (i * TAU) / m, rot + ((i + 0.5) * TAU) / m);
+      c.closePath();
+    }
+    c.fill();
+  };
+  const rot = g.calm ? 0 : 0.5 * u;
+  if (k === 4) {
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    sectors('#00B7E8', rot + 0.1 * u, R);
+    sectors('#F0208C', rot - 0.1 * u, R);
+    sectors('#D8C400', rot, R);
+    c.restore();
+  } else sectors(of(k, '', '#8C8C8C', '#CFCFCF', WHITE), rot, R);
+  // 中央反向轉的一層
+  c.fillStyle = INK;
+  dot(c, 0, 0, R * 0.5);
+  c.fill();
+  sectors(of(k, '', '#8C8C8C', '#E6E6E6', WHITE, WHITE), -rot * 1.4, R * 0.48);
+  if (k >= 3) {
+    c.fillStyle = INK;
+    dot(c, 0, 0, R * 0.2);
+    c.fill();
+    c.fillStyle = WHITE;
+    dot(c, 0, 0, R * 0.2 * u);
+    c.fill();
+  }
+}
+
+// ── 光圈：葉片彈開，光灑出來 ──
+function iris(c, g) {
+  const { k, t, u } = g;
+  const open = of(k, 0, 0.1, 0.2, 0.34, 0.52) * (k ? u : 1);
+  if (k >= 1) {
+    c.fillStyle = of(k, '', '#9A7A55', '#F0B45E', '#FFD98A', '#FFF3CF');
+    c.fillRect(-0.5, -0.5, 1, 1);
+    if (k >= 3) {
+      c.fillStyle = WHITE;
+      rays(c, 12, 0, 0.75, k === 4 ? 0.16 : 0.09, g.calm ? 0 : 0.4 * u);
+    }
+  }
+  // 六片葉片繞著開口轉開
+  const rot = (g.calm ? 0 : of(k, -0.2, 0.2, 0.4, 0.8, 1.2) * u) - Math.PI / 2;
+  const cols = of(k, ['#2E2320', '#3A2C27'], ['#5B4334', '#6E523F'], ['#8A4A28', '#A45C33'], ['#B4552A', '#CF6A33'], ['#D9622B', '#F0853C']);
+  for (let i = 0; i < 6; i++) {
+    const v = rot + ((i + 1) * TAU) / 6;
+    const a = rot + (i * TAU) / 6 + TAU / 3;
+    const b = a + TAU / 6;
+    const vx = Math.cos(v) * open;
+    const vy = Math.sin(v) * open;
+    c.beginPath();
+    c.moveTo(vx, vy);
+    c.lineTo(vx + Math.cos(a) * 2, vy + Math.sin(a) * 2);
+    c.lineTo(vx + Math.cos(b) * 2, vy + Math.sin(b) * 2);
+    c.closePath();
+    c.fillStyle = cols[i % 2];
+    c.fill();
+    c.strokeStyle = 'rgba(20,19,18,0.5)';
+    c.lineWidth = 0.012;
+    c.stroke();
+  }
+  // 鏡頭光斑：沿對角線的一串六角形
+  const ghosts = of(k, 0, 0, 1, 3, 6);
+  for (let i = 0; i < ghosts; i++) {
+    const d = (i - (ghosts - 1) / 2) * 0.17 * lerp(0.6, 1.1, u);
+    c.save();
+    c.globalAlpha = g.a * 0.62;
+    c.translate(d, -d * 0.8);
+    c.beginPath();
+    for (let j = 0; j < 6; j++) c.lineTo(Math.cos((j * TAU) / 6) * (0.05 + 0.03 * (i % 3)), Math.sin((j * TAU) / 6) * (0.05 + 0.03 * (i % 3)));
+    c.closePath();
+    c.fillStyle = k === 4 ? ['#7FE0FF', '#FFF2B8', '#FF8FC0', '#9BFFB0', '#FFD75E', '#C6A6FF'][i] : '#FFF2B8';
+    c.fill();
+    c.restore();
+  }
+  if (k === 4) glitter(c, g, 12, [WHITE, '#FFF2B8'], 0.06);
+}
+
+/** Marker id → { 動效, 五種判定的底色（MISS → PERFECT） } */
+const ART = {
+  'assemble-x': [assemble, ['#1C1A19', '#24211F', '#2E2A3A', '#2B3A78', '#FFE9A8']],
+  'bob-plus-x': [bob, ['#1C1A19', '#26231E', '#3A2F1C', '#6A4A14', '#B8730F']],
+  'score-b-x': [bloom, ['#1C1A19', '#2A2622', '#4A3E2A', '#8A6A2C', '#FFE3A0']],
+  'poster-a-x': [poster, ['#1C1A19', '#7D7C7C', '#A9B2C8', '#C6D6F8', WHITE]],
+  'dial-plus-x': [dial, ['#33322F', '#83817C', '#AEB6BE', '#A9DDF5', WHITE]],
+  'orbit-plus-x': [orbit, ['#1C1A19', '#221F1D', '#2B241C', '#4A3412', '#7A4A0C']],
+  'fill-x': [fill, ['#1C1A19', '#26221E', '#3A2E1A', '#6A4A14', '#FFB52E']],
+  'aim-x': [aim, ['#1C1A19', '#2A261E', '#2A3352', '#8A6414', '#FFC94F']],
+  'focus-x': [focus, ['#1C1A19', '#26191F', '#1B2545', '#123F37', '#B23A86']],
+  'opart-a-x': [opart, ['#0B0B0B', '#0B0B0B', '#0B0B0B', '#0B0B0B', '#0B0B0B']],
+  iris: [iris, ['#141312', '#141312', '#141312', '#141312', '#141312']],
+};
+
+/**
+ * 畫某個 Marker 的命中動效。沒有自己動效的 Marker 回傳 false（改用共用的命中回饋）。
+ * @param o { cutAt 提前結束的秒數, calm 減少動態, next 同一格是否已有下一顆 }
+ */
+function drawReaction(ctx, r, id, n, o = {}) {
+  const art = ART[id];
+  const k = RANK[n.result];
+  if (!art || k == null) return false;
+  if (n.age >= DUR) return true;
+  // 下一顆逼近時在 60ms 內退掉，不硬切
+  const cut = o.cutAt == null || o.cutAt === Infinity ? 1 : clamp((o.cutAt - n.age) / 0.06);
+  if (cut <= 0) return true;
+  const t = clamp(n.age / DUR);
+  const a = (1 - clamp((t - 0.5) / 0.5) ** 1.5) * cut * (o.next ? 0.5 : 1);
+  const g = { k, t: o.calm ? Math.min(t, 0.25) : t, u: o.calm ? 0.6 : out(t), a, calm: !!o.calm, seed: (Math.abs(Math.floor(Number(n.id) || 0)) + 1) * 13 + k };
+  ctx.save();
+  rr(ctx, r.x, r.y, r.s, r.s, r.s * 0.09); // 和其他 Marker 的底板同一個圓角
+  ctx.clip();
+  // 底色：前 0.12 秒最亮，之後往黑退
+  const heat = 1 - clamp((n.age - 0.08) / 0.26);
+  ctx.globalAlpha *= a;
+  ctx.fillStyle = INK;
+  ctx.fillRect(r.x, r.y, r.s, r.s);
+  const base = ctx.globalAlpha;
+  ctx.globalAlpha = base * lerp(0.12, 1, heat);
+  ctx.fillStyle = art[1][k];
+  ctx.fillRect(r.x, r.y, r.s, r.s);
+  ctx.globalAlpha = base;
+  g.a = base;
+  ctx.translate(r.x + r.s / 2, r.y + r.s / 2);
+  ctx.scale(r.s, r.s);
+  art[0](ctx, g);
+  // 0.18 秒後整體壓暗：碎片還看得到，但不搶隔壁的下一顆
+  const shade = 0.5 * clamp((n.age - 0.18) / 0.16);
+  if (shade > 0) {
+    ctx.globalAlpha = base * shade;
+    ctx.fillStyle = INK;
+    ctx.fillRect(-0.5, -0.5, 1, 1);
+  }
+  // 命中的第一下：白光，只有 GREAT 以上
+  const flash = o.calm ? 0 : of(k, 0, 0, 0, 0.22, 0.6) * (1 - clamp(n.age / 0.07));
+  if (flash > 0) {
+    ctx.globalAlpha = base * flash;
+    ctx.fillStyle = WHITE;
+    ctx.fillRect(-0.5, -0.5, 1, 1);
+  }
+  ctx.restore();
+  return true;
+}
+
+/** 有自己動效的 Marker：設定裡共用的「命中回饋」對它不生效 */
+const hasReaction = (id) => !!ART[id];
+
+return { drawReaction, hasReaction };
+})();
 // ── src/marker/layer.js ──
 __m['src/marker/layer.js'] = (() => {
 // Stage 03：Marker 圖層。疊在任何 Stage 00 主題的格子上，把一格拆成七個獨立的視覺任務：
@@ -4783,6 +5348,7 @@ const { drawPlate } = __m['src/marker/mechanisms.js'];
 const { MARKER_BY_ID, DEFAULT_MARKER } = __m['src/marker/lineup.js'];
 const { drawPress, drawHit } = __m['src/marker/feedback.js'];
 const { drawJudgment } = __m['src/marker/judge.js'];
+const { drawReaction } = __m['src/marker/reactions.js'];
 const { drawTouch } = __m['src/marker/touch.js'];
 const MK_DEFAULT = Object.freeze({
   anticip: DEFAULT_MARKER, // lineup.js 的 id
@@ -4853,14 +5419,17 @@ function drawCellLayer(ctx, r, cell, mk, env = {}) {
     mech.draw(ctx, r, P.pend[i], o);
     ctx.restore();
   }
-  if (P.newest && mech.ownFeedback) {
-    // 提案原版與加強版有自己的命中、MISS 動畫
+  // 每種 Marker 自己的命中動效（reactions.js）；沒有的才用 Marker 內建的動畫（OTAMA 的表情）或共用回饋
+  const calm = mk.lowFlash || env.reduceMotion;
+  if (P.newest && drawReaction(ctx, r, mech.id, P.newest, { cutAt: P.cutAt, calm, next: !!P.nearest })) {
+    // 已經畫好
+  } else if (P.newest && mech.ownFeedback) {
     if (P.newest.age < Math.min(0.5, P.cutAt)) {
       ctx.save();
       mech.draw(ctx, r, P.newest, o);
       ctx.restore();
     }
-  } else if (P.newest) drawHit(ctx, r, P.newest, mk.feedback, { cutAt: P.cutAt, lowFlash: mk.lowFlash || env.reduceMotion });
+  } else if (P.newest) drawHit(ctx, r, P.newest, mk.feedback, { cutAt: P.cutAt, lowFlash: calm });
   const badge = judgeOn && (P.judgment.compact || mech.faceJudge); // 用表情回應的 Marker：判定只留角落徽章，不蓋住臉
   if (judgeOn && !badge) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, alpha: P.nearest ? 0.92 : 1 });
   if (P.nearest) {
