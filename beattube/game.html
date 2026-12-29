@@ -361,6 +361,21 @@ body.game .sheet .labs { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-
 body.game .sheet .labs a { padding: 8px 0; text-decoration: none; color: var(--mute); }
 
 /* ───── 成績卡 ───── */
+/* 回到遊戲：點一下（整片都算）把聲音打開 */
+#wake { position: absolute; inset: 0; z-index: 60; }
+#wake::before { content: ''; position: absolute; inset: 0; background: var(--s-hood); opacity: 0.9; }
+#wake button {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: var(--s-go-ink);
+  display: flex; align-items: center; justify-content: center; user-select: none; -webkit-user-select: none;
+}
+#wake span {
+  width: 148px; height: 148px; border-radius: calc(148px * var(--s-radius)); background: var(--s-go);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font: 600 15px/1 var(--s-font); letter-spacing: 0.12em;
+}
+#wake svg { width: 60px; height: 60px; }
+#wake button:active span { transform: scale(0.95); }
+#wake button:focus-visible { outline: none; }
+#wake button:focus-visible span { box-shadow: 0 0 0 4px var(--s-ink); }
 #cardView { position: absolute; inset: 0; z-index: 25; background: rgba(20, 19, 18, 0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 #cardView img { box-shadow: 0 0 0 1px rgba(244, 240, 230, 0.35); max-width: min(82vw, 520px); max-height: calc(var(--app-h) - 150px); -webkit-touch-callout: default; }
 #cardView div { display: flex; gap: 18px; }
@@ -395,6 +410,7 @@ body.game .sheet input[type='range']::-moz-range-thumb { width: 22px; height: 22
     <button type="button" id="skip" aria-label="直接看結果" hidden></button>
     <div id="wipe" hidden></div>
     <div id="cardView" role="dialog" aria-modal="true" aria-label="成績卡" hidden></div>
+    <div id="wake" role="dialog" aria-modal="true" aria-label="開聲音" hidden><button type="button"></button></div>
     <p id="live" aria-live="polite"></p>
 
     <aside id="settings" class="sheet" hidden>
@@ -7744,6 +7760,7 @@ class AudioEngine {
     this.stale = false; // 目前的 AudioContext 不可信：下一次手勢重建
     this.busy = () => false; // 正在演奏時不可重建
     this.onReady = null; // 音訊（重新）可以播放時呼叫
+    this.onAsk = null; // 需要玩家點一下才能確定有聲音時呼叫
   }
 
   setHitOptions(mk) {
@@ -7760,7 +7777,9 @@ class AudioEngine {
       this.stale = false;
       this.lastHit = this.lastKnock = -1; // 新的 AudioContext 時間從 0 開始
       ctx.onstatechange = () => {
-        if (ctx === this.ctx && ctx.state === 'running' && this.onReady) this.onReady();
+        if (ctx !== this.ctx) return;
+        if (ctx.state !== 'running') this.verify(); // 沒有離開畫面也可能被中斷（來電、Siri、切換耳機）
+        else if (this.onReady) this.onReady();
       };
       this.master = ctx.createGain();
       this.music = ctx.createGain();
@@ -7799,9 +7818,8 @@ class AudioEngine {
   // 狀態是 running 但時間不動或沒有聲音。所以回來時先「暫停再恢復」，下一次手勢再換一個新的。
 
   /** 掛上生命週期監聽。busy()：正在演奏，不可更換 AudioContext；onReady()：可以（重新）播放音樂了 */
-  watch({ busy, onReady }) {
-    this.busy = busy;
-    this.onReady = onReady;
+  watch({ busy, onReady, onAsk }) {
+    Object.assign(this, { busy, onReady, onAsk });
     // capture：比按鈕自己的處理先執行，按鈕按下去時音訊已經準備好
     for (const t of ['touchend', 'click', 'keydown']) window.addEventListener(t, () => this.gesture(), { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => !document.hidden && this.comeBack());
@@ -7829,6 +7847,7 @@ class AudioEngine {
     if (!ctx) return;
     if (isIOS()) {
       this.stale = true;
+      if (this.onAsk) this.onAsk(); // 有沒有聲音查不出來，所以每次回來都請玩家點一下
       await Promise.race([ctx.suspend().catch(() => {}), wait(300)]);
       if (ctx !== this.ctx || document.hidden) return;
     }
@@ -7836,15 +7855,26 @@ class AudioEngine {
     this.verify();
   }
 
-  /** 確認時間真的在走；沒有就標成不可信 */
+  /** 確認時間真的在走；沒有就標成不可信，請玩家點一下 */
   async verify() {
     const ctx = this.ctx;
     await wait(300);
     const t = ctx.currentTime;
     await wait(300);
     if (ctx !== this.ctx || document.hidden) return;
-    if (ctx.state !== 'running' || ctx.currentTime === t) this.stale = true;
-    else if (this.onReady) this.onReady();
+    if (ctx.state !== 'running' || ctx.currentTime === t) {
+      this.stale = true;
+      if (this.onAsk) this.onAsk();
+    } else if (this.onReady) this.onReady();
+  }
+
+  /** 在手勢之後呼叫：等到時間真的開始走，回傳有沒有成功（最多等 ms） */
+  async opened(ms = 1500) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (const end = performance.now() + ms; performance.now() < end; await wait(40)) if (ctx.state === 'running' && ctx.currentTime > t) return true;
+    if (ctx === this.ctx) this.stale = true;
+    return false;
   }
 
   setVolumes(v) {
@@ -8294,6 +8324,7 @@ const ICONS = {
   keyboard: svg('<path d="M2 6H22V18H2ZM5 9V11H7V9ZM9 9V11H11V9ZM13 9V11H15V9ZM17 9V11H19V9ZM7 13V15H17V13Z" fill-rule="evenodd"/>'),
   note: svg('<path d="M10 3H13Q14 7 19 8V11Q15 10.500 13 8.500V17.500A4 3.500 0 1 1 10 14.200Z"/>'),
   tap: svg('<path d="M5 5H19V19H5ZM8 8V16H16V8Z" fill-rule="evenodd"/><path d="M11 0H13V3H11ZM11 21H13V24H11ZM0 11H3V13H0ZM21 11H24V13H21Z"/>'),
+  sound: svg('<path d="M2 9H6L11 4V20L6 15H2ZM14 8.500L16 7Q19.500 12 16 17L14 15.500Q16.500 12 14 8.500ZM18 5.500L20 4Q25 12 20 20L18 18.500Q22 12 18 5.500Z" transform="translate(-.3 0)"/>'),
   mute: svg('<path d="M3 9H7L12 4V20L7 15H3ZM15 9L16.500 7.500L22 14.500L20.500 16ZM20.500 7.500L22 9L16.500 16L15 14.500Z"/>'),
   slow: svg('<path d="M9 5L16 12L9 19L7 17L12 12L7 7Z"/>'),
   fast: svg('<path d="M2 5L9 12L2 19L0 17L5 12L0 7ZM10 5L17 12L10 19L8 17L13 12L8 7ZM18 5L25 12L18 19L16 17L21 12L16 7Z" transform="scale(.94)"/>'),
@@ -9357,6 +9388,7 @@ async function wipe(from, swap, to) {
 function enter(screen) {
   state.screen = screen;
   state.leaving = false;
+  if (screen === 'pause') wake(false); // 暫停畫面本來就要點一下才繼續，那一下就會打開聲音
   if (screen !== 'select') preview.stop(); // 試聽只屬於選歌畫面
   document.body.dataset.screen = screen;
   $('hood').hidden = !['select', 'finale', 'result'].includes(screen);
@@ -9563,7 +9595,7 @@ player.decorate = (F) => {
       for (const i of [c, GRID.cols + c]) if (padEl(i)?.firstChild) padEl(i).firstChild.style.transform = hop ? `translateY(${-hop}%)` : '';
     }
   } else if (state.screen === 'looks') {
-    beatNow = beat.tick();
+    beatNow = $('wake').hidden ? beat.tick() : beat.at(performance.now());
     beat.fill(F, beatNow + (settings.visualOffsetMs || 0), lead, loopOf(GRID.rows, GRID.cols));
     F.cells.forEach((c, i) => {
       const a = (performance.now() - (presses[i] ?? -1e9)) / 1000;
@@ -9689,11 +9721,35 @@ function loadMusic(pkg) {
 
 /** 選歌時試聽最精彩的一段 */
 function startPreview() {
-  if (state.screen !== 'select' || state.leaving || !state.buffer || document.hidden) return;
+  if (state.screen !== 'select' || state.leaving || !state.buffer || document.hidden || !$('wake').hidden) return;
   const best = state.pkg.sections.reduce((a, b) => (b.energy > (a ? a.energy : -1) ? b : a), null);
   preview.play(state.buffer, best ? best.startMs / 1000 : 0);
 }
-audio.watch({ busy: () => ['play', 'countdown', 'resuming'].includes(player.status), onReady: startPreview });
+audio.watch({ busy: () => ['play', 'countdown', 'resuming'].includes(player.status), onReady: startPreview, onAsk: () => wake(true) });
+
+// ───────── 回到遊戲：點一下打開聲音 ─────────
+// 瀏覽器沒有「喇叭權限」可以要，只認玩家的手勢。iPhone 回來後有沒有聲音程式查不出來，所以每次都請玩家點這一下，
+// 在這個手勢裡換一個全新的 AudioContext（AudioEngine.gesture 比按鈕先執行）。
+let opener = null;
+function wake(show) {
+  const el = $('wake');
+  if (el.hidden === !show || (show && (!audio.ctx || ['play', 'pause'].includes(state.screen)))) return;
+  el.hidden = !show;
+  if (show) {
+    preview.stop();
+    beat.mute();
+    opener = document.activeElement;
+    el.firstChild.focus({ preventScroll: true });
+  } else if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+}
+$('wake').firstChild.innerHTML = `<span>${ICONS.sound}開聲音</span>`;
+$('wake').firstChild.addEventListener('click', async () => {
+  const ok = await audio.opened();
+  if (!ok || $('wake').hidden || document.hidden) return; // 沒打開：留著，再點一次會再換一個新的
+  wake(false);
+  audio.hit('perfect'); // 聽得到這一聲，就是真的打開了
+  startPreview();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     preview.stop();
@@ -9753,6 +9809,7 @@ function begin(opts) {
   toStage(player.level.chart.layout);
   applyKeymap(player.level.chart.layout.id);
   player.start(opts);
+  if (!$('wake').hidden) player.pause(); // 還沒點開聲音，不要先開始
 }
 
 function restart() {
@@ -9956,6 +10013,10 @@ function press(i) {
   p.act(padEl(i));
 }
 window.addEventListener('keydown', (e) => {
+  if (!$('wake').hidden) {
+    if (e.key === 'Tab') e.preventDefault();
+    return;
+  }
   if (player.keyboard.capture || e.repeat || e.metaKey || e.ctrlKey || e.altKey || wiping) return;
   if (!$('settings').hidden) {
     if (e.code === 'Escape') $('closeSettings').click();
@@ -10061,8 +10122,17 @@ function drawDisc() {
   drawRing(ctx, size, state.density, pos == null ? -1 : (pos * 1000) / state.pkg.song.durationMs, { played: skin.ink, rest: skin.mute }, 1 - (1 - morph) ** 3);
 }
 
+let lastTs = 0;
+let backAt = 0;
+document.addEventListener('visibilitychange', () => (backAt = performance.now()));
 function loop(ts) {
   requestAnimationFrame(loop);
+  // 有些 App 內的瀏覽器離開時不會通知網頁：畫面停了很久，就當作離開過
+  if (lastTs && ts - lastTs > 2500 && performance.now() - backAt > 2500) {
+    player.interrupt();
+    audio.comeBack();
+  }
+  lastTs = ts;
   const now = player.frame(ts);
   place();
   const s = state.screen;

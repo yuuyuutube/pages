@@ -7936,6 +7936,7 @@ class AudioEngine {
     this.stale = false; // 目前的 AudioContext 不可信：下一次手勢重建
     this.busy = () => false; // 正在演奏時不可重建
     this.onReady = null; // 音訊（重新）可以播放時呼叫
+    this.onAsk = null; // 需要玩家點一下才能確定有聲音時呼叫
   }
 
   setHitOptions(mk) {
@@ -7952,7 +7953,9 @@ class AudioEngine {
       this.stale = false;
       this.lastHit = this.lastKnock = -1; // 新的 AudioContext 時間從 0 開始
       ctx.onstatechange = () => {
-        if (ctx === this.ctx && ctx.state === 'running' && this.onReady) this.onReady();
+        if (ctx !== this.ctx) return;
+        if (ctx.state !== 'running') this.verify(); // 沒有離開畫面也可能被中斷（來電、Siri、切換耳機）
+        else if (this.onReady) this.onReady();
       };
       this.master = ctx.createGain();
       this.music = ctx.createGain();
@@ -7991,9 +7994,8 @@ class AudioEngine {
   // 狀態是 running 但時間不動或沒有聲音。所以回來時先「暫停再恢復」，下一次手勢再換一個新的。
 
   /** 掛上生命週期監聽。busy()：正在演奏，不可更換 AudioContext；onReady()：可以（重新）播放音樂了 */
-  watch({ busy, onReady }) {
-    this.busy = busy;
-    this.onReady = onReady;
+  watch({ busy, onReady, onAsk }) {
+    Object.assign(this, { busy, onReady, onAsk });
     // capture：比按鈕自己的處理先執行，按鈕按下去時音訊已經準備好
     for (const t of ['touchend', 'click', 'keydown']) window.addEventListener(t, () => this.gesture(), { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => !document.hidden && this.comeBack());
@@ -8021,6 +8023,7 @@ class AudioEngine {
     if (!ctx) return;
     if (isIOS()) {
       this.stale = true;
+      if (this.onAsk) this.onAsk(); // 有沒有聲音查不出來，所以每次回來都請玩家點一下
       await Promise.race([ctx.suspend().catch(() => {}), wait(300)]);
       if (ctx !== this.ctx || document.hidden) return;
     }
@@ -8028,15 +8031,26 @@ class AudioEngine {
     this.verify();
   }
 
-  /** 確認時間真的在走；沒有就標成不可信 */
+  /** 確認時間真的在走；沒有就標成不可信，請玩家點一下 */
   async verify() {
     const ctx = this.ctx;
     await wait(300);
     const t = ctx.currentTime;
     await wait(300);
     if (ctx !== this.ctx || document.hidden) return;
-    if (ctx.state !== 'running' || ctx.currentTime === t) this.stale = true;
-    else if (this.onReady) this.onReady();
+    if (ctx.state !== 'running' || ctx.currentTime === t) {
+      this.stale = true;
+      if (this.onAsk) this.onAsk();
+    } else if (this.onReady) this.onReady();
+  }
+
+  /** 在手勢之後呼叫：等到時間真的開始走，回傳有沒有成功（最多等 ms） */
+  async opened(ms = 1500) {
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (const end = performance.now() + ms; performance.now() < end; await wait(40)) if (ctx.state === 'running' && ctx.currentTime > t) return true;
+    if (ctx === this.ctx) this.stale = true;
+    return false;
   }
 
   setVolumes(v) {
