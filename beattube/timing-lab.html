@@ -906,6 +906,11 @@ function shared(ctx) {
   };
 }
 
+/** 手指敲在按鈕上的「叩」：重播時沒有真的手指，用這個補上。音高略有不同，連打才不會像機器 */
+function makeKnocks(ctx) {
+  return [470, 510, 445, 535].map((f, i) => render(ctx, 0.075, 0.42, (t, hp, raw) => sin(f, t) * ex(t, 0.013) + sin(f * 0.46, t) * ex(t, 0.02) * 0.7 + sin(f * 2.3, t) * ex(t, 0.005) * 0.4 + raw * ex(t, 0.002) * 0.3, 21 + i));
+}
+
 function makeHitSchemes(ctx) {
   const common = shared(ctx);
   return {
@@ -916,23 +921,24 @@ function makeHitSchemes(ctx) {
   };
 }
 
-return { HIT_SCHEMES, makeHitSchemes };
+return { HIT_SCHEMES, makeKnocks, makeHitSchemes };
 })();
 // ── src/audio/engine.js ──
 __m['src/audio/engine.js'] = (() => {
 // 音訊引擎：AudioContext 生命週期、音量匯流排、音檔解碼與播放、打擊音效。
 //
 //   master ─┬─ music（歌曲、Bench 伴奏）
-//           └─ sfx → compressor（打擊音效；同押時不疊加爆音）
+//           └─ sfx → compressor（打擊音效；同押時不疊加爆音）← 重播的敲擊聲（不受打擊音量影響）
 
 const { Synth } = __m['src/audio/synth.js'];
-const { makeHitSchemes } = __m['src/audio/hitsfx.js'];
+const { makeHitSchemes, makeKnocks } = __m['src/audio/hitsfx.js'];
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.synth = new Synth();
     this.volumes = { master: 0.9, music: 0.85, sfx: 0.6 };
     this.lastHit = -1;
+    this.lastKnock = -1;
     this.stats = { hitsPlayed: 0, hitsMerged: 0 };
     // Stage 03：打擊音效方案與開關（由 Marker 設定檔決定，鍵盤與 iPad 可以不同）
     this.hitOpts = { scheme: 'click', grade: true, miss: false, fastSlow: false };
@@ -961,11 +967,13 @@ class AudioEngine {
       comp.release.value = 0.08;
       this.music.connect(this.master);
       this.sfx.connect(comp).connect(this.master);
+      this.comp = comp;
       this.master.connect(ctx.destination);
       this.applyVolumes();
       this.synth.attach(ctx);
       this.hitBufs = makeHitBuffers(ctx);
       this.schemes = makeHitSchemes(ctx);
+      this.knocks = makeKnocks(ctx);
       // iOS：在手勢中播放一個無聲取樣，確保輸出真正開啟
       const b = ctx.createBuffer(1, 1, ctx.sampleRate);
       const s = ctx.createBufferSource();
@@ -1054,12 +1062,24 @@ class AudioEngine {
     this.play(this.schemes.click.miss, this.ctx.currentTime);
   }
 
-  play(buf, when) {
+  /**
+   * 重播的敲擊聲：代替當時手指敲在按鈕上的聲音，每一次按下都有（含空按）。
+   * 那是動作本身的聲音，不是判定音效，所以打擊音效關閉或音量為 0 時也照樣播放。
+   */
+  knock(cell = 0) {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastKnock < 0.018) return; // 同押合併成一聲
+    this.lastKnock = now;
+    this.play(this.knocks[cell % this.knocks.length], now, this.comp);
+  }
+
+  play(buf, when, out = this.sfx) {
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const g = this.ctx.createGain();
     g.gain.value = 1;
-    src.connect(g).connect(this.sfx);
+    src.connect(g).connect(out);
     src.start(when);
     src.onended = () => g.disconnect();
     return g;
