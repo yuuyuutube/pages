@@ -4631,7 +4631,291 @@ const iris = {
   },
 };
 
-return { mix, drawTouch, aimX, focusX, iris };
+return { cueOf, fadeOf, mix, drawTouch, aimX, focusX, iris };
+})();
+// ── src/marker/otama.js ──
+__m['src/marker/otama.js'] = (() => {
+// OTAMA：我們自己的 OTAMA 小人（圓頭、點點眼、一條線的嘴、頭上一根捲芽）當 Marker。
+// 倒著睡著的臉從下面冒出來，一路等速轉正、長大；站正、睜眼、張嘴唱出來的瞬間就是打擊點。
+// 打中之後用表情告訴你打得多準；FAST 眼睛往左看、SLOW 往右看（和格內判定的左右一致）。
+
+const { clamp, lerp, TAU, rr, progress } = __m['src/render/kit.js'];
+const { cueOf, fadeOf, mix } = __m['src/marker/touch.js'];
+const EYE = '#1A1210';
+const MOUTH = '#8E1F2B';
+const TONGUE = '#F2707A';
+const LEAF = '#2FA36B';
+
+/** 臉：以頭的中心為原點、R 為半徑 */
+function face(ctx, R, f) {
+  // 捲芽：指針。完成的瞬間長出兩片葉子
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const sprout = (w, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(0, -R * 0.94);
+    if (f.leaf) ctx.lineTo(0, -R * 1.16);
+    else ctx.bezierCurveTo(0, -R * 1.34, R * 0.34, -R * 1.42, R * 0.28, -R * 1.18);
+    ctx.stroke();
+  };
+  sprout(R * 0.3, f.edge);
+  if (f.leaf) {
+    for (const d of [-1, 1]) {
+      ctx.save();
+      ctx.translate(d * R * 0.24, -R * 1.2);
+      ctx.rotate(d * -0.38 * f.leaf);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, R * 0.27 * f.leaf, R * 0.14, 0, 0, TAU);
+      ctx.strokeStyle = f.edge;
+      ctx.lineWidth = R * 0.12;
+      ctx.stroke();
+      ctx.fillStyle = f.sprout;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  sprout(R * 0.14, f.sprout);
+  // 頭
+  ctx.beginPath();
+  ctx.ellipse(0, 0, R * (f.sx || 1), R * (f.sy || 1), 0, 0, TAU);
+  ctx.fillStyle = f.skin;
+  ctx.fill();
+  ctx.strokeStyle = f.edge;
+  ctx.lineWidth = R * 0.09;
+  ctx.stroke();
+  if (f.shade) {
+    // 臉色發青：額頭一片陰影
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = f.shade;
+    ctx.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 0.86);
+    ctx.restore();
+  }
+  if (f.cheek) {
+    ctx.fillStyle = f.cheek;
+    for (const d of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(d * R * 0.68, R * 0.12, R * 0.17, R * 0.1, 0, 0, TAU);
+      ctx.fill();
+    }
+  }
+  // 眼睛
+  ctx.fillStyle = EYE;
+  ctx.strokeStyle = EYE;
+  ctx.lineWidth = R * 0.1;
+  const ex = R * 0.38;
+  const ey = -R * 0.2;
+  const look = (f.look || 0) * R * 0.13;
+  for (const d of [-1, 1]) {
+    ctx.beginPath();
+    if (f.eyes === 'sleep') {
+      ctx.arc(d * ex, ey - R * 0.05, R * 0.15, 0.12 * Math.PI, 0.88 * Math.PI);
+      ctx.stroke();
+    } else if (f.eyes === 'joy') {
+      ctx.arc(d * ex, ey + R * 0.1, R * 0.18, 1.1 * Math.PI, 1.9 * Math.PI);
+      ctx.stroke();
+    } else if (f.eyes === 'cross') {
+      const q = R * 0.13;
+      ctx.moveTo(d * ex - q, ey - q);
+      ctx.lineTo(d * ex + q, ey + q);
+      ctx.moveTo(d * ex + q, ey - q);
+      ctx.lineTo(d * ex - q, ey + q);
+      ctx.stroke();
+    } else if (f.eyes === 'sad') {
+      ctx.moveTo(d * ex - d * R * 0.16, ey - R * 0.08);
+      ctx.lineTo(d * ex + d * R * 0.16, ey + R * 0.08);
+      ctx.stroke();
+    } else {
+      const er = R * (f.eyes === 'big' ? 0.15 : 0.11);
+      ctx.ellipse(d * ex + look, ey, er, er * (f.eyes === 'big' ? 1.25 : 1), 0, 0, TAU);
+      ctx.fill();
+      if (f.eyes === 'big') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(d * ex + look - er * 0.3, ey - er * 0.5, er * 0.38, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = EYE;
+      }
+    }
+  }
+  // 嘴：一條線 → 張開；wave 是走音的嘴、frown 是垮下來的嘴
+  const my = R * 0.3;
+  const mw = R * (f.mouthW || 0.36);
+  ctx.lineWidth = R * 0.09;
+  if (f.mouth === 'wave') {
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 6 - 1;
+      ctx.lineTo(u * mw, my + R * 0.08 + Math.sin(u * TAU) * R * 0.08);
+    }
+    ctx.stroke();
+  } else if (f.mouth === 'frown') {
+    ctx.beginPath();
+    ctx.arc(0, my + R * 0.34, R * 0.28, 1.2 * Math.PI, 1.8 * Math.PI);
+    ctx.stroke();
+  } else {
+    const h = R * 0.58 * (f.open || 0);
+    const lips = new Path2D();
+    lips.moveTo(-mw, my - h * 0.2);
+    lips.quadraticCurveTo(0, my - h * 0.55, mw, my - h * 0.2);
+    lips.bezierCurveTo(mw * 0.9, my + h * 1.05, -mw * 0.9, my + h * 1.05, -mw, my - h * 0.2);
+    lips.closePath();
+    ctx.fillStyle = MOUTH;
+    ctx.fill(lips);
+    if (h > R * 0.2) {
+      ctx.save();
+      ctx.clip(lips);
+      ctx.fillStyle = TONGUE;
+      ctx.beginPath();
+      ctx.ellipse(0, my + h * 0.86, mw * 0.62, h * 0.42, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = EYE;
+    ctx.stroke(lips);
+  }
+}
+
+/** 八分音符 */
+function note(ctx, x, y, a, color) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = a * 0.24;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.ellipse(x, y, a * 0.42, a * 0.3, -0.35, 0, TAU);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + a * 0.34, y - a * 0.08);
+  ctx.lineTo(x + a * 0.34, y - a * 1.15);
+  ctx.quadraticCurveTo(x + a * 0.5, y - a * 0.75, x + a * 0.88, y - a * 0.62);
+  ctx.stroke();
+}
+
+function drop(ctx, x, y, a, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x, y - a);
+  ctx.bezierCurveTo(x + a * 0.9, y + a * 0.2, x + a * 0.5, y + a * 0.8, x, y + a * 0.8);
+  ctx.bezierCurveTo(x - a * 0.5, y + a * 0.8, x - a * 0.9, y + a * 0.2, x, y - a);
+  ctx.fill();
+}
+
+/** 判定 → 底色與表情。底色彼此差很多，不看字也分得出來 */
+const LOOK = {
+  perfect: { bg: '#FFC62E', skin: '#FFFFFF', eyes: 'joy', open: 1, leaf: 1, cheek: '#FF9A9A', sprout: LEAF },
+  great: { bg: '#35B87A', skin: '#FFFFFF', eyes: 'dot', open: 0.5, leaf: 1, cheek: '#FFB3A8', sprout: '#1E7B50' },
+  good: { bg: '#4A7DE8', skin: '#F4F0E6', eyes: 'dot', mouth: 'wave', sprout: '#23407F' },
+  poor: { bg: '#7E6BB0', skin: '#DAD6E6', eyes: 'cross', mouth: 'wave', shade: 'rgba(70,60,130,0.35)', sprout: '#40356B' },
+  miss: { bg: '#3A2226', skin: '#B9AFA6', eyes: 'sad', mouth: 'frown', shade: 'rgba(40,40,80,0.4)', sprout: '#6E645A' },
+};
+
+function reaction(ctx, r, n, calm) {
+  const { x, y, s } = r;
+  const f = LOOK[n.result] || LOOK.good;
+  const t = clamp(n.age / 0.5);
+  const cx = x + s / 2;
+  const R = s * 0.39;
+  ctx.globalAlpha *= 1 - clamp((n.age - 0.26) / 0.24);
+  ctx.fillStyle = f.bg;
+  ctx.fillRect(x, y, s, s);
+  let dx = 0;
+  let dy = 0;
+  let turn = 0;
+  if (!calm) {
+    if (n.result === 'perfect') {
+      dy = -s * 0.045 * Math.abs(Math.sin(t * TAU * 1.5)); // 開心地跳
+      turn = 0.1 * Math.sin(t * TAU * 1.5);
+    } else if (n.result === 'great') turn = 0.07 * Math.sin(t * TAU);
+    else if (n.result === 'miss') {
+      dy = s * 0.2 * t; // 垂頭往下沉
+      turn = 0.16;
+    } else dx = s * 0.02 * Math.sin(t * TAU * 4) * (1 - t); // 走音發抖
+  }
+  if (n.result === 'perfect' || n.result === 'great') {
+    const up = calm ? 0 : t * s * 0.08;
+    const c = n.result === 'perfect' ? EYE : '#FFFFFF';
+    note(ctx, x + s * 0.08, y + s * 0.5 - up, s * 0.13, c);
+    if (n.result === 'perfect') note(ctx, x + s * 0.82, y + s * 0.24 - up, s * 0.13, c);
+  }
+  ctx.save();
+  ctx.translate(cx + dx, y + s * 0.56 + dy);
+  ctx.rotate(turn);
+  face(ctx, R, { ...f, edge: EYE, look: n.result === 'great' || n.result === 'good' ? Math.sign(n.err || 0) : 0 });
+  ctx.restore();
+  if (n.result === 'good' || n.result === 'poor') drop(ctx, x + s * 0.85, y + s * (0.24 + 0.1 * t), s * 0.08, '#BFE9FF');
+  if (n.result === 'miss') for (const d of [-1, 1]) drop(ctx, cx + d * s * 0.2, y + s * (0.62 + 0.24 * t), s * 0.05, '#8CC8F0');
+}
+
+const otama = {
+  id: 'otama',
+  name: 'OTAMA',
+  zh: 'OTAMA',
+  principle: '轉正 · 開口唱',
+  desc: '倒著睡著的 OTAMA 從下面冒出來，一路等速轉正、長大；捲芽轉到正上方、張嘴唱出來、整格亮起來的瞬間就是打擊點。打中之後看表情就知道打得多準。',
+  anchor: '格子正上方的缺口',
+  hit: '捲芽到正上方、張嘴、整格亮起',
+  ownFeedback: true, // 用表情回應，不畫共用的命中環
+  faceJudge: true, // 判定縮成角落的小徽章，不蓋住臉
+  touchY: 0.37, // TOUCH 從嘴巴下面唱出來，不蓋住表情
+  draw(ctx, r, n, o = {}) {
+    const { x, y, s } = r;
+    const calm = !!(o.env && o.env.reduceMotion);
+    ctx.save();
+    rr(ctx, x, y, s, s, s * 0.09);
+    ctx.clip();
+    if (n.result) {
+      reaction(ctx, r, n, calm);
+      ctx.restore();
+      return;
+    }
+    const p = clamp(progress(n, o.env || {}));
+    const cue = cueOf(n);
+    const done = n.dt >= 0;
+    const fade = fadeOf(n, o);
+    const rise = calm ? 1 : clamp((n.dt + n.lead) / 0.09); // 前 90ms 從下面冒出來，馬上知道是哪一格
+    const dim = 1 - 0.8 * fade;
+    ctx.fillStyle = mix('#141312', done ? '#FFC62E' : mix(mix('#141312', '#33291A', p), '#6A5220', cue), dim);
+    ctx.fillRect(x, y, s, s);
+    const cx = x + s / 2;
+    const R = s * (done ? 0.4 : lerp(0.2, 0.385, p));
+    const cy = y + s * lerp(1.35, lerp(0.53, 0.56, p), rise);
+    const stem = mix('#141312', done ? EYE : '#6B5636', dim);
+    // 頸桿
+    ctx.strokeStyle = stem;
+    ctx.lineWidth = s * 0.1;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx, y + s * 1.05);
+    ctx.stroke();
+    // 正上方的缺口：捲芽要轉到這裡
+    if (!done) {
+      ctx.fillStyle = mix('#8A6A2C', '#FFC62E', cue);
+      for (const d of [-1, 1]) ctx.fillRect(cx + d * s * 0.15 - s * 0.02, y, s * 0.04, s * 0.09);
+    }
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-Math.PI * (1 - p)); // 倒著 → 站正，等速
+    const lit = done ? 1 : 0;
+    face(ctx, R, {
+      skin: mix('#141312', lit ? '#FFFFFF' : mix(mix('#6B6761', '#E2D9C9', p), '#EFE6D6', cue), dim),
+      edge: lit ? EYE : '#0B0A0A',
+      sprout: mix('#141312', lit ? LEAF : mix('#C9A45C', '#FFD36B', cue), dim),
+      leaf: lit,
+      cheek: lit && fade < 0.3 ? '#FF9A9A' : null,
+      eyes: fade > 0.35 ? 'sad' : lit ? 'big' : p > 0.6 ? 'dot' : 'sleep',
+      open: done ? 1 - fade : cue * cue * 0.45,
+      mouthW: lit ? 0.52 : 0.36,
+    });
+    ctx.restore();
+    ctx.restore();
+  },
+};
+
+return { otama };
 })();
 // ── src/marker/lineup.js ──
 __m['src/marker/lineup.js'] = (() => {
@@ -4652,6 +4936,7 @@ const opart = __m['src/themes/opart.js'].default;
 const score = __m['src/themes/score.js'].default;
 const { MECHANISMS, PAPER, RED, GOLD, BLUE, DIM } = __m['src/marker/mechanisms.js'];
 const { aimX, focusX, iris, mix } = __m['src/marker/touch.js'];
+const { otama } = __m['src/marker/otama.js'];
 const STEEL = '#302F2B';
 const BRASS = '#C9A25A';
 const CAP = '#F4F0E6';
@@ -5100,8 +5385,8 @@ const opartX = improve(opartA, '干涉 A', '黑白方環從中心向外擴張，
   opartA.draw(ctx, r, n.dt > perfSec(o) ? lateNote(n, o) : n.dt >= 0 ? { ...n, p: 1 } : n, o),
 );
 
-/** 遊戲與各實驗室可以選的 Marker，依選單順序（2026-12-30 使用者選定） */
-const LINEUP = [assembleX, bobX, scoreX, posterX, dialX, orbitX, fillX, aimX, focusX, opartX, iris];
+/** 遊戲與各實驗室可以選的 Marker，依選單順序（2026-12-30 使用者選定，另加 OTAMA） */
+const LINEUP = [assembleX, bobX, scoreX, posterX, dialX, orbitX, fillX, aimX, focusX, opartX, iris, otama];
 const MARKER_BY_ID = Object.fromEntries(LINEUP.map((m) => [m.id, m]));
 const DEFAULT_MARKER = 'poster-a-x'; // 色塊推入
 
@@ -5432,7 +5717,7 @@ const sign = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(
 /**
  * @param j   { result, errMs, age }
  * @param mk  { judge, judgePos, detail, judgeMs }
- * @param o   { compact, small, goodMs, perfectMs, alpha }
+ * @param o   { compact, badgeMs（徽章也顯示毫秒）, small, goodMs, perfectMs, alpha }
  */
 function drawJudgment(ctx, r, j, mk, o = {}) {
   const style = o.small ? 'graphic' : mk.judge;
@@ -5454,8 +5739,16 @@ function drawJudgment(ctx, r, j, mk, o = {}) {
     const bx = r.x + s * 0.06;
     const by = r.y + s * 0.06;
     ctx.fillStyle = 'rgba(20,19,18,0.86)';
-    rr(ctx, bx, by, a * 2.2 + (dirOn ? a * 1.3 : 0), a * 2.2, a * 0.4);
+    const ms = msOn && o.badgeMs ? sign(j.errMs) : '';
+    if (ms) ctx.font = `700 ${(a * 1.7).toFixed(1)}px ${FONT}`;
+    const at = a * 2.2 + (dirOn ? a * 1.3 : 0);
+    rr(ctx, bx, by, at + (ms ? ctx.measureText(ms).width + a * 0.5 : 0), a * 2.2, a * 0.4);
     ctx.fill();
+    if (ms) {
+      ctx.fillStyle = PAPER;
+      ctx.textAlign = 'left';
+      ctx.fillText(ms, bx + at, by + a * 1.2);
+    }
     glyph(ctx, bx + a * 1.1, by + a * 1.1, a * 0.75, j.result);
     if (dirOn) {
       ctx.fillStyle = PAPER;
@@ -5640,14 +5933,15 @@ function drawCellLayer(ctx, r, cell, mk, env = {}) {
       ctx.restore();
     }
   } else if (P.newest) drawHit(ctx, r, P.newest, mk.feedback, { cutAt: P.cutAt, lowFlash: mk.lowFlash || env.reduceMotion });
-  if (judgeOn && !P.judgment.compact) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, alpha: P.nearest ? 0.92 : 1 });
+  const badge = judgeOn && (P.judgment.compact || mech.faceJudge); // 用表情回應的 Marker：判定只留角落徽章，不蓋住臉
+  if (judgeOn && !badge) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, alpha: P.nearest ? 0.92 : 1 });
   if (P.nearest) {
     ctx.save();
     mech.draw(ctx, r, P.nearest, o);
     ctx.restore();
     if (mk.touchWord !== false) drawTouch(ctx, mech.touchY ? { ...r, y: r.y + r.s * mech.touchY } : r, P.nearest, o);
   }
-  if (judgeOn && P.judgment.compact) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, compact: true });
+  if (badge) drawJudgment(ctx, r, judgmentOf(P.judgment.n), mk, { ...jo, compact: true, badgeMs: mech.faceJudge });
   if (mk.press !== false) drawPress(ctx, r, cell, env);
 }
 
