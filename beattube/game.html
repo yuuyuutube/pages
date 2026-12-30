@@ -8988,6 +8988,71 @@ function glyph(ctx, t, cx, cy, capH, maxW, font) {
 
 return { wordRows, drawBanner };
 })();
+// ── src/game/start.js ──
+__m['src/game/start.js'] = (() => {
+// START HERE：開始倒數時，第一顆音符所在的格子先亮起來，告訴玩家第一下要按哪裡。
+// 開頭有好幾顆同時的音符就全部標示。那一格的 Marker 出現之前收掉，不會蓋住 Marker 和 TOUCH。
+
+const { clamp, eOut, rr } = __m['src/render/kit.js'];
+const IN = 160; // 進場（ms）
+const OUT = 110; // Marker 出現前多久開始收
+
+/** 第一顆（或同時的第一批）音符所在的格子，以及它的時間 */
+function firstCells(notes) {
+  if (!notes || !notes.length) return { t: Infinity, cells: [] };
+  const t = notes.reduce((m, n) => Math.min(m, n.t), Infinity);
+  return { t, cells: [...new Set(notes.filter((n) => n.t - t < 1).map((n) => n.cell))] };
+}
+
+/** 現在要標示哪些格子；k 進場 0–1、out 退場 0–1。Marker 出現的那一刻起不再標示 */
+function startCue(notes, now, leadMs, fromMs = -Infinity) {
+  const { t, cells } = firstCells(notes);
+  const left = t - leadMs - now; // 距離 Marker 出現
+  if (!cells.length || !(left > 0)) return null;
+  return { cells, k: clamp((now - fromMs) / IN), out: clamp(1 - left / OUT) };
+}
+
+/** @param o { skin, k, out, pulse 0–1（拍子剛到＝1，慢慢退） } */
+function drawStart(ctx, L, cue, { skin, k = 1, out = 0, pulse = 0 }) {
+  const grow = eOut(k) * (1 - out);
+  if (grow <= 0.01) return;
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = `800 100px ${skin.font}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  const m = ctx.measureText('START');
+  const cap = m.actualBoundingBoxAscent;
+  for (const i of cue.cells) {
+    const c = L.cells[i];
+    if (!c) continue;
+    ctx.save();
+    ctx.translate(c.x + c.s / 2, c.y + c.s / 2);
+    ctx.scale(grow, grow);
+    const h = c.s / 2;
+    ctx.fillStyle = skin.go;
+    rr(ctx, -h, -h, c.s, c.s, c.s * skin.radius);
+    ctx.fill();
+    // 內框跟著拍子往外推一下
+    const b = c.s * (0.42 + 0.03 * pulse);
+    ctx.strokeStyle = skin.goInk;
+    ctx.lineWidth = c.s * (0.025 + 0.02 * pulse);
+    rr(ctx, -b, -b, b * 2, b * 2, c.s * skin.radius * 0.7);
+    ctx.stroke();
+    // 兩行同一個字級，寬度以比較長的 START 為準
+    const s = Math.min((c.s * 0.66) / m.width, (c.s * 0.24) / cap);
+    const gap = c.s * 0.09;
+    ctx.fillStyle = skin.goInk;
+    ctx.scale(s, s);
+    ctx.fillText('START', 0, -gap / 2 / s);
+    ctx.fillText('HERE', 0, gap / 2 / s + cap);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+return { firstCells, startCue, drawStart };
+})();
 // ── src/game/demo.js ──
 __m['src/game/demo.js'] = (() => {
 // 展示用的音符：標題、設定的示範都用這裡產生，畫法和正式遊戲完全相同（同一個 Marker 圖層）。
@@ -9776,6 +9841,7 @@ const { SKINS, skinOf, GRADE_COLORS } = __m['src/game/skins.js'];
 const { coverSvg, densityOf, drawRing } = __m['src/game/covers.js'];
 const { ICONS } = __m['src/game/icons.js'];
 const { drawBanner, wordRows } = __m['src/game/banner.js'];
+const { startCue, drawStart } = __m['src/game/start.js'];
 const { demoNotes } = __m['src/game/demo.js'];
 const { createLooks } = __m['src/game/looks.js'];
 const { BeatDemo, loopOf } = __m['src/game/beat.js'];
@@ -10685,8 +10751,25 @@ function busyCells() {
 }
 const COUNT = { 4: '3', 3: '2', 2: '1' };
 
+/** 第一顆音符的格子標示 START HERE，直到它的 Marker 出現；傳回標示中的格子 */
+function drawStartHere() {
+  const { game, level: lv, lastFrame: F } = player;
+  if (state.screen !== 'play' || !game || !lv.countUnitBeats || !F) return [];
+  const now = F.now * 1000; // 和 Marker 用同一個畫面時間，交接才不會重疊或空一段
+  const unit = lv.info.beatMs * lv.countUnitBeats;
+  const cue = startCue(game.notes, now, player.leadMs, -lv.countInBeats * lv.info.beatMs);
+  if (!cue) return [];
+  const calm = !motion();
+  const beat = ((now / unit) % 1 + 1) % 1;
+  drawStart(stage.ctx, stage.layout(), cue, { skin, k: calm ? 1 : cue.k, out: calm ? 0 : cue.out, pulse: calm ? 0 : (1 - beat) ** 2 });
+  // 鍵盤玩家正需要知道這一格是哪個鍵：標籤補畫在上面
+  if (player.keyLabels) stage.drawKeyHints(player.keyLabels.map((t, i) => (cue.cells.includes(i) ? t : null)));
+  return cue.cells;
+}
+
 function drawCount(now) {
   const ctx = stage.ctx;
+  const marked = drawStartHere();
   const L = stage.layout();
   const lv = player.level;
   if (state.screen === 'ready') {
@@ -10702,7 +10785,7 @@ function drawCount(now) {
   const n = Math.ceil(left);
   if (n < 1 || n > 4 || !Number.isFinite(n)) return;
   const inMs = (n - left) * unit;
-  const o = { skin, k: motion() ? inMs / 130 : 1, out: motion() ? (inMs - unit + 110) / 110 : 0, skip: busyCells() };
+  const o = { skin, k: motion() ? inMs / 130 : 1, out: motion() ? (inMs - unit + 110) / 110 : 0, skip: new Set([...busyCells(), ...marked]) };
   if (n === 1) drawBanner(ctx, L, wordRows(L, 'start'), o);
   else drawBanner(ctx, L, COUNT[n], { ...o, fill: skin.on, ink: skin.onInk });
 }
