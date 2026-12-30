@@ -513,7 +513,7 @@ async function loadSong(dir) {
   return { dir, song, sections, tempoMap, charts: (song.charts && song.charts.tempoform) || [] };
 }
 
-// 第一首是正式曲目；校準練習曲保留作為延遲校正與引擎驗收用
+// 遊戲畫面裡的歌，依顯示順序；第一首是第一次開啟時的預設曲目
 const SONG_DIRS = [
   'songs/turkish-march/toy-machine-mix',
   'songs/sugar-plum-fairy/fairy-circuit',
@@ -526,7 +526,8 @@ const SONG_DIRS = [
   'songs/swan-lake/swan-trance',
   'songs/unknown2/backing',
   'songs/unknown3/backing',
-  'songs/tf-calibration-etude/synth-v1',
+  // 暫時隱藏（2026-12-30）：音檔、譜面、封面與玩家成績都保留，取消註解就會回到歌單
+  // 'songs/tf-calibration-etude/synth-v1',
 ];
 
 return { loadJson, loadFullMix, loadBinary, loadSong, SONG_DIRS };
