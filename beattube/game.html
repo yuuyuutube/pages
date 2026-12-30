@@ -334,6 +334,10 @@ p > .diff { display: inline-block; margin-left: 10px; padding: 3px 7px; backgrou
 #looks { border-bottom: 56px solid var(--s-hood); position: absolute; z-index: 7; background: var(--s-hood); color: var(--s-ink); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 #looks::-webkit-scrollbar { display: none; }
 .lk-list { display: flex; flex-direction: column; gap: 22px; padding: 9px 9px 14px; }
+.lk-set { display: flex; flex-direction: column; gap: 12px; }
+.lk-set:has(> .lk-slider) { gap: 0; }
+.lk-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; line-height: 1.3; letter-spacing: 0.08em; user-select: none; -webkit-user-select: none; }
+.lk-head b { font-size: 14px; font-weight: 600; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .lk-row { display: grid; gap: 12px; }
 .lk-row.four { grid-template-columns: repeat(4, 1fr); }
 .lk-row.five { grid-template-columns: repeat(5, 1fr); gap: 10px; }
@@ -9022,7 +9026,7 @@ return { demoNotes, emptyCell, demoCells };
 })();
 // ── src/game/looks.js ──
 __m['src/game/looks.js'] = (() => {
-// 視覺化設定：每個選項都是正在動的實物，不寫名字（名稱只留給螢幕閱讀器）。
+// 視覺化設定：每個選項都是正在動的實物，選項本身不寫名字（名稱只留給螢幕閱讀器）；Marker 以下的每一列有小標題，拖拉條帶目前的值。
 // 下方（橫向時在左側）的矩陣同時用目前的組合示範，選了就立刻看到整體的樣子，也可以直接敲。
 
 const { THEMES } = __m['src/themes/index.js'];
@@ -9096,14 +9100,30 @@ function createLooks(o) {
     return g;
   };
 
-  const slider = (label, icons, get, set, min, max, step) => {
+  /** 小標題＋內容；一起收起來。文字和控制項的 aria-label 相同，所以不重複唸 */
+  const titled = (control, value) => {
+    const el = document.createElement('div');
+    el.className = 'lk-set';
+    const head = document.createElement('div');
+    head.className = 'lk-head';
+    head.setAttribute('aria-hidden', 'true');
+    head.append((control.querySelector('.track') || control).getAttribute('aria-label'));
+    if (value) head.append(value);
+    el.append(head, control);
+    return el;
+  };
+
+  const slider = (label, icons, get, set, min, max, step, fmt = String) => {
     const el = document.createElement('div');
     el.className = 'lk-slider';
     el.innerHTML = `${icons[0]}<div class="track" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="${min}" aria-valuemax="${max}"><i></i><b></b></div>${icons[1] || ''}`;
     const tr = el.querySelector('.track');
+    const out = document.createElement('b');
     const show = () => {
       tr.style.setProperty('--v', (get() - min) / (max - min));
       tr.setAttribute('aria-valuenow', get());
+      tr.setAttribute('aria-valuetext', fmt(get()));
+      out.textContent = fmt(get());
     };
     const put = (v) => {
       const q = Math.round(Math.max(min, Math.min(max, v)) / step) * step;
@@ -9129,8 +9149,10 @@ function createLooks(o) {
       put(get() + d * step);
     });
     show();
-    return el;
+    return titled(el, out);
   };
+
+  const percent = (v) => `${Math.round(v * 100)}%`;
 
   // 一格示範：和遊戲同一個圖層，t 相同時所有選項同步打擊，容易並排比較；每 2 秒一次，落在節拍器每小節第一拍
   const cellPaint = (over, results = ['perfect']) => (ctx, w, h, t) => {
@@ -9218,8 +9240,8 @@ function createLooks(o) {
     root.innerHTML = '';
     const list = document.createElement('div');
     list.className = 'lk-list';
-    const fb = group('命中回饋', 'five', FEEDBACKS.map((f) => ({ id: f.id, label: f.name, paint: cellPaint({ feedback: f.id, judge: 'off' }) })), () => mk().feedback, (id) => (mk().feedback = id));
-    const pos = group('判定位置', 'three', JUDGE_POS.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judgePos: j.id }, ['perfect', 'great']) })), () => mk().judgePos, (id) => (mk().judgePos = id));
+    const fb = titled(group('命中回饋', 'five', FEEDBACKS.map((f) => ({ id: f.id, label: f.name, paint: cellPaint({ feedback: f.id, judge: 'off' }) })), () => mk().feedback, (id) => (mk().feedback = id)));
+    const pos = titled(group('判定位置', 'three', JUDGE_POS.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judgePos: j.id }, ['perfect', 'great']) })), () => mk().judgePos, (id) => (mk().judgePos = id)));
     // 有些 Marker 有自己的命中動畫、有些組合不顯示判定：不會生效的選項就收起來
     const sync = () => {
       fb.hidden = hasReaction(mk().anticip) || !!(MARKER_BY_ID[mk().anticip] || {}).ownFeedback;
@@ -9228,20 +9250,20 @@ function createLooks(o) {
     list.append(
       group('盤面', 'two', ['4x4', '3x5'].map((id) => ({ id, label: LAYOUTS[id].name, paint: gridPaint(id) })), () => settings.grid, (id) => o.onGrid(id)),
       group('Marker', 'four', LINEUP.map((m) => ({ id: m.id, label: m.zh, paint: cellPaint({ anticip: m.id, judge: 'off' }) })), () => mk().anticip, (id) => ((mk().anticip = id), sync())),
-      group('TOUCH 字樣', 'four touchword', [true, false].map((v) => ({ id: v, label: v ? '顯示 TOUCH' : '不顯示 TOUCH', paint: cellPaint({ touchWord: v, judge: 'off' }) })), () => mk().touchWord !== false, (v) => (mk().touchWord = v)),
+      titled(group('TOUCH 字樣', 'four touchword', [true, false].map((v) => ({ id: v, label: v ? '顯示 TOUCH' : '不顯示 TOUCH', paint: cellPaint({ touchWord: v, judge: 'off' }) })), () => mk().touchWord !== false, (v) => (mk().touchWord = v))),
       slider('Marker 速度', [ICONS.slow, ICONS.fast], () => settings.speed, (v) => (settings.speed = v), 1, 10, 1),
-      group('外觀', 'five themes', THEMES.map((t, i) => ({ id: i, label: t.name, paint: themePaint(i), every: 10 })), () => settings.theme, (i) => o.onTheme(i)),
+      titled(group('機身外觀', 'five themes', THEMES.map((t, i) => ({ id: i, label: t.name, paint: themePaint(i), every: 10 })), () => settings.theme, (i) => o.onTheme(i))),
       fb,
-      group('格內判定', 'four', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judge: j.id }, ['perfect', 'great', 'good']) })), () => mk().judge, (id) => ((mk().judge = id), sync())),
+      titled(group('判定顯示方式', 'four', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judge: j.id }, ['perfect', 'great', 'good']) })), () => mk().judge, (id) => ((mk().judge = id), sync()))),
       pos,
-      group('判定寬窄', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id)),
-      group('打擊音效', 'five low', HIT_SCHEMES.map((s) => ({ id: s.id, label: s.name, icon: s.id === 'off' ? ICONS.mute : '', paint: wavePaint(s.id), every: 30 })), () => mk().sfx, (id) => {
+      titled(group('判定寬鬆到嚴格', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id))),
+      titled(group('打擊音效', 'five low', HIT_SCHEMES.map((s) => ({ id: s.id, label: s.name, icon: s.id === 'off' ? ICONS.mute : '', paint: wavePaint(s.id), every: 30 })), () => mk().sfx, (id) => {
         mk().sfx = id;
         audio.setHitOptions(mk());
         audio.preview('perfect');
-      }),
-      slider('音樂音量', [ICONS.note], () => settings.volMusic, (v) => (settings.volMusic = v), 0, 1, 0.05),
-      slider('打擊音量', [ICONS.tap], () => settings.volSfx, (v) => (settings.volSfx = v), 0, 1, 0.05),
+      })),
+      slider('音樂音量', [ICONS.note], () => settings.volMusic, (v) => (settings.volMusic = v), 0, 1, 0.05, percent),
+      slider('打擊音量', [ICONS.tap], () => settings.volSfx, (v) => (settings.volSfx = v), 0, 1, 0.05, percent),
     );
     const tune = document.createElement('button');
     tune.type = 'button';
@@ -10509,7 +10531,7 @@ function fillResult(u, score, final) {
   if (!rank.textContent) {
     rank.textContent = r.sum.rank;
     rank.classList.add('in');
-    const best = r.record.isNew ? `最佳紀錄${r.record.gain ? ` +${r.record.gain.toLocaleString('en-US')}` : ''}` : '';
+    const best = r.record.isNew ? `NEW RECORD${r.record.gain ? ` +${r.record.gain.toLocaleString('en-US')}` : ''}` : '';
     hood.querySelector('.res-note').textContent = [r.sum.allPerfect ? 'ALL PERFECT' : r.sum.fullCombo ? 'FULL COMBO' : '', best].filter(Boolean).join('　');
   }
   if ($('hist').clientWidth) drawHistogram($('hist'), histogram(r.sum.offsets, 210, 42), null, { bar: skin.ink, dim: skin.ink, fg: skin.ink });
