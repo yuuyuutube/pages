@@ -9256,7 +9256,7 @@ function createLooks(o) {
       fb,
       titled(group('判定顯示方式', 'four', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judge: j.id }, ['perfect', 'great', 'good']) })), () => mk().judge, (id) => ((mk().judge = id), sync()))),
       pos,
-      titled(group('判定寬鬆到嚴格', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id))),
+      titled(group('判定嚴格度', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id))),
       titled(group('打擊音效', 'five low', HIT_SCHEMES.map((s) => ({ id: s.id, label: s.name, icon: s.id === 'off' ? ICONS.mute : '', paint: wavePaint(s.id), every: 30 })), () => mk().sfx, (id) => {
         mk().sfx = id;
         audio.setHitOptions(mk());
