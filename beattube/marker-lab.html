@@ -6321,6 +6321,7 @@ function loadSettings() {
   if (!(s.defaultsV >= 2)) for (const m of Object.values(out.mk)) if (m.anticip === 'fill') m.anticip = DEFAULT_MARKER;
   out.defaultsV = DEFAULTS.defaultsV;
   for (const m of Object.values(out.mk)) m.anticip = currentMarker(m.anticip, out.theme, out.marker);
+  for (const m of Object.values(out.mk)) if (m.sfx === 'clack') m.sfx = 'snap'; // 「厚實咔」已拿掉，換成另一種咔
   if (typeof matchMedia === 'function' && s.reduceMotion == null && matchMedia('(prefers-reduced-motion: reduce)').matches) out.reduceMotion = true;
   return out;
 }
@@ -6472,10 +6473,9 @@ const HIT_SCHEMES = [
   { id: 'toy', name: '玩具機構', desc: '塑膠鍵帽「下壓＋觸底」兩段喀噠聲，帶一點中頻共鳴；PERFECT 的第二聲最清楚。' },
   { id: 'soft', name: '柔和木質', desc: '圓潤的木魚音色，起音依然明確；適合長時間遊玩、或覺得點擊聲太刺的時候。' },
   { id: 'classic', name: 'Stage 01 原版', desc: 'Stage 01A 的木質點擊，作為比較基準。' },
-  { id: 'snap', name: '清脆咔', desc: '乾、硬、很短的「咔」，像按下快門或扳動開關；幾乎沒有音高。PERFECT 後面緊跟一個更亮的小「嗒」。' },
-  { id: 'clack', name: '厚實咔', desc: '較低、較有份量的「咔」，像兩塊硬木或厚鍵帽相碰，沒有餘音。' },
+  { id: 'snap', name: '清脆咔', desc: '乾、硬、很短的「咔」，像按下快門或扳動開關；幾乎沒有音高。PERFECT 後面緊跟一個更亮的小「嗒」，尾端有很短的空間感。' },
   { id: 'clap', name: '拍手啪', desc: '手掌拍合的「啪」：中頻的空氣聲，帶一點很短的尾巴。' },
-  { id: 'slap', name: '甩紙啪', desc: '又薄又亮的「啪」，像紙牌甩在桌上，比拍手更快、更銳利。' },
+  { id: 'slap', name: '甩紙啪', desc: '又薄又亮的「啪」，像紙牌甩在桌上，比拍手更快、更銳利，尾端有很短的空間感。' },
   { id: 'off', name: '關閉', desc: '不播放任何打擊音效（完全靜音模式）。' },
 ];
 
@@ -6586,19 +6586,50 @@ function burst(ctx, len, peak, layers, seed) {
   }, seed);
 }
 
-function snapSet(ctx) {
-  return {
-    perfect: burst(ctx, 0.05, 0.95, [[2900, 1.2, 1, 0.0034], [6500, 0.8, 0.5, 0.0016], [1300, 1, 0.45, 0.004], [4600, 1.2, 0.6, 0.002, 0.011]], 31),
-    great: burst(ctx, 0.05, 0.9, [[2600, 1.2, 1, 0.0034], [6000, 0.8, 0.3, 0.0014], [1200, 1, 0.45, 0.004]], 31),
-    good: burst(ctx, 0.05, 0.7, [[1900, 1.2, 1, 0.0032], [900, 1, 0.5, 0.004]], 31),
-  };
+/** 小房間的殘響（總長約 0.08 秒）：能量為 1 的衰減雜訊，去掉低頻和最刺的高頻 */
+function room(ctx) {
+  const sr = ctx.sampleRate;
+  const nz = rand(35);
+  const lo = 1 - Math.exp((-2 * Math.PI * 5000) / sr);
+  const hi = 1 - Math.exp((-2 * Math.PI * 500) / sr);
+  const h = new Float32Array(Math.floor(sr * 0.066));
+  let a = 0, b = 0, e = 0;
+  for (let i = 0; i < h.length; i++) {
+    const t = i / sr;
+    a += lo * (nz() - a);
+    b += hi * (a - b);
+    h[i] = (a - b) * ex(t, 0.022) * Math.min(1, t / 0.003);
+    e += h[i] * h[i];
+  }
+  for (let i = 0; i < h.length; i++) h[i] /= Math.sqrt(e);
+  return h;
 }
 
-function clackSet(ctx) {
+/** 在取樣後面加上空間尾音（晚 4ms 開始，起音不變）；峰值維持原樣。再長連打會糊 */
+function withTail(ctx, dry, h, gain = 0.72) {
+  const sr = ctx.sampleRate;
+  const x = dry.getChannelData(0);
+  const at = Math.floor(sr * 0.004);
+  const m = Math.min(x.length, Math.floor(sr * 0.03)); // 之後幾乎沒有能量，不必算
+  const buf = ctx.createBuffer(1, Math.max(x.length, at + m + h.length), sr);
+  const d = buf.getChannelData(0);
+  d.set(x);
+  for (let i = 0; i < m; i++) {
+    const v = x[i] * gain;
+    for (let j = 0; j < h.length; j++) d[at + i + j] += v * h[j];
+  }
+  const peak = (y) => y.reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+  const k = peak(x) / peak(d);
+  const fade = Math.floor(sr * 0.003);
+  for (let i = 0; i < d.length; i++) d[i] *= k * Math.min(1, (d.length - i) / fade);
+  return buf;
+}
+
+function snapSet(ctx, h) {
   return {
-    perfect: burst(ctx, 0.06, 0.95, [[1250, 1.6, 1, 0.0045], [2700, 1.2, 0.8, 0.0024], [5500, 0.8, 0.35, 0.001], [480, 1, 0.5, 0.005]], 32),
-    great: burst(ctx, 0.06, 0.88, [[1150, 1.6, 1, 0.0045], [2400, 1.2, 0.5, 0.002], [450, 1, 0.5, 0.005]], 32),
-    good: burst(ctx, 0.06, 0.75, [[850, 1.5, 1, 0.0045], [1700, 1.2, 0.25, 0.002], [400, 1, 0.5, 0.005]], 32),
+    perfect: withTail(ctx, burst(ctx, 0.05, 0.95, [[2900, 1.2, 1, 0.0034], [6500, 0.8, 0.5, 0.0016], [1300, 1, 0.45, 0.004], [4600, 1.2, 0.6, 0.002, 0.011]], 31), h),
+    great: withTail(ctx, burst(ctx, 0.05, 0.9, [[2600, 1.2, 1, 0.0034], [6000, 0.8, 0.3, 0.0014], [1200, 1, 0.45, 0.004]], 31), h),
+    good: withTail(ctx, burst(ctx, 0.05, 0.7, [[1900, 1.2, 1, 0.0032], [900, 1, 0.5, 0.004]], 31), h),
   };
 }
 
@@ -6610,11 +6641,11 @@ function clapSet(ctx) {
   };
 }
 
-function slapSet(ctx) {
+function slapSet(ctx, h) {
   return {
-    perfect: burst(ctx, 0.08, 0.95, [[2300, 0.6, 1, 0.008], [5200, 0.6, 0.8, 0.0065], [8500, 0.7, 0.4, 0.009], [800, 0.8, 0.35, 0.006]], 34),
-    great: burst(ctx, 0.07, 0.88, [[2100, 0.6, 1, 0.008], [4600, 0.6, 0.5, 0.006], [750, 0.8, 0.35, 0.006]], 34),
-    good: burst(ctx, 0.06, 0.75, [[1600, 0.6, 1, 0.0075], [3200, 0.6, 0.3, 0.005], [650, 0.8, 0.35, 0.006]], 34),
+    perfect: withTail(ctx, burst(ctx, 0.08, 0.95, [[2300, 0.6, 1, 0.008], [5200, 0.6, 0.8, 0.0065], [8500, 0.7, 0.4, 0.009], [800, 0.8, 0.35, 0.006]], 34), h),
+    great: withTail(ctx, burst(ctx, 0.07, 0.88, [[2100, 0.6, 1, 0.008], [4600, 0.6, 0.5, 0.006], [750, 0.8, 0.35, 0.006]], 34), h),
+    good: withTail(ctx, burst(ctx, 0.06, 0.75, [[1600, 0.6, 1, 0.0075], [3200, 0.6, 0.3, 0.005], [650, 0.8, 0.35, 0.006]], 34), h),
   };
 }
 
@@ -6635,15 +6666,15 @@ function makeKnocks(ctx) {
 
 function makeHitSchemes(ctx) {
   const common = shared(ctx);
+  const h = room(ctx);
   return {
     click: { ...clickSet(ctx), ...common },
     toy: { ...toySet(ctx), ...common },
     soft: { ...softSet(ctx), ...common },
     classic: { ...classicSet(ctx), ...common },
-    snap: { ...snapSet(ctx), ...common },
-    clack: { ...clackSet(ctx), ...common },
+    snap: { ...snapSet(ctx, h), ...common },
     clap: { ...clapSet(ctx), ...common },
-    slap: { ...slapSet(ctx), ...common },
+    slap: { ...slapSet(ctx, h), ...common },
   };
 }
 
