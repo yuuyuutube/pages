@@ -8876,6 +8876,8 @@ class Player {
       if (e.t != null) this.pressAt[e.cell] = e.t;
     }
     if (!this.game) return;
+    // 暫停後的倒數：還不能打，但按下去一樣聽得到選好的音效
+    if (e.phase === 'down' && this.status === 'resuming') this.audio.hit('perfect');
     // 放開與取消永遠交給核心（避免卡住的接觸點）；按下只在遊玩中有效
     if (e.phase === 'down' && this.status !== 'play' && this.status !== 'countdown') return;
     if (this.performance && !this.replaying) this.performance.push({ phase: e.phase, cell: e.cell, contact: e.contact, t: e.t ?? Math.max(0, this.game.now), source: e.source });
@@ -8884,7 +8886,8 @@ class Player {
       if (this.replaying) this.audio.knock(e.cell);
       this.inputRecord.push({ t: e.t, cell: e.cell, source: e.source, kind: r.kind, grade: r.grade, err: r.err });
       if (r.kind === 'hit') this.audio.hit(r.grade, r.err);
-      else if (r.kind === 'stray') this.audio.hit('stray');
+      // 歌曲開始前的倒數：玩家在試按鈕，播放選好的音效，不用很小聲的空按聲
+      else if (r.kind === 'stray') this.audio.hit(this.status === 'countdown' ? 'perfect' : 'stray');
     }
   }
 
