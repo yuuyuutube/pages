@@ -6437,6 +6437,10 @@ const HIT_SCHEMES = [
   { id: 'toy', name: '玩具機構', desc: '塑膠鍵帽「下壓＋觸底」兩段喀噠聲，帶一點中頻共鳴；PERFECT 的第二聲最清楚。' },
   { id: 'soft', name: '柔和木質', desc: '圓潤的木魚音色，起音依然明確；適合長時間遊玩、或覺得點擊聲太刺的時候。' },
   { id: 'classic', name: 'Stage 01 原版', desc: 'Stage 01A 的木質點擊，作為比較基準。' },
+  { id: 'snap', name: '清脆咔', desc: '乾、硬、很短的「咔」，像按下快門或扳動開關；幾乎沒有音高。PERFECT 後面緊跟一個更亮的小「嗒」。' },
+  { id: 'clack', name: '厚實咔', desc: '較低、較有份量的「咔」，像兩塊硬木或厚鍵帽相碰，沒有餘音。' },
+  { id: 'clap', name: '拍手啪', desc: '手掌拍合的「啪」：中頻的空氣聲，帶一點很短的尾巴。' },
+  { id: 'slap', name: '甩紙啪', desc: '又薄又亮的「啪」，像紙牌甩在桌上，比拍手更快、更銳利。' },
   { id: 'off', name: '關閉', desc: '不播放任何打擊音效（完全靜音模式）。' },
 ];
 
@@ -6518,6 +6522,67 @@ function classicSet(ctx) {
   };
 }
 
+/** 帶通濾波（RBJ biquad）：把雜訊塑成「咔」「啪」。Q 低就沒有音高，不會變成「叮」「咚」 */
+function band(ctx, f, q) {
+  const w = (2 * Math.PI * f) / ctx.sampleRate;
+  const al = Math.sin(w) / (2 * q);
+  const c = 2 * Math.cos(w);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return (x) => {
+    const y = (al * (x - x2) + c * y1 - (1 - al) * y2) / (1 + al);
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
+/**
+ * 咔、啪共用：幾條不同頻帶的雜訊，各自有開始時間與衰減。
+ * layers：[頻率, Q, 音量, 衰減秒數, 開始秒數]
+ */
+function burst(ctx, len, peak, layers, seed) {
+  const ls = layers.map(([f, q, g, tau, at = 0]) => ({ run: band(ctx, f, q), g: g * Math.sqrt(q * (8000 / f)), tau, at }));
+  return render(ctx, len, peak, (t, hp, raw) => {
+    let v = 0;
+    for (const l of ls) v += t >= l.at ? l.run(raw * ex(t - l.at, l.tau)) * l.g : 0;
+    return v;
+  }, seed);
+}
+
+function snapSet(ctx) {
+  return {
+    perfect: burst(ctx, 0.05, 0.95, [[2900, 1.2, 1, 0.0034], [6500, 0.8, 0.5, 0.0016], [1300, 1, 0.45, 0.004], [4600, 1.2, 0.6, 0.002, 0.011]], 31),
+    great: burst(ctx, 0.05, 0.9, [[2600, 1.2, 1, 0.0034], [6000, 0.8, 0.3, 0.0014], [1200, 1, 0.45, 0.004]], 31),
+    good: burst(ctx, 0.05, 0.7, [[1900, 1.2, 1, 0.0032], [900, 1, 0.5, 0.004]], 31),
+  };
+}
+
+function clackSet(ctx) {
+  return {
+    perfect: burst(ctx, 0.06, 0.95, [[1250, 1.6, 1, 0.0045], [2700, 1.2, 0.8, 0.0024], [5500, 0.8, 0.35, 0.001], [480, 1, 0.5, 0.005]], 32),
+    great: burst(ctx, 0.06, 0.88, [[1150, 1.6, 1, 0.0045], [2400, 1.2, 0.5, 0.002], [450, 1, 0.5, 0.005]], 32),
+    good: burst(ctx, 0.06, 0.75, [[850, 1.5, 1, 0.0045], [1700, 1.2, 0.25, 0.002], [400, 1, 0.5, 0.005]], 32),
+  };
+}
+
+function clapSet(ctx) {
+  return {
+    perfect: burst(ctx, 0.12, 0.78, [[1300, 0.9, 1, 0.009], [2600, 0.8, 0.7, 0.006], [5500, 0.7, 0.35, 0.004], [1500, 0.8, 0.3, 0.026, 0.006]], 33),
+    great: burst(ctx, 0.11, 0.7, [[1200, 0.9, 1, 0.009], [2400, 0.8, 0.5, 0.005], [1400, 0.8, 0.25, 0.022, 0.006]], 33),
+    good: burst(ctx, 0.09, 0.62, [[900, 0.9, 1, 0.009], [1700, 0.8, 0.3, 0.005], [1000, 0.8, 0.2, 0.016, 0.006]], 33),
+  };
+}
+
+function slapSet(ctx) {
+  return {
+    perfect: burst(ctx, 0.08, 0.95, [[2300, 0.6, 1, 0.008], [5200, 0.6, 0.8, 0.0065], [8500, 0.7, 0.4, 0.009], [800, 0.8, 0.35, 0.006]], 34),
+    great: burst(ctx, 0.07, 0.88, [[2100, 0.6, 1, 0.008], [4600, 0.6, 0.5, 0.006], [750, 0.8, 0.35, 0.006]], 34),
+    good: burst(ctx, 0.06, 0.75, [[1600, 0.6, 1, 0.0075], [3200, 0.6, 0.3, 0.005], [650, 0.8, 0.35, 0.006]], 34),
+  };
+}
+
 /** 所有方案共用：空按、MISS、FAST／SLOW 提示音 */
 function shared(ctx) {
   return {
@@ -6540,6 +6605,10 @@ function makeHitSchemes(ctx) {
     toy: { ...toySet(ctx), ...common },
     soft: { ...softSet(ctx), ...common },
     classic: { ...classicSet(ctx), ...common },
+    snap: { ...snapSet(ctx), ...common },
+    clack: { ...clackSet(ctx), ...common },
+    clap: { ...clapSet(ctx), ...common },
+    slap: { ...slapSet(ctx), ...common },
   };
 }
 
