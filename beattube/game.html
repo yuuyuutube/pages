@@ -11099,15 +11099,13 @@ async function call(path, init) {
   }
 }
 
-/** 存一份重播，回傳分享用的網址。同一份內容重傳會得到同一個網址 */
+/** 存一份重播，回傳短網址。同一份內容重傳會得到同一個網址 */
 const uploadReplay = (data) => call('/api/replays', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).then((r) => linkOf(r.id));
 
 /** 找不到時錯誤帶有 status 404 */
 const fetchReplay = (id) => call(`/api/replays/${encodeURIComponent(id)}`);
 
-// 短網址服務目前還轉到 12/26 的試玩版（沒有新歌）。部署新版 replay-api 之後改回 `${API}/${id}` 就是短網址；
-// 在那之前直接給公開遊戲的網址，兩種網址都會一直有效。
-const linkOf = (id) => `https://yuuyuutube.github.io/pages/beattube/game.html?r=${id}`;
+const linkOf = (id) => `${API}/${id}`;
 
 return { uploadReplay, fetchReplay, linkOf };
 })();
