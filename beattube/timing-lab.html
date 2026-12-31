@@ -1239,6 +1239,12 @@ class AudioEngine {
     if (o.fastSlow && set && err != null && (kind === 'great' || kind === 'good' || kind === 'poor')) this.play(set[err < 0 ? 'fast' : 'slow'], now + 0.035);
   }
 
+  /** 把選好的打擊音效排在 ctx 時間 when（首頁的自動示範）。回傳的節點 disconnect() 就是取消；設定成沒有聲音時回傳 null */
+  hitAt(when) {
+    if (!this.ctx || this.volumes.sfx <= 0 || this.hitOpts.scheme === 'off') return null;
+    return this.play((this.schemes[this.hitOpts.scheme] || this.schemes.click).perfect, when);
+  }
+
   /** MISS 音效（預設關閉）：由正式引擎記下 MISS 時呼叫 */
   miss() {
     if (!this.ctx || this.ctx.state !== 'running' || this.volumes.sfx <= 0 || !this.hitOpts.miss || this.hitOpts.scheme === 'off' || !this.schemes) return;
