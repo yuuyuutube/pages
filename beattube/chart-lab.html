@@ -6116,10 +6116,10 @@ const MK_DEFAULT = Object.freeze({
   sfxFastSlow: false,
 });
 
-/** 鍵盤與 iPad 各一組：iPad 的手指會遮住格子中央，判定預設放上緣 */
+/** 鍵盤與觸控各一組，各自記得玩家的選擇；預設相同（判定放中央） */
 const MK_PROFILES_DEFAULT = Object.freeze({
   keyboard: { ...MK_DEFAULT },
-  touch: { ...MK_DEFAULT, judgePos: 'top' },
+  touch: { ...MK_DEFAULT },
 });
 
 function normalizeMk(m) {
@@ -6254,16 +6254,16 @@ const MARKER_SPEEDS = [
 ];
 
 const DEFAULTS = {
-  defaultsV: 2, // 預設值的版次：2＝預設 Marker 改成「色塊推入」
+  defaultsV: 3, // 預設值的版次：2＝預設 Marker 改成「色塊推入」；3＝速度、嚴格度、音量、判定顯示、TOUCH 換成新預設
   theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
   bodyColors: {}, // 每種機身各自記得選過的配色：{ toy: 'sakura' }，沒有的就是原色（themes/colorways.js）
   marker: 0, // 以前「提案 A／B」的選擇，只用來換算舊設定；現在的 Marker 存在 mk.*.anticip
   layout: '3x5',
   grid: '4x4', // 遊戲的盤面（選單與譜面一起換）：'4x4'（預設，兩隻拇指）或 '3x5'
-  speed: 5,
-  rules: 'standard',
-  volMusic: 0.85,
-  volSfx: 0.6,
+  speed: 10,
+  rules: 'lenient',
+  volMusic: 1,
+  volSfx: 1,
   offsets: { keyboard: 0, touch: 0, pen: 0, mouse: 0 },
   visualOffsetMs: 0, // 畫面整體提前（正）或延後（負），與判定無關
   reduceMotion: false,
@@ -6293,6 +6293,11 @@ function loadSettings() {
   if (out.grid !== '3x5') out.grid = '4x4';
   // 遊戲會自動存檔，舊檔裡的 'fill' 多半只是當時的預設：換成新預設一次，之後再選 'fill' 就照選的
   if (!(s.defaultsV >= 2)) for (const m of Object.values(out.mk)) if (m.anticip === 'fill') m.anticip = DEFAULT_MARKER;
+  // 同樣因為會自動存檔：第 3 版的新預設對舊檔也套用一次，之後照玩家自己選的
+  if (!(s.defaultsV >= 3)) {
+    for (const k of ['speed', 'rules', 'volMusic', 'volSfx']) out[k] = DEFAULTS[k];
+    for (const p of Object.keys(out.mk)) for (const k of ['touchWord', 'judge', 'judgePos']) out.mk[p][k] = MK_PROFILES_DEFAULT[p][k];
+  }
   out.defaultsV = DEFAULTS.defaultsV;
   for (const m of Object.values(out.mk)) m.anticip = currentMarker(m.anticip, out.theme, out.marker);
   for (const m of Object.values(out.mk)) if (m.sfx === 'clack') m.sfx = 'snap'; // 「厚實咔」已拿掉，換成另一種咔

@@ -366,6 +366,13 @@ p > .diff { display: inline-block; margin-left: 10px; padding: 3px 7px; backgrou
 .track::before { content: ''; position: absolute; left: 12px; right: 12px; top: 20px; height: 4px; background: var(--s-mute); opacity: 0.6; }
 .track i { position: absolute; left: 12px; top: 20px; height: 4px; width: calc((100% - 24px) * var(--v)); background: var(--s-ink); }
 .track b { position: absolute; top: 10px; left: calc((100% - 24px) * var(--v)); width: 24px; height: 24px; background: var(--s-ink); }
+.lk-fold { width: 100%; min-height: 52px; padding: 0 14px; display: flex; align-items: center; gap: 12px; background: none; color: inherit; border: 1.5px solid currentColor; text-align: left; touch-action: manipulation; }
+.lk-fold b { flex: none; font-size: 14px; font-weight: 600; }
+.lk-fold span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; font-size: 12px; color: var(--s-mute); }
+.lk-fold svg { width: 18px; height: 18px; flex: none; transform: rotate(90deg); }
+.lk-fold[aria-expanded='true'] svg { transform: rotate(-90deg); }
+.lk-more > .lk-list { padding: 22px 0 0; }
+.lk-more > .lk-list[hidden] { display: none; }
 .lk-tune { align-self: flex-start; min-height: 44px; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: none; color: inherit; border: 1.5px solid currentColor; font-size: 14px; }
 .lk-tune svg { width: 18px; height: 18px; }
 body.game .sheet .labs { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 18px; font-size: 13px; }
@@ -6039,10 +6046,10 @@ const MK_DEFAULT = Object.freeze({
   sfxFastSlow: false,
 });
 
-/** 鍵盤與 iPad 各一組：iPad 的手指會遮住格子中央，判定預設放上緣 */
+/** 鍵盤與觸控各一組，各自記得玩家的選擇；預設相同（判定放中央） */
 const MK_PROFILES_DEFAULT = Object.freeze({
   keyboard: { ...MK_DEFAULT },
-  touch: { ...MK_DEFAULT, judgePos: 'top' },
+  touch: { ...MK_DEFAULT },
 });
 
 function normalizeMk(m) {
@@ -6177,16 +6184,16 @@ const MARKER_SPEEDS = [
 ];
 
 const DEFAULTS = {
-  defaultsV: 2, // 預設值的版次：2＝預設 Marker 改成「色塊推入」
+  defaultsV: 3, // 預設值的版次：2＝預設 Marker 改成「色塊推入」；3＝速度、嚴格度、音量、判定顯示、TOUCH 換成新預設
   theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
   bodyColors: {}, // 每種機身各自記得選過的配色：{ toy: 'sakura' }，沒有的就是原色（themes/colorways.js）
   marker: 0, // 以前「提案 A／B」的選擇，只用來換算舊設定；現在的 Marker 存在 mk.*.anticip
   layout: '3x5',
   grid: '4x4', // 遊戲的盤面（選單與譜面一起換）：'4x4'（預設，兩隻拇指）或 '3x5'
-  speed: 5,
-  rules: 'standard',
-  volMusic: 0.85,
-  volSfx: 0.6,
+  speed: 10,
+  rules: 'lenient',
+  volMusic: 1,
+  volSfx: 1,
   offsets: { keyboard: 0, touch: 0, pen: 0, mouse: 0 },
   visualOffsetMs: 0, // 畫面整體提前（正）或延後（負），與判定無關
   reduceMotion: false,
@@ -6216,6 +6223,11 @@ function loadSettings() {
   if (out.grid !== '3x5') out.grid = '4x4';
   // 遊戲會自動存檔，舊檔裡的 'fill' 多半只是當時的預設：換成新預設一次，之後再選 'fill' 就照選的
   if (!(s.defaultsV >= 2)) for (const m of Object.values(out.mk)) if (m.anticip === 'fill') m.anticip = DEFAULT_MARKER;
+  // 同樣因為會自動存檔：第 3 版的新預設對舊檔也套用一次，之後照玩家自己選的
+  if (!(s.defaultsV >= 3)) {
+    for (const k of ['speed', 'rules', 'volMusic', 'volSfx']) out[k] = DEFAULTS[k];
+    for (const p of Object.keys(out.mk)) for (const k of ['touchWord', 'judge', 'judgePos']) out.mk[p][k] = MK_PROFILES_DEFAULT[p][k];
+  }
   out.defaultsV = DEFAULTS.defaultsV;
   for (const m of Object.values(out.mk)) m.anticip = currentMarker(m.anticip, out.theme, out.marker);
   for (const m of Object.values(out.mk)) if (m.sfx === 'clack') m.sfx = 'snap'; // 「厚實咔」已拿掉，換成另一種咔
@@ -10246,6 +10258,31 @@ function createLooks(o) {
     return titled(el, out);
   };
 
+  /** 手風琴：不常改的設定收在一顆按鈕後面。每次進設定都是收合的 */
+  const accordion = (label, hint, rows) => {
+    const el = document.createElement('div');
+    el.className = 'lk-more';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lk-fold';
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-controls', 'lkMore');
+    b.innerHTML = `<b>${label}</b><span>${hint}</span>${ICONS.next}`;
+    const body = document.createElement('div');
+    body.id = 'lkMore';
+    body.className = 'lk-list';
+    body.hidden = true;
+    body.append(...rows);
+    b.addEventListener('click', () => {
+      body.hidden = !body.hidden;
+      b.setAttribute('aria-expanded', String(!body.hidden));
+      // 展開後把按鈕帶到最上面，內容才看得到
+      if (!body.hidden) root.scrollTo({ top: root.scrollTop + b.getBoundingClientRect().top - root.getBoundingClientRect().top - 9, behavior: settings.reduceMotion ? 'auto' : 'smooth' });
+    });
+    el.append(b, body);
+    return el;
+  };
+
   const percent = (v) => `${Math.round(v * 100)}%`;
 
   // 一格示範：和遊戲同一個圖層，t 相同時所有選項同步打擊，容易並排比較；每 2 秒一次，落在節拍器每小節第一拍
@@ -10372,20 +10409,22 @@ function createLooks(o) {
     list.append(
       group('盤面', 'two', ['4x4', '3x5'].map((id) => ({ id, label: LAYOUTS[id].name, paint: gridPaint(id) })), () => settings.grid, (id) => o.onGrid(id)),
       group('Marker', 'four', LINEUP.map((m) => ({ id: m.id, label: m.zh, paint: cellPaint({ anticip: m.id, judge: 'off' }) })), () => mk().anticip, (id) => ((mk().anticip = id), sync())),
-      titled(group('TOUCH 字樣', 'four touchword', [true, false].map((v) => ({ id: v, label: v ? '顯示 TOUCH' : '不顯示 TOUCH', paint: cellPaint({ touchWord: v, judge: 'off' }) })), () => mk().touchWord !== false, (v) => (mk().touchWord = v))),
-      slider('Marker 速度', [ICONS.slow, ICONS.fast], () => settings.speed, (v) => (settings.speed = v), 1, 10, 1),
       titled(group('機身外觀', 'five themes', THEMES.map(themeItem), () => settings.theme, (i) => o.onTheme(i)), Object.assign(document.createElement('span'), { textContent: '再點一下換色' })),
       fb,
-      titled(group('判定顯示方式', 'four', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judge: j.id }, ['perfect', 'great', 'good']) })), () => mk().judge, (id) => ((mk().judge = id), sync()))),
-      pos,
-      titled(group('判定嚴格度', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id))),
       titled(group('打擊音效', 'four low', HIT_SCHEMES.map((s) => ({ id: s.id, label: s.name, icon: s.id === 'off' ? ICONS.mute : '', paint: wavePaint(s.id), every: 30 })), () => mk().sfx, (id) => {
         mk().sfx = id;
         audio.setHitOptions(mk());
         audio.preview('perfect');
       })),
-      slider('音樂音量', [ICONS.note], () => settings.volMusic, (v) => (settings.volMusic = v), 0, 1, 0.05, percent),
-      slider('打擊音量', [ICONS.tap], () => settings.volSfx, (v) => (settings.volSfx = v), 0, 1, 0.05, percent),
+      accordion('更多設定', 'TOUCH、速度、判定、音量', [
+        titled(group('TOUCH 字樣', 'four touchword', [true, false].map((v) => ({ id: v, label: v ? '顯示 TOUCH' : '不顯示 TOUCH', paint: cellPaint({ touchWord: v, judge: 'off' }) })), () => mk().touchWord !== false, (v) => (mk().touchWord = v))),
+        slider('Marker 速度', [ICONS.slow, ICONS.fast], () => settings.speed, (v) => (settings.speed = v), 1, 10, 1),
+        titled(group('判定顯示方式', 'four', JUDGE_STYLES.map((j) => ({ id: j.id, label: j.name, paint: cellPaint({ judge: j.id }, ['perfect', 'great', 'good']) })), () => mk().judge, (id) => ((mk().judge = id), sync()))),
+        pos,
+        titled(group('判定嚴格度', 'three low', ['lenient', 'standard', 'strict'].map((id) => ({ id, label: `${RULE_PRESETS[id].name} ${windowLabel(RULE_PRESETS[id])}`, paint: windowPaint(RULE_PRESETS[id]), every: 30 })), () => settings.rules, (id) => (settings.rules = id))),
+        slider('音樂音量', [ICONS.note], () => settings.volMusic, (v) => (settings.volMusic = v), 0, 1, 0.05, percent),
+        slider('打擊音量', [ICONS.tap], () => settings.volSfx, (v) => (settings.volSfx = v), 0, 1, 0.05, percent),
+      ]),
     );
     const tune = document.createElement('button');
     tune.type = 'button';
