@@ -229,8 +229,6 @@ body.game button { cursor: pointer; }
 .pad > b.s { font-size: calc(var(--p) * 0.32); }
 .pad > b.xs { font-size: calc(var(--p) * 0.25); }
 .pad > small { font-size: max(10.5px, calc(var(--p) * 0.135)); letter-spacing: 0; margin-top: calc(var(--p) * 0.08); font-weight: 600; white-space: nowrap; }
-.pad.busy > svg { animation: send 0.7s ease-in-out infinite alternate; }
-@keyframes send { from { transform: translateY(12%); } to { transform: translateY(-12%); } }
 /* 難度：底色帶寫名稱，選中時整顆換色 */
 .diff { --d: #9A958B; --d-ink: #151413; }
 .diff.basic { --d: #2FA876; }
@@ -399,17 +397,23 @@ body.game .sheet .labs a { padding: 8px 0; text-decoration: none; color: var(--m
 #wake button:active span { transform: scale(0.95); }
 #wake button:focus-visible { outline: none; }
 #wake button:focus-visible span { box-shadow: 0 0 0 4px var(--s-ink); }
-#cardView { position: absolute; inset: 0; z-index: 25; background: rgba(20, 19, 18, 0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
-#cardView img { box-shadow: 0 0 0 1px rgba(244, 240, 230, 0.35); max-width: min(82vw, 520px); max-height: calc(var(--app-h) - 150px); -webkit-touch-callout: default; }
-#cardView div { display: flex; gap: 18px; }
+#cardView { position: absolute; inset: 0; z-index: 25; background: rgba(20, 19, 18, 0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+#cardView img { box-shadow: 0 0 0 1px rgba(244, 240, 230, 0.35); max-width: min(82vw, 520px); max-height: calc(var(--app-h) - 200px); -webkit-touch-callout: default; }
+#cardView div { display: flex; gap: 10px; }
 #cardView p { margin: 0; max-width: 90vw; color: #f4f0e6; font: 600 clamp(11px, 3.4vw, 18px)/1.4 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; text-align: center; user-select: text; -webkit-user-select: text; }
-#cardView:has(p) { background: rgba(20, 19, 18, 0.95); }
-#cardView:has(p) img { max-height: calc(var(--app-h) - 200px); }
-#cardView .round { position: static; background: #f4f0e6; color: #1b1a19; }
+#cardView p.busy { animation: wait 0.7s ease-in-out infinite alternate; }
+@keyframes wait { to { opacity: 0.45; } }
+#cardView button { width: 64px; padding: 0; border: 0; background: none; color: #f4f0e6; display: grid; justify-items: center; gap: 7px; font: 600 12.5px/1.2 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; white-space: nowrap; touch-action: manipulation; transition: opacity 0.2s; }
+#cardView button[hidden] { display: none; }
+#cardView button:disabled { opacity: 0.35; cursor: default; }
+#cardView button i { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #f4f0e6; color: #1b1a19; }
+#cardView button svg { width: 22px; height: 22px; }
+#cardView button:active i { transform: scale(0.94); }
+#cardView small { font-size: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .cv { animation: none; }
-  .pad.busy > svg { animation: none; opacity: 0.5; }
+  #cardView p.busy { animation: none; }
   .pad.pop, .disc .motif.in, .res-rank.in { animation: none; }
 }
 @media (orientation: landscape) {
@@ -11133,7 +11137,7 @@ __m['src/game/main.js'] = (() => {
 // 正式遊戲的流程：
 //   title（按下開始）→ select（選歌、難度）⇄ looks（視覺化設定）
 //   → ready（READY，等音樂備妥）→ 3・2・1・START → play（⇄ pause）
-//   → finale（成績發表）→ result（再玩一首／再來一次／看重播／存成績卡／分享重播）
+//   → finale（成績發表）→ result（再玩一首／再來一次／看重播／分享成績）
 // 收到重播網址（?r=…）的人從 shared 開始：看重播 → finale → result，或直接換自己玩。
 //
 // 矩陣就是整個介面：每個畫面只是換掉按鍵上的內容（pads），所以滑鼠、觸控、鍵盤矩陣都能從頭操作到尾。
@@ -11177,12 +11181,12 @@ const MENUS = {
   '4x4': {
     title: ['    ', 'PLAY'], songs: 11, look: 11, diff: 12, go: 15,
     pause: { again: 13, songs: 14, resume: 15 },
-    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 8, mean: 9, late: 10, share: 11, again: 12, replay: 13, save: 14, songs: 15 },
+    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 8, mean: 9, late: 10, again: 12, replay: 13, share: 14, songs: 15 },
   },
   '3x5': {
     title: ['PRESS', 'START'], songs: 10, look: 13, diff: 10, go: 14,
     pause: { again: 6, resume: 7, songs: 8 },
-    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 7, late: 8, mean: 9, again: 10, replay: 11, save: 12, share: 13, songs: 14 },
+    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 7, late: 8, mean: 9, again: 10, replay: 11, share: 12, songs: 14 },
   },
 };
 let GRID = LAYOUTS[settings.grid];
@@ -12069,14 +12073,10 @@ function showResult() {
     ...statPads(r.sum),
     again: { html: `${ICONS.again}<small>再來一次</small>`, label: '同一首再來一次', act: (b) => startGame(b.getBoundingClientRect()) },
     replay: { html: `${ICONS.replay}<small>看重播</small>`, label: '看重播', act: (b) => watchReplay(b.getBoundingClientRect()) },
-    save: { html: `${ICONS.save}<small>存成績</small>`, label: '存成績卡', act: () => openCard() },
-    share: { html: `${ICONS.share}<small>分享重播</small>`, label: '分享重播', act: shareReplay },
+    share: { html: `${ICONS.share}<small>${r.shared ? '分享重播' : '分享成績'}</small>`, label: r.shared ? '分享重播' : '分享成績', act: () => openCard().catch(fail) },
     songs: { html: `${ICONS.songs}<small>再玩一首</small>`, cls: 'go', label: '再玩一首', primary: true, back: true, act: (b) => leave(b.getBoundingClientRect()) },
   };
-  if (r.shared) {
-    delete out.save; // 別人的成績
-    Object.assign(out.again, { html: `${ICONS.play}<small>換我玩</small>`, label: '換我玩這一首' });
-  }
+  if (r.shared) Object.assign(out.again, { html: `${ICONS.play}<small>換我玩</small>`, label: '換我玩這一首' });
   const list = [];
   for (const [k, i] of Object.entries(menu.result)) list[i] = out[k];
   setPads(list, true);
@@ -12084,85 +12084,98 @@ function showResult() {
 }
 
 // ───────── 成績卡 ─────────
-/** 上傳這次的重播，拿到短網址後打開分享畫面。已經有網址就直接用 */
-async function shareReplay(b) {
-  const r = state.run;
-  if (b.classList.contains('busy')) return;
-  if (!r.link) {
-    const label = b.querySelector('small');
-    b.classList.add('busy');
-    label.textContent = '上傳中';
-    say('上傳中');
-    try {
-      const { difficulty, level, chartId } = r.chartRef;
-      r.link = await uploadReplay(packReplay({ dir: state.pkg.dir, chartId, name: difficulty, level, chart: r.played, rules: r.level.rules, leadMs: r.leadMs, auto: r.auto, events: r.events }));
-    } catch (e) {
-      console.warn(e);
-      label.textContent = e.status === 429 ? '等等再試' : '再試一次';
-      say('沒有上傳成功');
-      return;
-    } finally {
-      b.classList.remove('busy');
-    }
-    label.textContent = '分享重播';
+/** 這次重播的短網址。第一次要上傳；上傳中再問一次不會重複上傳 */
+async function replayLink(r) {
+  if (r.link) return r.link;
+  const pack = () => {
+    const { difficulty, level, chartId } = r.chartRef;
+    return packReplay({ dir: state.pkg.dir, chartId, name: difficulty, level, chart: r.played, rules: r.level.rules, leadMs: r.leadMs, auto: r.auto, events: r.events });
+  };
+  r.linking = r.linking || uploadReplay(pack());
+  try {
+    return (r.link = await r.linking);
+  } finally {
+    r.linking = null;
   }
-  if (state.screen === 'result' && state.run === r) openCard(r.link);
 }
 
-/** 成績卡；有 link 時是分享重播：卡片下面放網址，按鈕換成複製與分享 */
-async function openCard(link) {
+/** 分享：成績圖片與重播網址放在同一個畫面。圖片馬上可以存；網址在背後上傳，好了才能按 */
+async function openCard() {
   const r = state.run;
   const blob = await makeCard({ ...r, skin });
+  if (state.screen !== 'result' || state.run !== r) return;
   const name = `tempoform-${r.song.songId}-${r.sum.score}.png`;
   const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-  const url = URL.createObjectURL(blob);
+  const image = URL.createObjectURL(blob);
   const v = $('cardView');
-  v.innerHTML = '<img alt="成績卡" /><div></div>';
-  v.querySelector('img').src = url;
+  v.innerHTML = '<img alt="成績卡" /><p></p><div></div>';
+  v.querySelector('img').src = image;
+  const line = v.querySelector('p');
   const opener = document.activeElement;
-  const btn = (icon, label, act) => {
+  const btn = (icon, text, act) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'round';
-    b.innerHTML = ICONS[icon];
-    b.setAttribute('aria-label', label);
+    b.innerHTML = `<i>${ICONS[icon]}</i><small>${text}</small>`;
     b.onclick = act;
     v.lastChild.append(b);
     return b;
   };
   const close = () => {
     v.hidden = true;
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(image);
     if (opener && opener.focus) opener.focus();
   };
   v.closeCard = close;
-  if (link) {
-    const url = document.createElement('p');
-    url.textContent = link.replace(/^https?:\/\//, '');
-    v.lastChild.before(url);
-    const copy = btn('copy', '複製網址', async () => {
-      try {
-        await navigator.clipboard.writeText(link);
-        copy.innerHTML = ICONS.check;
-        say('已複製');
-      } catch (_) {
-        getSelection().selectAllChildren(url); // 瀏覽器不給寫入剪貼簿：選起來讓人自己複製
-      }
-    });
-    if (navigator.share) btn('share', '分享網址', () => navigator.share({ url: link }).catch(() => {}));
-  } else if (file && isTouchOnly() && navigator.canShare && navigator.canShare({ files: [file] })) btn('share', '分享或存到相簿', () => navigator.share({ files: [file] }).catch(() => {}));
-  else {
-    btn('save', '下載', () => {
+
+  // 別人的成績只能轉傳網址
+  if (!r.shared) {
+    btn('save', '存圖片', () => {
+      if (file && isTouchOnly() && navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {}); // 手機：分享選單裡有「儲存影像」
       const a = document.createElement('a');
-      a.href = url;
+      a.href = image;
       a.download = name;
       a.click();
     });
   }
+  const copy = btn('copy', '複製網址', async () => {
+    try {
+      await navigator.clipboard.writeText(r.link);
+      copy.innerHTML = `<i>${ICONS.check}</i><small>已複製</small>`;
+      say('已複製');
+    } catch (_) {
+      getSelection().selectAllChildren(line); // 瀏覽器不給寫入剪貼簿：選起來讓人自己複製
+    }
+  });
+  const send = navigator.share && btn('share', '分享網址', () => navigator.share({ url: r.link }).catch(() => {}));
+  const retry = btn('again', '再試一次', () => getLink());
   btn('close', '關閉', close);
+
+  async function getLink() {
+    const show = (text, ready, failed) => {
+      line.textContent = text;
+      line.classList.toggle('busy', !ready && !failed);
+      const lost = document.activeElement === retry && !failed;
+      copy.hidden = failed;
+      if (send) send.hidden = failed;
+      retry.hidden = !failed;
+      copy.disabled = !ready;
+      if (send) send.disabled = !ready;
+      if (lost) v.lastChild.lastChild.focus();
+    };
+    if (!r.link) show('重播網址準備中', false, false);
+    try {
+      const link = await replayLink(r);
+      show(link.replace(/^https?:\/\//, ''), true, false);
+    } catch (e) {
+      console.warn(e);
+      show(e.status === 429 ? '現在太多人分享，等一下再試' : '重播網址沒有準備好', false, true);
+      say(line.textContent);
+    }
+  }
+  getLink();
   v.onclick = (e) => e.target === v && close();
   v.hidden = false;
-  v.lastChild.firstChild.focus();
+  v.querySelector('button:not(:disabled)').focus();
 }
 
 // ───────── 鍵盤 ─────────
@@ -12190,7 +12203,7 @@ window.addEventListener('keydown', (e) => {
   if (!$('cardView').hidden) {
     if (e.code === 'Escape') $('cardView').closeCard();
     else if (e.key === 'Tab') {
-      const b = [...$('cardView').querySelectorAll('button')];
+      const b = [...$('cardView').querySelectorAll('button:not(:disabled):not([hidden])')];
       e.preventDefault();
       b[(b.indexOf(document.activeElement) + 1) % b.length].focus();
     }
