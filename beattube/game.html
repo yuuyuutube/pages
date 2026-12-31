@@ -270,6 +270,9 @@ p > .diff { display: inline-block; margin-left: 10px; padding: 3px 7px; backgrou
 @keyframes drop { from { transform: scale(0.72); } }
 .best { min-height: 26px; display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; }
 .best b { font-size: 24px; font-weight: 800; }
+body:not(.wide)[data-screen='shared'] .best { font-size: 28px; line-height: 1; }
+body:not(.wide)[data-screen='shared'] .best b { font-size: 44px; }
+.best small { font-size: max(12px, 0.5em); }
 .kbtog { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; padding: 10px; background: none; border: 1.5px solid currentColor; color: inherit; }
 .kbtog[aria-pressed='true'] { background: var(--s-ink); color: var(--s-hood); }
 
@@ -11082,6 +11085,20 @@ function unpackReplay(json) {
 
 return { REPLAY_VERSION, packReplay, checkReplay, unpackReplay };
 })();
+// ── src/share/result.js ──
+__m['src/share/result.js'] = (() => {
+// 不用播放就算出重播的成績（收到網址的第一個畫面用）。引擎只看輸入時間，所以和演完的成績完全相同。
+const { RhythmGame } = __m['src/engine/game.js'];
+/** replay：unpackReplay() 的結果 */
+function resultOf(replay) {
+  const g = new RhythmGame(replay.chart, replay.rules);
+  for (const e of replay.events) g.input(e);
+  g.update(Infinity);
+  return g.summary();
+}
+
+return { resultOf };
+})();
 // ── src/share/client.js ──
 __m['src/share/client.js'] = (() => {
 // 短網址服務（replay-api/）的客戶端。遊戲放在哪裡都可以，只需要連得到這個位址。
@@ -11149,6 +11166,7 @@ const { makeCard } = __m['src/game/card.js'];
 const { bestOf, putRecord } = __m['src/game/records.js'];
 const { Preview } = __m['src/game/preview.js'];
 const { packReplay, unpackReplay } = __m['src/share/format.js'];
+const { resultOf } = __m['src/share/result.js'];
 const { uploadReplay, fetchReplay, linkOf } = __m['src/share/client.js'];
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
@@ -11183,7 +11201,7 @@ const home = new HomeSound(audio);
 const state = {
   screen: 'title', songs: [], page: null, pkg: null, info: null, chartRef: null, chart: null, density: null, buffer: null, loading: null, autoplay: false,
   run: null, // 最近一次演奏：{ sum, tape, level, leadMs, events, … }
-  shared: null, // 從網址收到的重播：{ status: loading | ok | gone | offline, replay }
+  shared: null, // 從網址收到的重播：{ status: loading | ok | gone | offline, replay, sum }
   finale: null,
   readyAt: 0,
 };
@@ -11634,7 +11652,7 @@ async function openShared(incoming) {
     const replay = await incoming;
     if (!state.songs.some((p) => p.dir === replay.dir)) throw Object.assign(new Error('沒有這首歌'), { status: 404 });
     await pickSong(replay.dir, replay.chartId);
-    Object.assign(shared, { status: 'ok', replay });
+    Object.assign(shared, { status: 'ok', replay, sum: resultOf(replay) });
   } catch (e) {
     console.warn(e);
     // 網址不存在或看不懂，和暫時連不上要分開講
@@ -11646,21 +11664,23 @@ async function openShared(incoming) {
 }
 
 function showShared() {
-  const { status, replay } = state.shared;
+  const { status, replay, sum } = state.shared;
   player.load({ chart: state.chart, info: state.info, music: {} }); // 看到一半離開：清掉那一局，Marker 才不會留在選單上
   enter('shared');
   $('hood').innerHTML = SONG_HOOD;
   // 選單的盤面上只留要按的鍵，其餘是機台自己的按鍵
   const list = [];
+  if (sum) for (const [k, p] of Object.entries(statPads(sum))) list[menu.result[k]] = p; // 位置和成績畫面一樣
   const own = { html: `${ICONS.songs}<small>自己玩</small>`, label: '自己玩', act: (b) => (forgetLink(), audio.unlock(), wipe(b.getBoundingClientRect(), showSelect, () => padEl(menu.go))) };
   if (status === 'ok') {
     const song = state.pkg.song;
     fillPlate(song, replay.name, replay.level, true);
+    $('hood').querySelector('.best').innerHTML = `<b>${sum.rank}</b><span>${sum.score.toLocaleString('en-US')}</span>${replay.auto ? '<small>自動演奏</small>' : ''}`;
     state.density = densityOf(replay.chart, song.durationMs);
     state.ringAt = performance.now();
     list[menu.result.replay] = own;
     list[menu.go] = { html: `${ICONS.play}<small>看重播</small>`, cls: 'go', label: '看重播', primary: true, act: (b) => watchShared(b.getBoundingClientRect()) };
-    say(`${shortTitle(song)}，${replay.name}，重播`);
+    say(`${shortTitle(song)}，${replay.name}，重播，${sum.rank}，${sum.score} 分`);
   } else {
     const text = status === 'gone' ? '找不到這個重播' : '連不上，等一下再試';
     $('hood').querySelector('.disc').remove();
@@ -12024,20 +12044,27 @@ function fillResult(u, score, final) {
   if ($('hist').clientWidth) drawHistogram($('hist'), histogram(r.sum.offsets, 210, 42), null, { bar: skin.ink, dim: skin.ink, fg: skin.ink });
 }
 
+/** 各項判定的按鍵：成績畫面與收到的重播共用 */
+function statPads(sum) {
+  const c = sum.counts;
+  const st = offsetStats(sum.offsets);
+  const num = (v) => `<b class="${String(v).length > 4 ? 'xs' : String(v).length > 2 ? 's' : ''}">${v}</b>`;
+  const stat = (v, label) => ({ html: `${num(v)}<small>${label}</small>` });
+  const grade = (k) => ({ ...stat(c[k] || 0, k.toUpperCase()), cls: 'grade', style: ['--g', GRADE_COLORS[k]] });
+  return {
+    perfect: grade('perfect'), great: grade('great'), good: grade('good'), poor: grade('poor'), miss: grade('miss'),
+    combo: stat(sum.maxCombo, 'COMBO'), accuracy: stat((sum.accuracy * 100).toFixed(1), '%'), early: stat(sum.early, 'FAST'), late: stat(sum.late, 'SLOW'), mean: stat(`${st.mean > 0 ? '+' : ''}${st.mean.toFixed(0)}`, 'ms'),
+  };
+}
+
 function showResult() {
   state.finale = null;
   player.load({ chart: state.chart, info: state.info, music: {} });
   enter('result');
   resultHood(false);
   const r = state.run;
-  const c = r.sum.counts;
-  const st = offsetStats(r.sum.offsets);
-  const num = (v) => `<b class="${String(v).length > 4 ? 'xs' : String(v).length > 2 ? 's' : ''}">${v}</b>`;
-  const stat = (v, label) => ({ html: `${num(v)}<small>${label}</small>` });
-  const grade = (k) => ({ ...stat(c[k] || 0, k.toUpperCase()), cls: 'grade', style: ['--g', GRADE_COLORS[k]] });
   const out = {
-    perfect: grade('perfect'), great: grade('great'), good: grade('good'), poor: grade('poor'), miss: grade('miss'),
-    combo: stat(r.sum.maxCombo, 'COMBO'), accuracy: stat((r.sum.accuracy * 100).toFixed(1), '%'), early: stat(r.sum.early, 'FAST'), late: stat(r.sum.late, 'SLOW'), mean: stat(`${st.mean > 0 ? '+' : ''}${st.mean.toFixed(0)}`, 'ms'),
+    ...statPads(r.sum),
     again: { html: `${ICONS.again}<small>再來一次</small>`, label: '同一首再來一次', act: (b) => startGame(b.getBoundingClientRect()) },
     replay: { html: `${ICONS.replay}<small>看重播</small>`, label: '看重播', act: (b) => watchReplay(b.getBoundingClientRect()) },
     save: { html: `${ICONS.save}<small>存成績</small>`, label: '存成績卡', act: () => openCard() },
@@ -12263,7 +12290,7 @@ function drawDisc() {
   const size = Math.floor(Math.min(box.clientWidth, box.clientHeight));
   const c = box.firstChild;
   const dpr = Math.min(2, devicePixelRatio || 1);
-  if (c.width !== size * dpr) {
+  if (c.width !== size * dpr || !c.style.width) { // 新的畫布預設寬 300，剛好等於要的大小時也要設定
     c.width = c.height = size * dpr;
     c.style.width = c.style.height = `${size}px`;
     const m = box.lastChild;
