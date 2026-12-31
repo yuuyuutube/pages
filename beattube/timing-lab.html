@@ -2545,7 +2545,7 @@ const C = {
   grey: '#A9A397',
 };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-const GRADE = { perfect: C.red, great: C.blue, good: C.yellow, bad: C.ink, miss: C.grey };
+const GRADE = { get perfect() { return C.red; }, get great() { return C.blue; }, get good() { return C.yellow; }, get bad() { return C.ink; }, get miss() { return C.grey; } };
 
 function deskLayout(w, h) {
   const top = h * 0.15;
@@ -2841,6 +2841,7 @@ const __default = {
   name: '印刷節拍',
   en: 'Kinetic Poster',
   accent: '#E3401C',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -3431,6 +3432,7 @@ const __default = {
   name: '精密玩具',
   en: 'Toy Industrial',
   accent: '#F05A28',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -3581,8 +3583,7 @@ __m['src/themes/opart.js'] = (() => {
 // 提案 III：干涉 — Optical Art
 const { TAU, clamp, lerp, eOut, eIn, setFont, gridCells, clipRect, progress, hash, pad, JUDGE_WORD, timingWord, touchFrame, songInfo } = __m['src/render/kit.js'];
 const { BAR } = __m['src/lab/music.js'];
-const B = '#0B0B0B';
-const W = '#F2F1EC';
+const C = { dark: '#0B0B0B', light: '#F2F1EC', line: 'rgba(242,241,236,0.28)' };
 const FONT = 'Futura, "Avenir Next", "Helvetica Neue", sans-serif';
 
 function deskLayout(w, h) {
@@ -3599,7 +3600,7 @@ function deskLayout(w, h) {
 function squareRings(ctx, cx, cy, extent, band, firstWhite = true) {
   let i = 0;
   for (let e = extent; e > 0; e -= band, i++) {
-    ctx.fillStyle = (i % 2 === 0) === firstWhite ? W : B;
+    ctx.fillStyle = (i % 2 === 0) === firstWhite ? C.light : C.dark;
     ctx.fillRect(cx - e, cy - e, e * 2, e * 2);
   }
 }
@@ -3614,12 +3615,12 @@ function feedback(ctx, r, n) {
   if (n.result === 'perfect') {
     // 白色滿格，黑色同心方環由中心向外擴張並增厚，直到回到黑
     const t = clamp(a / 0.42);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.fillRect(x, y, s, s);
     const band = s * 0.12;
     const fill = eIn(t);
     const off = (eOut(t) * band * 2) % band;
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     for (let e = off; e < s * 0.75; e += band) {
       const thick = band * fill;
       ctx.fillRect(cx - e - thick / 2, cy - e - thick / 2, (e + thick / 2) * 2, thick);
@@ -3630,9 +3631,9 @@ function feedback(ctx, r, n) {
   } else if (n.result === 'great' || n.result === 'good') {
     const t = clamp(a / 0.38);
     const period = s / (n.result === 'great' ? 8 : 6);
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(x, y, s, s);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     const wdt = period * (1 - eOut(t)) * 0.92;
     if (n.result === 'great') {
       for (let yy = y; yy < y + s; yy += period) ctx.fillRect(x, yy + (period - wdt) / 2, s, wdt);
@@ -3648,7 +3649,7 @@ function feedback(ctx, r, n) {
       const q = s / 4;
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 4; j++) {
-          ctx.fillStyle = (i + j + flip) % 2 ? W : B;
+          ctx.fillStyle = (i + j + flip) % 2 ? C.light : C.dark;
           if ((i + j + flip) % 2) ctx.fillRect(x + i * q + q * t * 0.5, y + j * q + q * t * 0.5, q * (1 - t), q * (1 - t));
         }
     }
@@ -3662,7 +3663,7 @@ function feedback(ctx, r, n) {
       if (i % 2 === 0) {
         const fall = eIn(t) * s * (0.6 + hash(i * 9 + n.id) * 0.8);
         const hh = s * (1 - t) * (0.4 + 0.6 * hash(i * 5 + n.id));
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(xx, y + fall, wv * (1 - t * 0.7), hh);
       }
       xx += wv;
@@ -3686,7 +3687,7 @@ const markerA = {
       // 低更新率：剩餘步數 = 白環的數量
       const e = (s / 2) * ((n.K - n.k) / n.K);
       if (n.k === 0) {
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(x, y, s, s);
       } else squareRings(ctx, cx, cy, Math.max(e, s * 0.08), Math.max(e, s * 0.08) / (2 * n.k + 1), true);
     } else {
@@ -3694,9 +3695,9 @@ const markerA = {
       const e = (s / 2) * Math.max(0.04, p);
       const band = s * lerp(0.035, 0.6, Math.pow(p, 2.4));
       if (n.p >= 1) {
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(x, y, s, s);
-        ctx.fillStyle = B;
+        ctx.fillStyle = C.dark;
         const d = s * 0.5 * clamp((n.p - 1) * 6);
         ctx.fillRect(cx - d / 2, cy - d / 2, d, d);
       } else squareRings(ctx, cx, cy, e, band, true);
@@ -3729,20 +3730,20 @@ const markerB = {
     ctx.beginPath();
     ctx.rect(cx - size / 2, cy - size / 2, size, size);
     ctx.clip();
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     grating(ctx, cx, cy, s, period, 0, 0);
     ctx.globalCompositeOperation = 'difference';
     const ang = (1 - p) * 0.42;
     grating(ctx, cx, cy, s, period, ang, period / 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = Math.max(1, s * 0.02);
     ctx.strokeRect(cx - size / 2, cy - size / 2, size, size);
     if (n.p >= 1 && !env.lo) {
-      ctx.fillStyle = W;
+      ctx.fillStyle = C.light;
       ctx.fillRect(x, y, s, s);
     }
   },
@@ -3750,10 +3751,10 @@ const markerB = {
 
 function drawCell(ctx, r, cell, env, marker) {
   const { x, y, s } = r;
-  ctx.fillStyle = B;
+  ctx.fillStyle = C.dark;
   ctx.fillRect(x, y, s, s);
   for (const n of cell.notes) marker.draw(ctx, r, n, env);
-  ctx.strokeStyle = cell.held ? W : 'rgba(242,241,236,0.28)';
+  ctx.strokeStyle = cell.held ? C.light : C.line;
   const lw = Math.max(1, s * (cell.held ? 0.05 : 0.012));
   ctx.lineWidth = lw;
   ctx.strokeRect(x + lw / 2, y + lw / 2, s - lw, s - lw);
@@ -3761,7 +3762,7 @@ function drawCell(ctx, r, cell, env, marker) {
     const t = clamp(cell.stray / 0.3);
     ctx.save();
     clipRect(ctx, x, y, s, s);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     const q = s / 10;
     for (let i = 0; i < 10; i += 2) ctx.fillRect(x, y + i * q + q * t, s, q * (1 - t) * 0.5);
     ctx.restore();
@@ -3770,9 +3771,9 @@ function drawCell(ctx, r, cell, env, marker) {
 
 // 背景：兩組同心圓產生干涉
 function moire(ctx, w, h, beat, I, inv) {
-  ctx.fillStyle = inv ? W : B;
+  ctx.fillStyle = inv ? C.light : C.dark;
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = inv ? B : W;
+  ctx.strokeStyle = inv ? C.dark : C.light;
   const sp = h / 46;
   ctx.lineWidth = sp * 0.42;
   const R = Math.hypot(w, h) * 0.62;
@@ -3800,7 +3801,7 @@ function stripedText(ctx, text, x, y, px, align) {
   const th = Math.ceil(px * 1.1);
   off.width = tw;
   off.height = th;
-  o.fillStyle = W;
+  o.fillStyle = C.light;
   const sp = Math.max(3, px / 16);
   for (let yy = 0; yy < th; yy += sp) o.fillRect(0, yy, tw, sp * 0.58);
   o.globalCompositeOperation = 'destination-in';
@@ -3829,9 +3830,9 @@ function touchRender(ctx, w, h, F, env) {
   moire(ctx, w, h, beat, I, inv);
   const frame = Math.max(1.5, Math.min(w, h) * 0.003);
   const slab = (x, y, ww, hh) => {
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(x, y, ww, hh);
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = frame;
     ctx.strokeRect(x, y, ww, hh);
   };
@@ -3844,13 +3845,13 @@ function touchRender(ctx, w, h, F, env) {
 
   const pd = Math.min(S.h * 0.14, 28);
   const lab = Math.max(10, Math.min(S.h * 0.11, 16));
-  ctx.fillStyle = W;
+  ctx.fillStyle = C.light;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   // 進度：石板底緣一條反相細帶
   const ph = Math.max(4, S.h * 0.035);
   ctx.fillRect(S.x + pd, S.y + S.h - pd * 0.6 - ph, (S.w - pd * 2) * F.progress, ph);
-  ctx.strokeStyle = W;
+  ctx.strokeStyle = C.light;
   ctx.lineWidth = 1;
   ctx.strokeRect(S.x + pd, S.y + S.h - pd * 0.6 - ph, S.w - pd * 2, ph);
 
@@ -3893,6 +3894,7 @@ const __default = {
   name: '干涉',
   en: 'Optical Art',
   accent: '#F2F1EC',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -3922,9 +3924,9 @@ const __default = {
     const slabPad = L.g * 2.2;
     const frame = Math.max(1.5, h * 0.004);
     const slab = (x, y, ww, hh) => {
-      ctx.fillStyle = B;
+      ctx.fillStyle = C.dark;
       ctx.fillRect(x, y, ww, hh);
-      ctx.strokeStyle = W;
+      ctx.strokeStyle = C.light;
       ctx.lineWidth = frame;
       ctx.strokeRect(x, y, ww, hh);
     };
@@ -3941,7 +3943,7 @@ const __default = {
     const cxL = leftX + sideW / 2;
     const px = Math.min(sideW / 2.2, h * 0.2);
     stripedText(ctx, String(F.combo), cxL, h * 0.5 + px * 0.35, px, 'center');
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     setFont(ctx, '500', h * 0.02, FONT, h * 0.008);
@@ -3972,11 +3974,11 @@ const __default = {
     // 進度：已播放部分反相
     const py = L.gy + L.gh + slabPad + h * 0.045;
     const ph = h * 0.012;
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(leftX, py, w - leftX * 2, ph);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.fillRect(leftX, py, (w - leftX * 2) * F.progress, ph);
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = 1;
     ctx.strokeRect(leftX, py, w - leftX * 2, ph);
     void BAR;
@@ -3988,7 +3990,7 @@ const __default = {
   },
 
   renderSmall(ctx, S, cell, env) {
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(0, 0, S, S);
     drawCell(ctx, { x: 0, y: 0, s: S }, cell, env, this.markers[env.marker]);
   },
@@ -4006,12 +4008,13 @@ const C = {
   ivory: '#EDE5D3',
   line: 'rgba(237,229,211,0.26)',
   bar: 'rgba(237,229,211,0.45)',
+  tick: 'rgba(237,229,211,0.22)',
   crimson: '#B8293D',
   grey: '#7A746A',
 };
 const SERIF = 'Didot, "Bodoni 72", "Times New Roman", serif';
 const WORD = { perfect: 'giusto', great: 'bene', good: 'quasi', bad: 'fuori', miss: 'tacet' };
-const WORD_COL = { perfect: C.crimson, great: C.ivory, good: C.ivory, bad: C.grey, miss: C.grey };
+const WORD_COL = { get perfect() { return C.crimson; }, get great() { return C.ivory; }, get good() { return C.ivory; }, get bad() { return C.grey; }, get miss() { return C.grey; } };
 
 function deskLayout(w, h) {
   const rg = 0.3;
@@ -4366,7 +4369,7 @@ function touchRender(ctx, w, h, F, env) {
     }
   }
   // 觸控時需要看得見每一格的範圍：四角刻記
-  ctx.strokeStyle = 'rgba(237,229,211,0.22)';
+  ctx.strokeStyle = C.tick;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const c of L.cells) {
@@ -4386,6 +4389,7 @@ const __default = {
   name: '新古典譜面',
   en: 'Classical Futurism',
   accent: '#B8293D',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -7396,7 +7400,7 @@ function planCell(cell, mk, o = {}) {
  */
 function drawCellLayer(ctx, r, cell, mk, env = {}) {
   const mech = MARKER_BY_ID[mk.anticip] || MARKER_BY_ID[DEFAULT_MARKER];
-  const atHome = !!mech.home && mech.home === env.themeId; // 在自己的提案上：格子本身就是底板
+  const atHome = !!mech.home && mech.home === env.themeId && !env.recolored; // 在自己的提案（原色）上：格子本身就是底板；異色版的格子換了顏色，要自己鋪底板才看得清楚
   const P = planCell(cell, mk, env);
   const o = { env, goodMs: env.goodMs || 90 };
   const jo = { goodMs: env.goodMs || 90, perfectMs: env.perfectMs || 25, small: env.small, marker: mech.id, face: mech.faceJudge, calm: mk.lowFlash || env.reduceMotion };
@@ -7501,6 +7505,7 @@ const MARKER_SPEEDS = [
 const DEFAULTS = {
   defaultsV: 2, // 預設值的版次：2＝預設 Marker 改成「色塊推入」
   theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
+  bodyColors: {}, // 每種機身各自記得選過的配色：{ toy: 'sakura' }，沒有的就是原色（themes/colorways.js）
   marker: 0, // 以前「提案 A／B」的選擇，只用來換算舊設定；現在的 Marker 存在 mk.*.anticip
   layout: '3x5',
   grid: '4x4', // 遊戲的盤面（選單與譜面一起換）：'4x4'（預設，兩隻拇指）或 '3x5'
@@ -7528,6 +7533,7 @@ function loadSettings() {
   const out = {
     ...DEFAULTS,
     ...s,
+    bodyColors: { ...(s.bodyColors || {}) },
     offsets: { ...DEFAULTS.offsets, ...(s.offsets || {}) },
     keymaps: { ...(s.keymaps || {}) },
     mk: { keyboard: normalizeMk({ ...MK_PROFILES_DEFAULT.keyboard, ...(mk.keyboard || {}) }), touch: normalizeMk({ ...MK_PROFILES_DEFAULT.touch, ...(mk.touch || {}) }) },

@@ -1428,7 +1428,7 @@ const C = {
   grey: '#A9A397',
 };
 const FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif';
-const GRADE = { perfect: C.red, great: C.blue, good: C.yellow, bad: C.ink, miss: C.grey };
+const GRADE = { get perfect() { return C.red; }, get great() { return C.blue; }, get good() { return C.yellow; }, get bad() { return C.ink; }, get miss() { return C.grey; } };
 
 function deskLayout(w, h) {
   const top = h * 0.15;
@@ -1724,6 +1724,7 @@ const __default = {
   name: '印刷節拍',
   en: 'Kinetic Poster',
   accent: '#E3401C',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -2314,6 +2315,7 @@ const __default = {
   name: '精密玩具',
   en: 'Toy Industrial',
   accent: '#F05A28',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -2464,8 +2466,7 @@ __m['src/themes/opart.js'] = (() => {
 // 提案 III：干涉 — Optical Art
 const { TAU, clamp, lerp, eOut, eIn, setFont, gridCells, clipRect, progress, hash, pad, JUDGE_WORD, timingWord, touchFrame, songInfo } = __m['src/render/kit.js'];
 const { BAR } = __m['src/lab/music.js'];
-const B = '#0B0B0B';
-const W = '#F2F1EC';
+const C = { dark: '#0B0B0B', light: '#F2F1EC', line: 'rgba(242,241,236,0.28)' };
 const FONT = 'Futura, "Avenir Next", "Helvetica Neue", sans-serif';
 
 function deskLayout(w, h) {
@@ -2482,7 +2483,7 @@ function deskLayout(w, h) {
 function squareRings(ctx, cx, cy, extent, band, firstWhite = true) {
   let i = 0;
   for (let e = extent; e > 0; e -= band, i++) {
-    ctx.fillStyle = (i % 2 === 0) === firstWhite ? W : B;
+    ctx.fillStyle = (i % 2 === 0) === firstWhite ? C.light : C.dark;
     ctx.fillRect(cx - e, cy - e, e * 2, e * 2);
   }
 }
@@ -2497,12 +2498,12 @@ function feedback(ctx, r, n) {
   if (n.result === 'perfect') {
     // 白色滿格，黑色同心方環由中心向外擴張並增厚，直到回到黑
     const t = clamp(a / 0.42);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.fillRect(x, y, s, s);
     const band = s * 0.12;
     const fill = eIn(t);
     const off = (eOut(t) * band * 2) % band;
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     for (let e = off; e < s * 0.75; e += band) {
       const thick = band * fill;
       ctx.fillRect(cx - e - thick / 2, cy - e - thick / 2, (e + thick / 2) * 2, thick);
@@ -2513,9 +2514,9 @@ function feedback(ctx, r, n) {
   } else if (n.result === 'great' || n.result === 'good') {
     const t = clamp(a / 0.38);
     const period = s / (n.result === 'great' ? 8 : 6);
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(x, y, s, s);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     const wdt = period * (1 - eOut(t)) * 0.92;
     if (n.result === 'great') {
       for (let yy = y; yy < y + s; yy += period) ctx.fillRect(x, yy + (period - wdt) / 2, s, wdt);
@@ -2531,7 +2532,7 @@ function feedback(ctx, r, n) {
       const q = s / 4;
       for (let i = 0; i < 4; i++)
         for (let j = 0; j < 4; j++) {
-          ctx.fillStyle = (i + j + flip) % 2 ? W : B;
+          ctx.fillStyle = (i + j + flip) % 2 ? C.light : C.dark;
           if ((i + j + flip) % 2) ctx.fillRect(x + i * q + q * t * 0.5, y + j * q + q * t * 0.5, q * (1 - t), q * (1 - t));
         }
     }
@@ -2545,7 +2546,7 @@ function feedback(ctx, r, n) {
       if (i % 2 === 0) {
         const fall = eIn(t) * s * (0.6 + hash(i * 9 + n.id) * 0.8);
         const hh = s * (1 - t) * (0.4 + 0.6 * hash(i * 5 + n.id));
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(xx, y + fall, wv * (1 - t * 0.7), hh);
       }
       xx += wv;
@@ -2569,7 +2570,7 @@ const markerA = {
       // 低更新率：剩餘步數 = 白環的數量
       const e = (s / 2) * ((n.K - n.k) / n.K);
       if (n.k === 0) {
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(x, y, s, s);
       } else squareRings(ctx, cx, cy, Math.max(e, s * 0.08), Math.max(e, s * 0.08) / (2 * n.k + 1), true);
     } else {
@@ -2577,9 +2578,9 @@ const markerA = {
       const e = (s / 2) * Math.max(0.04, p);
       const band = s * lerp(0.035, 0.6, Math.pow(p, 2.4));
       if (n.p >= 1) {
-        ctx.fillStyle = W;
+        ctx.fillStyle = C.light;
         ctx.fillRect(x, y, s, s);
-        ctx.fillStyle = B;
+        ctx.fillStyle = C.dark;
         const d = s * 0.5 * clamp((n.p - 1) * 6);
         ctx.fillRect(cx - d / 2, cy - d / 2, d, d);
       } else squareRings(ctx, cx, cy, e, band, true);
@@ -2612,20 +2613,20 @@ const markerB = {
     ctx.beginPath();
     ctx.rect(cx - size / 2, cy - size / 2, size, size);
     ctx.clip();
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(cx - size / 2, cy - size / 2, size, size);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     grating(ctx, cx, cy, s, period, 0, 0);
     ctx.globalCompositeOperation = 'difference';
     const ang = (1 - p) * 0.42;
     grating(ctx, cx, cy, s, period, ang, period / 2);
     ctx.globalCompositeOperation = 'source-over';
     ctx.restore();
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = Math.max(1, s * 0.02);
     ctx.strokeRect(cx - size / 2, cy - size / 2, size, size);
     if (n.p >= 1 && !env.lo) {
-      ctx.fillStyle = W;
+      ctx.fillStyle = C.light;
       ctx.fillRect(x, y, s, s);
     }
   },
@@ -2633,10 +2634,10 @@ const markerB = {
 
 function drawCell(ctx, r, cell, env, marker) {
   const { x, y, s } = r;
-  ctx.fillStyle = B;
+  ctx.fillStyle = C.dark;
   ctx.fillRect(x, y, s, s);
   for (const n of cell.notes) marker.draw(ctx, r, n, env);
-  ctx.strokeStyle = cell.held ? W : 'rgba(242,241,236,0.28)';
+  ctx.strokeStyle = cell.held ? C.light : C.line;
   const lw = Math.max(1, s * (cell.held ? 0.05 : 0.012));
   ctx.lineWidth = lw;
   ctx.strokeRect(x + lw / 2, y + lw / 2, s - lw, s - lw);
@@ -2644,7 +2645,7 @@ function drawCell(ctx, r, cell, env, marker) {
     const t = clamp(cell.stray / 0.3);
     ctx.save();
     clipRect(ctx, x, y, s, s);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     const q = s / 10;
     for (let i = 0; i < 10; i += 2) ctx.fillRect(x, y + i * q + q * t, s, q * (1 - t) * 0.5);
     ctx.restore();
@@ -2653,9 +2654,9 @@ function drawCell(ctx, r, cell, env, marker) {
 
 // 背景：兩組同心圓產生干涉
 function moire(ctx, w, h, beat, I, inv) {
-  ctx.fillStyle = inv ? W : B;
+  ctx.fillStyle = inv ? C.light : C.dark;
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = inv ? B : W;
+  ctx.strokeStyle = inv ? C.dark : C.light;
   const sp = h / 46;
   ctx.lineWidth = sp * 0.42;
   const R = Math.hypot(w, h) * 0.62;
@@ -2683,7 +2684,7 @@ function stripedText(ctx, text, x, y, px, align) {
   const th = Math.ceil(px * 1.1);
   off.width = tw;
   off.height = th;
-  o.fillStyle = W;
+  o.fillStyle = C.light;
   const sp = Math.max(3, px / 16);
   for (let yy = 0; yy < th; yy += sp) o.fillRect(0, yy, tw, sp * 0.58);
   o.globalCompositeOperation = 'destination-in';
@@ -2712,9 +2713,9 @@ function touchRender(ctx, w, h, F, env) {
   moire(ctx, w, h, beat, I, inv);
   const frame = Math.max(1.5, Math.min(w, h) * 0.003);
   const slab = (x, y, ww, hh) => {
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(x, y, ww, hh);
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = frame;
     ctx.strokeRect(x, y, ww, hh);
   };
@@ -2727,13 +2728,13 @@ function touchRender(ctx, w, h, F, env) {
 
   const pd = Math.min(S.h * 0.14, 28);
   const lab = Math.max(10, Math.min(S.h * 0.11, 16));
-  ctx.fillStyle = W;
+  ctx.fillStyle = C.light;
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
   // 進度：石板底緣一條反相細帶
   const ph = Math.max(4, S.h * 0.035);
   ctx.fillRect(S.x + pd, S.y + S.h - pd * 0.6 - ph, (S.w - pd * 2) * F.progress, ph);
-  ctx.strokeStyle = W;
+  ctx.strokeStyle = C.light;
   ctx.lineWidth = 1;
   ctx.strokeRect(S.x + pd, S.y + S.h - pd * 0.6 - ph, S.w - pd * 2, ph);
 
@@ -2776,6 +2777,7 @@ const __default = {
   name: '干涉',
   en: 'Optical Art',
   accent: '#F2F1EC',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -2805,9 +2807,9 @@ const __default = {
     const slabPad = L.g * 2.2;
     const frame = Math.max(1.5, h * 0.004);
     const slab = (x, y, ww, hh) => {
-      ctx.fillStyle = B;
+      ctx.fillStyle = C.dark;
       ctx.fillRect(x, y, ww, hh);
-      ctx.strokeStyle = W;
+      ctx.strokeStyle = C.light;
       ctx.lineWidth = frame;
       ctx.strokeRect(x, y, ww, hh);
     };
@@ -2824,7 +2826,7 @@ const __default = {
     const cxL = leftX + sideW / 2;
     const px = Math.min(sideW / 2.2, h * 0.2);
     stripedText(ctx, String(F.combo), cxL, h * 0.5 + px * 0.35, px, 'center');
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     setFont(ctx, '500', h * 0.02, FONT, h * 0.008);
@@ -2855,11 +2857,11 @@ const __default = {
     // 進度：已播放部分反相
     const py = L.gy + L.gh + slabPad + h * 0.045;
     const ph = h * 0.012;
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(leftX, py, w - leftX * 2, ph);
-    ctx.fillStyle = W;
+    ctx.fillStyle = C.light;
     ctx.fillRect(leftX, py, (w - leftX * 2) * F.progress, ph);
-    ctx.strokeStyle = W;
+    ctx.strokeStyle = C.light;
     ctx.lineWidth = 1;
     ctx.strokeRect(leftX, py, w - leftX * 2, ph);
     void BAR;
@@ -2871,7 +2873,7 @@ const __default = {
   },
 
   renderSmall(ctx, S, cell, env) {
-    ctx.fillStyle = B;
+    ctx.fillStyle = C.dark;
     ctx.fillRect(0, 0, S, S);
     drawCell(ctx, { x: 0, y: 0, s: S }, cell, env, this.markers[env.marker]);
   },
@@ -2889,12 +2891,13 @@ const C = {
   ivory: '#EDE5D3',
   line: 'rgba(237,229,211,0.26)',
   bar: 'rgba(237,229,211,0.45)',
+  tick: 'rgba(237,229,211,0.22)',
   crimson: '#B8293D',
   grey: '#7A746A',
 };
 const SERIF = 'Didot, "Bodoni 72", "Times New Roman", serif';
 const WORD = { perfect: 'giusto', great: 'bene', good: 'quasi', bad: 'fuori', miss: 'tacet' };
-const WORD_COL = { perfect: C.crimson, great: C.ivory, good: C.ivory, bad: C.grey, miss: C.grey };
+const WORD_COL = { get perfect() { return C.crimson; }, get great() { return C.ivory; }, get good() { return C.ivory; }, get bad() { return C.grey; }, get miss() { return C.grey; } };
 
 function deskLayout(w, h) {
   const rg = 0.3;
@@ -3249,7 +3252,7 @@ function touchRender(ctx, w, h, F, env) {
     }
   }
   // 觸控時需要看得見每一格的範圍：四角刻記
-  ctx.strokeStyle = 'rgba(237,229,211,0.22)';
+  ctx.strokeStyle = C.tick;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const c of L.cells) {
@@ -3269,6 +3272,7 @@ const __default = {
   name: '新古典譜面',
   en: 'Classical Futurism',
   accent: '#B8293D',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -6279,7 +6283,7 @@ function planCell(cell, mk, o = {}) {
  */
 function drawCellLayer(ctx, r, cell, mk, env = {}) {
   const mech = MARKER_BY_ID[mk.anticip] || MARKER_BY_ID[DEFAULT_MARKER];
-  const atHome = !!mech.home && mech.home === env.themeId; // 在自己的提案上：格子本身就是底板
+  const atHome = !!mech.home && mech.home === env.themeId && !env.recolored; // 在自己的提案（原色）上：格子本身就是底板；異色版的格子換了顏色，要自己鋪底板才看得清楚
   const P = planCell(cell, mk, env);
   const o = { env, goodMs: env.goodMs || 90 };
   const jo = { goodMs: env.goodMs || 90, perfectMs: env.perfectMs || 25, small: env.small, marker: mech.id, face: mech.faceJudge, calm: mk.lowFlash || env.reduceMotion };
@@ -6384,6 +6388,7 @@ const MARKER_SPEEDS = [
 const DEFAULTS = {
   defaultsV: 2, // 預設值的版次：2＝預設 Marker 改成「色塊推入」
   theme: 1, // 精密玩具：鍵帽邊界最清楚，最適合驗證核心手感；可在選曲畫面切換其他提案
+  bodyColors: {}, // 每種機身各自記得選過的配色：{ toy: 'sakura' }，沒有的就是原色（themes/colorways.js）
   marker: 0, // 以前「提案 A／B」的選擇，只用來換算舊設定；現在的 Marker 存在 mk.*.anticip
   layout: '3x5',
   grid: '4x4', // 遊戲的盤面（選單與譜面一起換）：'4x4'（預設，兩隻拇指）或 '3x5'
@@ -6411,6 +6416,7 @@ function loadSettings() {
   const out = {
     ...DEFAULTS,
     ...s,
+    bodyColors: { ...(s.bodyColors || {}) },
     offsets: { ...DEFAULTS.offsets, ...(s.offsets || {}) },
     keymaps: { ...(s.keymaps || {}) },
     mk: { keyboard: normalizeMk({ ...MK_PROFILES_DEFAULT.keyboard, ...(mk.keyboard || {}) }), touch: normalizeMk({ ...MK_PROFILES_DEFAULT.touch, ...(mk.touch || {}) }) },
@@ -6949,6 +6955,7 @@ const C = {
   bg: '#1D1C1A',
   floor: '#24231F',
   plate: '#302F2B',
+  held: '#3B3A35',
   plateHi: '#4A4843',
   plateLo: '#151412',
   steel: '#9DA3A6',
@@ -7178,7 +7185,7 @@ function drawPlate(ctx, r, cell, env, marker) {
   const th = Math.max(1, s * 0.035);
   ctx.fillStyle = C.plateLo;
   ctx.fillRect(0, th, s, s);
-  ctx.fillStyle = cell.held ? '#3B3A35' : C.plate;
+  ctx.fillStyle = cell.held ? C.held : C.plate;
   ctx.fillRect(0, 0, s, s);
   ctx.fillStyle = C.plateHi;
   ctx.fillRect(0, 0, s, Math.max(1, s * 0.012));
@@ -7318,6 +7325,7 @@ const __default = {
   name: '懸吊',
   en: 'Kinetic Sculpture',
   accent: '#C9A25A',
+  palette: C,
   markers: [markerA, markerB],
   layout,
   concept: [
@@ -7464,6 +7472,144 @@ const __default = {
 
 return { default: __default };
 })();
+// ── src/themes/colorways.js ──
+__m['src/themes/colorways.js'] = (() => {
+// 機身的異色版：每種機身原色之外各三種配色。版面、動態與 Marker 都不變，只換機身、鍵帽、文字與選單的顏色。
+//   dot   設定畫面色點的顏色
+//   ink   覆寫該機身的調色盤（各主題檔的 C）；原色沒有這一項
+//   skin  覆寫選單外觀（game/skins.js）
+//   accent 長按外框等主色
+// Marker 的顏色是為了餘光辨識調的，和機身共用同一份調色盤，所以異色只在畫機身的那一刻套上，畫完立刻換回來。
+
+const COLORWAYS = {
+  poster: [
+    { id: 'cream', name: '米白原色', dot: '#ECE6D9' },
+    {
+      id: 'night', name: '夜間印刷', dot: '#17181F', accent: '#FF6A3D',
+      ink: { paper: '#17181F', paperDeep: '#101116', ink: '#F1EADB', red: '#FF6A3D', blue: '#4C6BFF', yellow: '#F2BD2A', grey: '#7C7A78' },
+      skin: { hood: '#17181F', ink: '#F1EADB', mute: '#98958E', cap: '#23252E', capInk: '#F1EADB', edge: '#F1EADB', on: '#F1EADB', onInk: '#17181F', go: '#FF6A3D', goInk: '#17181F', plateInk: '#F1EADB' },
+    },
+    {
+      id: 'riso', name: '孔版粉紅', dot: '#F5C3CB', accent: '#D42A5B',
+      ink: { paper: '#F8D5D9', paperDeep: '#EFC4CA', ink: '#232A63', red: '#E8416B', blue: '#0C8C84', yellow: '#FFF1C9', grey: '#B08E9C' },
+      skin: { hood: '#F8D5D9', ink: '#232A63', mute: '#6C5277', cap: '#FFF0EF', capInk: '#232A63', edge: '#232A63', on: '#232A63', onInk: '#F8D5D9', go: '#CF2856', goInk: '#FFFFFF', plateInk: '#232A63' },
+    },
+    {
+      id: 'mint', name: '薄荷綠', dot: '#A9D8BF', accent: '#DD5313',
+      ink: { paper: '#C9E6D5', paperDeep: '#B7D9C5', ink: '#12352B', red: '#EE6A25', blue: '#1D7F6A', yellow: '#F9E77F', grey: '#8AA899' },
+      skin: { hood: '#C9E6D5', ink: '#12352B', mute: '#45685A', cap: '#EAF6EC', capInk: '#12352B', edge: '#12352B', on: '#12352B', onInk: '#C9E6D5', go: '#C6460D', goInk: '#FFFFFF', plateInk: '#12352B' },
+    },
+  ],
+  toy: [
+    { id: 'orange', name: '安全橘原色', dot: '#F05A28' },
+    {
+      id: 'sakura', name: '櫻花粉', dot: '#F29DB4', accent: '#F29DB4',
+      ink: { mat: '#EFE3E2', matLine: '#E2D3D2', body: '#F29DB4', bodyEdge: '#D97C96', bodyDeep: '#B4566F', cap: '#FFF8F4', capSide: '#E3CDCB', lcd: '#C9D3BE', lcdInk: '#33242B', lcdGhost: 'rgba(51,36,43,0.10)', char: '#3A2A33' },
+      skin: { hood: '#F29DB4', ink: '#3A2A33', mute: '#6E3247', cap: '#FFF8F4', capInk: '#3A2A33', on: '#3A2A33', onInk: '#FFD3DE', go: '#C22F5A', goInk: '#FFFFFF', plate: '#C9D3BE', plateInk: '#33242B' },
+    },
+    {
+      id: 'lagoon', name: '湖水綠', dot: '#2FB5A5', accent: '#2FB5A5',
+      ink: { mat: '#D7DDD6', matLine: '#C8D0C8', body: '#2FB5A5', bodyEdge: '#1E9284', bodyDeep: '#126A60', cap: '#FBF6E6', capSide: '#D3CBB2', lcd: '#C6CFA6', lcdInk: '#1B2B26', lcdGhost: 'rgba(27,43,38,0.10)', char: '#17302C' },
+      skin: { hood: '#2FB5A5', ink: '#0F2622', mute: '#083A34', cap: '#FBF6E6', capInk: '#17302C', on: '#17302C', onInk: '#FFD65A', go: '#C8401A', goInk: '#FFFFFF', plate: '#C6CFA6', plateInk: '#1B2B26' },
+    },
+    {
+      id: 'graphite', name: '石墨琥珀', dot: '#33353C', accent: '#FFB02E',
+      ink: { mat: '#17181B', matLine: '#202226', body: '#33353C', bodyEdge: '#4B4E57', bodyDeep: '#1B1C20', cap: '#D8D4CA', capSide: '#9B968A', lcd: '#241603', lcdInk: '#FFB02E', lcdGhost: 'rgba(255,176,46,0.10)', char: '#0E0F11' },
+      skin: { hood: '#33353C', ink: '#F1EDE3', mute: '#B4B1A9', cap: '#D8D4CA', capInk: '#1D1E22', on: '#FFB02E', onInk: '#1D1E22', go: '#C4430F', goInk: '#FFFFFF', plate: '#241603', plateInk: '#FFB02E' },
+    },
+  ],
+  opart: [
+    { id: 'black', name: '黑底原色', dot: '#0B0B0B' },
+    {
+      id: 'white', name: '白底反相', dot: '#F2F1EC', accent: '#0B0B0B',
+      ink: { dark: '#F2F1EC', light: '#0B0B0B', line: 'rgba(11,11,11,0.34)' },
+      skin: { hood: '#F2F1EC', ink: '#0B0B0B', mute: '#5E5C56', cap: '#F2F1EC', capInk: '#0B0B0B', edge: '#0B0B0B', on: '#0B0B0B', onInk: '#F2F1EC', go: '#0B0B0B', goInk: '#F2F1EC', plateInk: '#0B0B0B' },
+    },
+    {
+      id: 'carmine', name: '胭脂紅', dot: '#A3123A', accent: '#F8ECDD',
+      ink: { dark: '#A3123A', light: '#F8ECDD', line: 'rgba(248,236,221,0.34)' },
+      skin: { hood: '#A3123A', ink: '#F8ECDD', mute: '#F0C3CB', cap: '#A3123A', capInk: '#F8ECDD', edge: '#F8ECDD', on: '#F8ECDD', onInk: '#A3123A', go: '#F8ECDD', goInk: '#A3123A', plateInk: '#F8ECDD' },
+    },
+    {
+      id: 'phosphor', name: '磷光綠', dot: '#7DF0AE', accent: '#7DF0AE',
+      ink: { dark: '#06140E', light: '#7DF0AE', line: 'rgba(125,240,174,0.28)' },
+      skin: { hood: '#06140E', ink: '#7DF0AE', mute: '#5BA87E', cap: '#06140E', capInk: '#7DF0AE', edge: '#7DF0AE', on: '#7DF0AE', onInk: '#06140E', go: '#7DF0AE', goInk: '#06140E', plateInk: '#7DF0AE' },
+    },
+  ],
+  sculpture: [
+    { id: 'steel', name: '暖石墨原色', dot: '#302F2B' },
+    {
+      id: 'plaster', name: '石膏白', dot: '#E9E4DA', accent: '#A87A2A',
+      ink: { bg: '#E4DED2', floor: '#D8D1C3', plate: '#FAF7F0', held: '#DDD5C4', plateHi: '#FFFFFF', plateLo: '#B9B1A1', steel: '#77797A', thread: '#A39B8D', brass: '#B98A3A', red: '#C4432E', bone: '#2A2825', dim: '#8C857A' },
+      skin: { hood: '#E4DED2', ink: '#2A2825', mute: '#686257', cap: '#FAF7F0', capInk: '#2A2825', on: '#B98A3A', onInk: '#1D1C1A', go: '#B93A26', goInk: '#FFFFFF', plateInk: '#2A2825' },
+    },
+    {
+      id: 'verdigris', name: '銅綠', dot: '#2F6E62', accent: '#E09A6A',
+      ink: { bg: '#10211E', floor: '#162B27', plate: '#285A50', held: '#32695E', plateHi: '#4B8D80', plateLo: '#091311', steel: '#9DB5AE', thread: '#6E8A82', brass: '#E09A6A', red: '#E2603A', bone: '#E8F0E6', dim: '#64857C' },
+      skin: { hood: '#10211E', ink: '#E8F0E6', mute: '#8FA8A0', cap: '#285A50', capInk: '#E8F0E6', on: '#E09A6A', onInk: '#10211E', go: '#C64A25', goInk: '#FFFFFF', plateInk: '#E8F0E6' },
+    },
+    {
+      id: 'midnight', name: '午夜銀', dot: '#34436E', accent: '#C9D3E6',
+      ink: { bg: '#121829', floor: '#182038', plate: '#2B3860', held: '#364573', plateHi: '#5266A0', plateLo: '#0A0E1A', steel: '#A4AFC8', thread: '#6F7C9E', brass: '#C9D3E6', red: '#EE7F5E', bone: '#EDF0F7', dim: '#66739A' },
+      skin: { hood: '#121829', ink: '#EDF0F7', mute: '#949FBD', cap: '#2B3860', capInk: '#EDF0F7', on: '#C9D3E6', onInk: '#121829', go: '#C94D2C', goInk: '#FFFFFF', plateInk: '#EDF0F7' },
+    },
+  ],
+  score: [
+    { id: 'ebony', name: '鋼琴黑原色', dot: '#13110F' },
+    {
+      id: 'parchment', name: '羊皮紙', dot: '#EFE4CC', accent: '#B8293D',
+      ink: { bg: '#F1E8D4', ivory: '#1E1915', line: 'rgba(30,25,21,0.36)', bar: 'rgba(30,25,21,0.6)', tick: 'rgba(30,25,21,0.32)', crimson: '#B8293D', grey: '#7D7363' },
+      skin: { hood: '#F1E8D4', ink: '#1E1915', mute: '#695F50', cap: '#FBF6E9', capInk: '#1E1915', edge: 'rgba(30,25,21,0.4)', on: '#1E1915', onInk: '#F1E8D4', plateInk: '#1E1915' },
+    },
+    {
+      id: 'gilt', name: '夜藍燙金', dot: '#1E3060', accent: '#E9CB7F',
+      ink: { bg: '#0E1733', ivory: '#E9CB7F', line: 'rgba(233,203,127,0.30)', bar: 'rgba(233,203,127,0.5)', tick: 'rgba(233,203,127,0.26)', crimson: '#EF6B57', grey: '#7F89AA' },
+      skin: { hood: '#0E1733', ink: '#E9CB7F', mute: '#98A1BF', cap: '#1A2650', capInk: '#E9CB7F', edge: 'rgba(233,203,127,0.4)', on: '#E9CB7F', onInk: '#0E1733', go: '#C2402F', goInk: '#FFFFFF', plateInk: '#E9CB7F' },
+    },
+    {
+      id: 'velvet', name: '絲絨酒紅', dot: '#7A1B33', accent: '#F0B45A',
+      ink: { bg: '#3D0E1C', ivory: '#F6E6D3', line: 'rgba(246,230,211,0.28)', bar: 'rgba(246,230,211,0.48)', tick: 'rgba(246,230,211,0.25)', crimson: '#F0B45A', grey: '#B48C90' },
+      skin: { hood: '#3D0E1C', ink: '#F6E6D3', mute: '#C49DA0', cap: '#57182B', capInk: '#F6E6D3', edge: 'rgba(246,230,211,0.35)', on: '#F6E6D3', onInk: '#3D0E1C', go: '#F0B45A', goInk: '#3D0E1C', plateInk: '#F6E6D3' },
+    },
+  ],
+};
+
+const waysOf = (theme) => COLORWAYS[theme.id];
+/** 點一下換到的下一個配色（最後一個之後回到原色） */
+const nextWay = (theme) => {
+  const ways = waysOf(theme);
+  return ways[(ways.indexOf(theme.way) + 1) % ways.length];
+};
+
+/** 讓一種機身可以換色：theme.color＝配色 id（不認得就是原色），theme.way＝目前的配色 */
+function dress(theme) {
+  const C = theme.palette;
+  const base = { ...C };
+  const accent = theme.accent;
+  const render = theme.render;
+  theme.color = null;
+  Object.defineProperty(theme, 'way', { get: () => COLORWAYS[theme.id].find((w) => w.id === theme.color) || COLORWAYS[theme.id][0] });
+  Object.defineProperty(theme, 'accent', { get: () => theme.way.accent || accent });
+  theme.render = function (...args) {
+    const { ink } = theme.way;
+    if (!ink) return render.apply(theme, args);
+    Object.assign(C, ink);
+    try {
+      return render.apply(theme, args);
+    } finally {
+      Object.assign(C, base);
+    }
+  };
+  return theme;
+}
+
+/** 套用玩家每種機身各自選過的配色 */
+function wearColors(themes, colors = {}) {
+  for (const t of themes) t.color = colors[t.id] || null;
+}
+
+return { COLORWAYS, waysOf, nextWay, dress, wearColors };
+})();
 // ── src/themes/index.js ──
 __m['src/themes/index.js'] = (() => {
 // Stage 00 的五套藝術提案。美學實驗室與正式遊戲共用同一份主題資產。
@@ -7472,7 +7618,8 @@ const toy = __m['src/themes/toy.js'].default;
 const opart = __m['src/themes/opart.js'].default;
 const sculpture = __m['src/themes/sculpture.js'].default;
 const score = __m['src/themes/score.js'].default;
-const THEMES = [poster, toy, opart, sculpture, score];
+const { dress } = __m['src/themes/colorways.js'];
+const THEMES = [poster, toy, opart, sculpture, score].map(dress);
 
 return { THEMES };
 })();
@@ -7635,7 +7782,7 @@ class GameStage {
     const { ctx, view } = this;
     ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
     ctx.save();
-    const e = { ...env, form: 'touch', themeId: this.theme.id };
+    const e = { ...env, form: 'touch', themeId: this.theme.id, recolored: !!this.theme.way.ink };
     // 主題只畫機身、鍵帽與按下狀態；音符、回饋與格內判定由 Marker 圖層負責
     const TF = env.mk ? stripNotes(F) : legacyView(F);
     this.theme.render(ctx, view.w, view.h, TF, e);
