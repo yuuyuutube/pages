@@ -181,7 +181,7 @@ export function songChallenge(song, melody, tempoMap, { variant = 'simplified', 
     id: `${song.id}-${variant}`, title: song.title, subtitle: `${song.composer}・${variant === 'full' ? '原譜' : '輕鬆'}`,
     kind: 'song', variant, bpm: 60000 / beatMs, beatMs, playFromMs: song.playFromMs, playToMs: song.playToMs,
     audio: backingUrl ? { type: 'backing', url: backingUrl, startOffsetMs } : { type: 'metronome', beats: Math.ceil(song.playToMs / beatMs) },
-    scale: song.scale, tonic: song.tonic,
+    scale: song.scale, tonic: song.tonic, ...(song.keyChange ? { keyChange: song.keyChange } : {}),
     song: { songId: melody.songId, arrangementId: melody.arrangementId, track: 'lead' },
     notes,
   });
@@ -207,6 +207,12 @@ export function targetMidiAt(note, ms) {
   if (note.toMidi == null) return note.midi;
   const u = Math.max(0, Math.min(1, (ms - note.startMs) / (note.endMs - note.startMs)));
   return note.midi + (note.toMidi - note.midi) * u;
+}
+
+// The key in force at ms: { scale, tonic }. Most charts keep one key throughout.
+export function keyAt(chart, ms) {
+  const k = chart && chart.keyChange;
+  return k && ms != null && ms >= k.fromMs ? k : { scale: chart && chart.scale, tonic: chart && chart.tonic };
 }
 
 // Binary search: index of the last note starting at or before ms.

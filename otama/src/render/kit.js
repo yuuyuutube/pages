@@ -1,7 +1,7 @@
 // Drawing helpers shared by the art directions. Geometry only; every theme
 // supplies its own materials, composition and information design.
 import { midiToPosition, noteName } from '../core/pitch.js';
-import { notesInWindow } from '../core/chart.js';
+import { notesInWindow, keyAt } from '../core/chart.js';
 
 export const TAU = Math.PI * 2;
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -37,7 +37,7 @@ export { noteName };
 
 // Scale tones inside the range, for guide lines.
 export function guidePitches(vm) {
-  const out = [], scale = vm.chart && vm.chart.scale, tonic = vm.chart && vm.chart.tonic != null ? vm.chart.tonic : 9;
+  const out = [], key = keyAt(vm.chart, vm.songMs), scale = key.scale, tonic = key.tonic != null ? key.tonic : 9;
   for (let m = vm.range.lowMidi; m <= vm.range.highMidi; m++) {
     const pc = ((m % 12) + 12) % 12;
     if (!scale || scale.includes(pc)) out.push({ midi: m, tonic: pc === tonic, name: noteName(m) });

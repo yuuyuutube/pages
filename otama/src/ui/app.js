@@ -9,7 +9,7 @@ import { InputBus } from '../core/input.js';
 import { PerformanceEngine } from '../core/engine.js';
 import { MODEL_IDS, MODEL_INFO, MODEL_DEFAULTS } from '../core/models.js';
 import { RANGES, midiToPosition } from '../core/pitch.js';
-import { scaleChallenge, glideChallenge, longToneChallenge, freePlay } from '../core/chart.js';
+import { scaleChallenge, glideChallenge, longToneChallenge, freePlay, keyAt } from '../core/chart.js';
 import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart } from '../core/songs.js';
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
@@ -285,7 +285,7 @@ function finish() {
   if (wasDemo || !out || !out.log.frames.t.length) { toSongs(); return; }
   const verdict = verdictOf(out.result, out.log, played);
   const isNew = out.result ? records.submit(played.challenge, verdict) : false;
-  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: played.tonic, isNew, saved: false };
+  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic, isNew, saved: false };
   showEncore(false);
 }
 function leavePlay() { if (scene === 'play' && chart.kind === 'free' && running) finish(); else toSongs(); }

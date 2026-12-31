@@ -10,6 +10,7 @@
 //   hold        { fromMs, toMs, slotBeats }: a fast stretch where the easy version
 //               only holds the note on each slot's downbeat
 //   scale/tonic pitch classes for the guide lines
+//   keyChange   { fromMs, tonic, scale }: the piece modulates here
 //   octaveDownFromMs  from here on the lead is played an octave lower, where it
 //               would otherwise leave the neck (whole phrases only)
 //   credit      shown in the song picker where the score's licence asks for it
@@ -54,7 +55,7 @@ export const SONGS = [
     // The last full statement of the theme, up to its closing B.
     fromMs: 59100, toMs: 90400, playFromMs: 55652, playToMs: 91300,
     pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
-  // Happy Birthday, four ways. Whole songs: from the first sample of the
+  // Happy Birthday, five ways. Whole songs: from the first sample of the
   // backing to the end of its last ring, with every lead note in between.
   { id: 'birthday-waltz', package: 'happy-birthday/make-a-wish', title: '生日快樂：華爾滋', composer: '希爾姊妹',
     fromMs: 0, toMs: 64500, playFromMs: 0, playToMs: 64800,
@@ -72,6 +73,13 @@ export const SONGS = [
     // keeps half-beat slots. Only the solo's bar of triplets is held to one a beat.
     fromMs: 0, toMs: 70477, playFromMs: 0, playToMs: 71900,
     pulse: 1, slotBeats: 0.5, hold: { fromMs: 38000, toMs: 39990, slotBeats: 1 }, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] },
+  { id: 'birthday-citypop', package: 'happy-birthday/bayside-wish', title: '生日快樂：City Pop', composer: '希爾姊妹',
+    // The tune leans on the sixteenth before each beat, so the easy version
+    // keeps half-beat slots. D flat major; the ii–V two bars before the second
+    // chorus already belongs to E major.
+    fromMs: 0, toMs: 80769, playFromMs: 0, playToMs: 82200,
+    pulse: 1, slotBeats: 0.5, tonic: 1, scale: [1, 3, 5, 6, 8, 10, 0],
+    keyChange: { fromMs: 41538, tonic: 4, scale: [4, 6, 8, 9, 11, 1, 3] } },
 ];
 
 export const LEVELS = [{ id: 'simplified', label: '輕鬆' }, { id: 'full', label: '原譜' }];

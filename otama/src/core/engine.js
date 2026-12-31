@@ -6,7 +6,7 @@ import { ControlState } from './input.js';
 import { PitchModel } from './models.js';
 import { Judge } from './judge.js';
 import { PerformanceRecorder } from './recorder.js';
-import { assistTarget, activeNote, targetMidiAt } from './chart.js';
+import { assistTarget, activeNote, targetMidiAt, keyAt } from './chart.js';
 
 const TRAIL_MS = 14000;
 
@@ -65,7 +65,7 @@ export class PerformanceEngine {
   recompute(perfMs, songMs = this.songTime(perfMs)) {
     const chart = this.chart;
     const targetMidi = chart && chart.notes.length && songMs != null ? assistTarget(chart, songMs) : null;
-    this.out = this.model.process({ position: this.state.position, bend: this.state.bend }, { tMs: perfMs, targetMidi, scale: chart && chart.scale });
+    this.out = this.model.process({ position: this.state.position, bend: this.state.bend }, { tMs: perfMs, targetMidi, scale: keyAt(chart, songMs).scale });
     this.pushOutput();
   }
   pushOutput() { if (this.instrument) this.instrument.setPitch(this.out.midi); }

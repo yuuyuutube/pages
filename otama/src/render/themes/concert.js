@@ -86,7 +86,8 @@ export default {
     // Programme heading
     ctx.textAlign = 'center'; ctx.fillStyle = rgba(IVORY, 0.85);
     ctx.font = `${Math.round(h * 0.024)}px ${SERIF}`; ctx.textBaseline = 'middle';
-    ctx.fillText(vm.title, w / 2, h * 0.03);
+    // Centred, but clear of the restart and exit buttons on narrow screens.
+    ctx.fillText(vm.title, Math.min(w / 2, w - 120 - ctx.measureText(vm.title).width / 2), h * 0.03);
 
     // Performer
     const g = characterGeometry(vm.pose, L.char.x, L.char.y, L.char.s);

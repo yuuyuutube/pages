@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Good Morning to All（Happy Birthday to You 的旋律）",
+    "composer": "Mildred J. Hill (1859–1916), Patty S. Hill (1868–1946)",
+    "year": 1893,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "旋律由編曲者自行記譜（未使用任何樂譜檔、錄音或別人的改編），由 3/4 改寫為 4/4；和聲、前奏主題句與獨奏為本編曲新寫",
+    "license": "Public Domain"
+  },
+  "arrangement": {
+    "id": "bayside-wish",
+    "title": "HAPPY BIRTHDAY — BAYSIDE WISH",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2027,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "hbc.sax：夜風薩克斯風（tempoform）；hbc.lead：天際線主奏（tempoform）；hbc.ep：FM 電鋼琴（tempoform）；hbc.cut：清音刷奏吉他（tempoform）；hbc.brass：類比合成銅管（tempoform）；hbc.strings：弦樂群（wild-composer:l1-ensemble）；hbc.choir：遠方合唱（wild-composer:l1-choir）；hbc.bell：玻璃微光（wild-composer:glass）；hbc.slap：slap 低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}
