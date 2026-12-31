@@ -11647,6 +11647,7 @@ async function openShared(incoming) {
 
 function showShared() {
   const { status, replay } = state.shared;
+  player.load({ chart: state.chart, info: state.info, music: {} }); // 看到一半離開：清掉那一局，Marker 才不會留在選單上
   enter('shared');
   $('hood').innerHTML = SONG_HOOD;
   // 選單的盤面上只留要按的鍵，其餘是機台自己的按鍵
