@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Good Morning to All（Happy Birthday to You 的旋律）",
+    "composer": "Mildred J. Hill (1859–1916), Patty S. Hill (1868–1946)",
+    "year": 1893,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "旋律由編曲者自行記譜（未使用任何樂譜檔、錄音或別人的改編），由 3/4 改寫為 4/4 shuffle；和聲、前奏 riff 與吉他獨奏為本編曲新寫",
+    "license": "Public Domain"
+  },
+  "arrangement": {
+    "id": "bando-blues",
+    "title": "HAPPY BIRTHDAY — BANDO BLUES",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "hbr.voice：沙啞主奏（tempoform）；hbr.cry：會哭的獨奏吉他（tempoform）；hbr.power：破音吉他和弦（tempoform）；hbr.crunch：沙沙的節奏吉他（tempoform）；hbr.organ：拉桿風琴（wild-composer:l1-drawbar）；hbr.piano：舊直立琴（wild-composer:l1-honky）；hbr.crowd：遠方合唱（wild-composer:l1-choir）；hbr.bass：指彈低音（wild-composer:l1-finger-bass）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

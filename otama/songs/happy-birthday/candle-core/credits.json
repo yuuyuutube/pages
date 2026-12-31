@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Good Morning to All（Happy Birthday to You 的旋律）",
+    "composer": "Mildred J. Hill (1859–1916), Patty S. Hill (1868–1946)",
+    "year": 1893,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "旋律由編曲者自行記譜（未使用任何樂譜檔、錄音或別人的改編），由 3/4 改寫為 4/4；和聲、Build、Rush、Blackout 段旋律為本編曲新寫",
+    "license": "Public Domain"
+  },
+  "arrangement": {
+    "id": "candle-core",
+    "title": "HAPPY BIRTHDAY — CANDLE CORE",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "hbc.fuse：引信主奏（tempoform）；hbc.blaze：火焰鋸齒主奏（tempoform）；arpPluck：水滴撥（wild-composer:l1-drop-pluck）；supersaw：超鋸齒主奏（tempoform）；trancePad：側鏈鋪底（tempoform）；chipPulse：窄脈衝副奏（tempoform）；riser：上升雜訊（tempoform）；hbc.bounce：反拍低音（tempoform）；hbc.punch：重鼓低音（tempoform）；subBass：次低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

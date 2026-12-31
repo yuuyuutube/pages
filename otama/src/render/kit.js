@@ -84,7 +84,7 @@ export function strokeRuns(ctx, runs) {
   }
 }
 
-// ── Character geometry ("TAMARU", original placeholder design) ─────────────
+// ── Character geometry ("TAMACO", original placeholder design) ─────────────
 // A round head with a seam-like mouth, two dot eyes, a curled sprout on top,
 // on a springy stem with a collar. Pose comes from character/body.js.
 export function characterGeometry(pose, bx, by, s) {

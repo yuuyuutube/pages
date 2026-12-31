@@ -2,7 +2,7 @@
 // actually does (pitch, glide speed, voice, mouth). Pure and time-stepped, so
 // every art direction can draw it in its own material.
 //
-// Name and look are original placeholders ("TAMARU"): a soft round head on a
+// The name is TAMACO; the look is an original placeholder: a soft round head on a
 // springy stem. Nothing here depends on any existing brand's design.
 
 class Spring {

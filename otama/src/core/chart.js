@@ -144,6 +144,7 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
 //              first onset. Slots that repeat a pitch inside one pair of slots
 //              join into one held note. Every pitch stays an original lead
 //              pitch at its original place, so it still fits the backing.
+// Inside song.hold the slots are longer and take their downbeat note as it is.
 // song.octaveDownFromMs lowers a closing phrase that would leave the neck.
 export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
   const lead = (melody.tracks || []).find(t => t.id === 'lead');
@@ -159,15 +160,16 @@ export function songChallenge(song, melody, tempoMap, { variant = 'simplified', 
   } else {
     const slots = [];
     for (const n of src) {
-      const s = slotOf(tempoMap, n.timeMs, song.slotBeats), last = slots[slots.length - 1];
-      if (last && last.bar === s.bar && last.slot === s.slot) last.notes.push(n);
+      const held = !!song.hold && n.timeMs >= song.hold.fromMs && n.timeMs < song.hold.toMs;
+      const s = { ...slotOf(tempoMap, n.timeMs, held ? song.hold.slotBeats : song.slotBeats), held }, last = slots[slots.length - 1];
+      if (last && last.bar === s.bar && last.slot === s.slot && last.held === held) last.notes.push(n);
       else slots.push({ ...s, notes: [n] });
     }
     notes = [];
     for (const s of slots) {
       const weight = new Map();
       for (const n of s.notes) weight.set(n.midi, (weight.get(n.midi) || 0) + n.durationMs * (n === s.notes[0] && s.onGrid ? 1.5 : 1));
-      const midi = [...weight].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+      const midi = s.held ? s.notes[0].midi : [...weight].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
       const last = s.notes[s.notes.length - 1], endMs = last.timeMs + last.durationMs, prev = notes[notes.length - 1];
       const ids = s.notes.map(n => n.id);
       if (prev && prev.midi === midi && prev.bar === s.bar && prev.pair === s.slot >> 1 && s.notes[0].timeMs - prev.endMs < beatMs / 2) { prev.endMs = endMs; prev.sources.push(...ids); }
