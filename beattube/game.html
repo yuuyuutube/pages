@@ -400,7 +400,7 @@ body.game .sheet .labs a { padding: 8px 0; text-decoration: none; color: var(--m
 #cardView { position: absolute; inset: 0; z-index: 25; background: rgba(20, 19, 18, 0.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 #cardView img { box-shadow: 0 0 0 1px rgba(244, 240, 230, 0.35); max-width: min(82vw, 520px); max-height: calc(var(--app-h) - 200px); -webkit-touch-callout: default; }
 #cardView div { display: flex; gap: 10px; }
-#cardView p { margin: 0; max-width: 90vw; color: #f4f0e6; font: 600 clamp(11px, 3.4vw, 18px)/1.4 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; text-align: center; user-select: text; -webkit-user-select: text; }
+#cardView p { margin: 0; min-height: 1.4em; max-width: 90vw; color: #f4f0e6; font: 600 clamp(11px, 3.4vw, 18px)/1.4 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; text-align: center; user-select: text; -webkit-user-select: text; }
 #cardView p.busy { animation: wait 0.7s ease-in-out infinite alternate; }
 @keyframes wait { to { opacity: 0.45; } }
 #cardView button { width: 64px; padding: 0; border: 0; background: none; color: #f4f0e6; display: grid; justify-items: center; gap: 7px; font: 600 12.5px/1.2 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; white-space: nowrap; touch-action: manipulation; transition: opacity 0.2s; }
@@ -12099,7 +12099,7 @@ async function replayLink(r) {
   }
 }
 
-/** 分享：成績圖片與重播網址放在同一個畫面。圖片馬上可以存；網址在背後上傳，好了才能按 */
+/** 分享：成績圖片與重播網址放在同一個畫面。按「分享網址」才上傳重播 */
 async function openCard() {
   const r = state.run;
   const blob = await makeCard({ ...r, skin });
@@ -12137,42 +12137,50 @@ async function openCard() {
       a.click();
     });
   }
-  const copy = btn('copy', '複製網址', async () => {
-    try {
-      await navigator.clipboard.writeText(r.link);
-      copy.innerHTML = `<i>${ICONS.check}</i><small>已複製</small>`;
-      say('已複製');
-    } catch (_) {
-      getSelection().selectAllChildren(line); // 瀏覽器不給寫入剪貼簿：選起來讓人自己複製
-    }
-  });
-  const send = navigator.share && btn('share', '分享網址', () => navigator.share({ url: r.link }).catch(() => {}));
-  const retry = btn('again', '再試一次', () => getLink());
+  const copy = btn('copy', '複製網址', () => copyLink().catch(() => getSelection().selectAllChildren(line))); // 瀏覽器不給寫入剪貼簿：選起來讓人自己複製
+  const send = navigator.share && btn('share', '分享網址', () => shareLink().catch(() => {}));
+  const make = btn('share', '分享網址', makeLink);
   btn('close', '關閉', close);
+  const shareLink = () => navigator.share({ url: r.link });
+  async function copyLink() {
+    await navigator.clipboard.writeText(r.link);
+    copy.innerHTML = `<i>${ICONS.check}</i><small>已複製</small>`;
+    say('已複製');
+  }
 
-  async function getLink() {
-    const show = (text, ready, failed) => {
-      line.textContent = text;
-      line.classList.toggle('busy', !ready && !failed);
-      const lost = document.activeElement === retry && !failed;
-      copy.hidden = failed;
-      if (send) send.hidden = failed;
-      retry.hidden = !failed;
-      copy.disabled = !ready;
-      if (send) send.disabled = !ready;
-      if (lost) v.lastChild.lastChild.focus();
-    };
-    if (!r.link) show('重播網址準備中', false, false);
+  /** 有網址了才出現複製與分享 */
+  function showLink() {
+    const ready = !!r.link;
+    if (ready) line.textContent = r.link.replace(/^https?:\/\//, '');
+    copy.hidden = !ready;
+    if (send) send.hidden = !ready;
+    make.hidden = ready;
+  }
+
+  /** 按了才上傳，只存圖片的人不會佔用雲端空間 */
+  async function makeLink() {
+    line.textContent = '重播網址準備中';
+    line.classList.add('busy');
+    make.disabled = true;
+    say(line.textContent);
     try {
-      const link = await replayLink(r);
-      show(link.replace(/^https?:\/\//, ''), true, false);
+      await replayLink(r);
+      showLink();
     } catch (e) {
       console.warn(e);
-      show(e.status === 429 ? '現在太多人分享，等一下再試' : '重播網址沒有準備好', false, true);
+      line.textContent = e.status === 429 ? '現在太多人分享，等一下再試' : '重播網址沒有準備好';
+      make.lastChild.textContent = '再試一次';
       say(line.textContent);
     }
+    line.classList.remove('busy');
+    make.disabled = false;
+    if (v.hidden || v.closeCard !== close) return;
+    (r.link ? send || copy : make).focus();
+    // 接著完成他本來要做的事；等太久瀏覽器會不准，那就由他再按一次
+    if (r.link) (send && isTouchOnly() ? shareLink() : copyLink()).catch(() => {});
   }
-  getLink();
+  showLink();
+  if (r.linking) makeLink(); // 上傳到一半關掉又打開
   v.onclick = (e) => e.target === v && close();
   v.hidden = false;
   v.querySelector('button:not(:disabled)').focus();
