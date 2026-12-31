@@ -7368,7 +7368,7 @@ return { default: __default };
 })();
 // ── src/themes/colorways.js ──
 __m['src/themes/colorways.js'] = (() => {
-// 機身的異色版：每種機身原色之外各三種配色。版面、動態與 Marker 都不變，只換機身、鍵帽、文字與選單的顏色。
+// 機身的異色版：每種機身原色之外各有幾種配色。版面、動態與 Marker 都不變，只換機身、鍵帽、文字與選單的顏色。
 //   dot   設定畫面色點的顏色
 //   ink   覆寫該機身的調色盤（各主題檔的 C）；原色沒有這一項
 //   skin  覆寫選單外觀（game/skins.js）
@@ -7384,14 +7384,14 @@ const COLORWAYS = {
       skin: { hood: '#17181F', ink: '#F1EADB', mute: '#98958E', cap: '#23252E', capInk: '#F1EADB', edge: '#F1EADB', on: '#F1EADB', onInk: '#17181F', go: '#FF6A3D', goInk: '#17181F', plateInk: '#F1EADB' },
     },
     {
-      id: 'riso', name: '孔版粉紅', dot: '#F5C3CB', accent: '#D42A5B',
-      ink: { paper: '#F8D5D9', paperDeep: '#EFC4CA', ink: '#232A63', red: '#E8416B', blue: '#0C8C84', yellow: '#FFF1C9', grey: '#B08E9C' },
-      skin: { hood: '#F8D5D9', ink: '#232A63', mute: '#6C5277', cap: '#FFF0EF', capInk: '#232A63', edge: '#232A63', on: '#232A63', onInk: '#F8D5D9', go: '#CF2856', goInk: '#FFFFFF', plateInk: '#232A63' },
+      id: 'cyber', name: '賽博龐克', dot: '#FF4FA3', accent: '#FF4FA3',
+      ink: { paper: '#1C1526', paperDeep: '#2B2435', ink: '#F3E8FF', red: '#6FF0E4', blue: '#5B3A86', yellow: '#FF4FA3', grey: '#675F72' },
+      skin: { hood: '#1C1526', ink: '#F3E8FF', mute: '#B7ADC2', cap: '#2B213A', capInk: '#F3E8FF', edge: '#F3E8FF', on: '#F3E8FF', onInk: '#1C1526', go: '#FF4FA3', goInk: '#1C1526', plateInk: '#F3E8FF' },
     },
     {
-      id: 'mint', name: '薄荷綠', dot: '#A9D8BF', accent: '#DD5313',
-      ink: { paper: '#C9E6D5', paperDeep: '#B7D9C5', ink: '#12352B', red: '#EE6A25', blue: '#1D7F6A', yellow: '#F9E77F', grey: '#8AA899' },
-      skin: { hood: '#C9E6D5', ink: '#12352B', mute: '#45685A', cap: '#EAF6EC', capInk: '#12352B', edge: '#12352B', on: '#12352B', onInk: '#C9E6D5', go: '#C6460D', goInk: '#FFFFFF', plateInk: '#12352B' },
+      id: 'machine', name: '工程機械', dot: '#FFB52E', accent: '#FFB52E',
+      ink: { paper: '#3A3D40', paperDeep: '#47494C', ink: '#F1EFE9', red: '#FFB52E', blue: '#6B6F73', yellow: '#FFB52E', grey: '#7A7B7B' },
+      skin: { hood: '#3A3D40', ink: '#F1EFE9', mute: '#BEBDBA', cap: '#4A4E52', capInk: '#F1EFE9', edge: '#F1EFE9', on: '#F1EFE9', onInk: '#3A3D40', go: '#FFB52E', goInk: '#26282A', plateInk: '#F1EFE9' },
     },
   ],
   toy: [
@@ -7420,14 +7420,14 @@ const COLORWAYS = {
       skin: { hood: '#F2F1EC', ink: '#0B0B0B', mute: '#5E5C56', cap: '#F2F1EC', capInk: '#0B0B0B', edge: '#0B0B0B', on: '#0B0B0B', onInk: '#F2F1EC', go: '#0B0B0B', goInk: '#F2F1EC', plateInk: '#0B0B0B' },
     },
     {
-      id: 'carmine', name: '胭脂紅', dot: '#A3123A', accent: '#F8ECDD',
-      ink: { dark: '#A3123A', light: '#F8ECDD', line: 'rgba(248,236,221,0.34)' },
-      skin: { hood: '#A3123A', ink: '#F8ECDD', mute: '#F0C3CB', cap: '#A3123A', capInk: '#F8ECDD', edge: '#F8ECDD', on: '#F8ECDD', onInk: '#A3123A', go: '#F8ECDD', goInk: '#A3123A', plateInk: '#F8ECDD' },
+      id: 'silver', name: '銀灰', dot: '#BDBEC1', accent: '#232327',
+      ink: { dark: '#BDBEC1', light: '#232327', line: 'rgba(35,35,39,0.34)' },
+      skin: { hood: '#BDBEC1', ink: '#232327', mute: '#47474C', cap: '#BDBEC1', capInk: '#232327', edge: '#232327', on: '#232327', onInk: '#E9E9EB', go: '#232327', goInk: '#E9E9EB', plateInk: '#232327' },
     },
     {
-      id: 'phosphor', name: '磷光綠', dot: '#7DF0AE', accent: '#7DF0AE',
-      ink: { dark: '#06140E', light: '#7DF0AE', line: 'rgba(125,240,174,0.28)' },
-      skin: { hood: '#06140E', ink: '#7DF0AE', mute: '#5BA87E', cap: '#06140E', capInk: '#7DF0AE', edge: '#7DF0AE', on: '#7DF0AE', onInk: '#06140E', go: '#7DF0AE', goInk: '#06140E', plateInk: '#7DF0AE' },
+      id: 'wood', name: '木紋', dot: '#D3B98F', accent: '#4A3121',
+      ink: { dark: '#D9C3A0', light: '#4A3121', line: 'rgba(74,49,33,0.32)' },
+      skin: { hood: '#D9C3A0', ink: '#4A3121', mute: '#644B38', cap: '#D9C3A0', capInk: '#4A3121', edge: '#4A3121', on: '#4A3121', onInk: '#D9C3A0', go: '#4A3121', goInk: '#D9C3A0', plateInk: '#4A3121' },
     },
   ],
   sculpture: [
@@ -7438,14 +7438,14 @@ const COLORWAYS = {
       skin: { hood: '#E4DED2', ink: '#2A2825', mute: '#686257', cap: '#FAF7F0', capInk: '#2A2825', on: '#B98A3A', onInk: '#1D1C1A', go: '#B93A26', goInk: '#FFFFFF', plateInk: '#2A2825' },
     },
     {
-      id: 'verdigris', name: '銅綠', dot: '#2F6E62', accent: '#E09A6A',
-      ink: { bg: '#10211E', floor: '#162B27', plate: '#285A50', held: '#32695E', plateHi: '#4B8D80', plateLo: '#091311', steel: '#9DB5AE', thread: '#6E8A82', brass: '#E09A6A', red: '#E2603A', bone: '#E8F0E6', dim: '#64857C' },
-      skin: { hood: '#10211E', ink: '#E8F0E6', mute: '#8FA8A0', cap: '#285A50', capInk: '#E8F0E6', on: '#E09A6A', onInk: '#10211E', go: '#C64A25', goInk: '#FFFFFF', plateInk: '#E8F0E6' },
+      id: 'concrete', name: '清水模灰', dot: '#A9A9A7', accent: '#E8FF38',
+      ink: { bg: '#A9A9A7', floor: '#9C9C9A', plate: '#CBCBC8', held: '#B5B5B1', plateHi: '#E4E4E1', plateLo: '#7C7C7A', steel: '#4C4C4B', thread: '#6A6A68', brass: '#EEFF57', red: '#FF5FA2', bone: '#181818', dim: '#5E5E5C' },
+      skin: { hood: '#A9A9A7', ink: '#181818', mute: '#3E3E3D', cap: '#CBCBC8', capInk: '#181818', on: '#181818', onInk: '#E8FF38', go: '#E8FF38', goInk: '#181818', plateInk: '#181818' },
     },
     {
-      id: 'midnight', name: '午夜銀', dot: '#34436E', accent: '#C9D3E6',
-      ink: { bg: '#121829', floor: '#182038', plate: '#2B3860', held: '#364573', plateHi: '#5266A0', plateLo: '#0A0E1A', steel: '#A4AFC8', thread: '#6F7C9E', brass: '#C9D3E6', red: '#EE7F5E', bone: '#EDF0F7', dim: '#66739A' },
-      skin: { hood: '#121829', ink: '#EDF0F7', mute: '#949FBD', cap: '#2B3860', capInk: '#EDF0F7', on: '#C9D3E6', onInk: '#121829', go: '#C94D2C', goInk: '#FFFFFF', plateInk: '#EDF0F7' },
+      id: 'cyber', name: '賽博龐克', dot: '#5D3F8C', accent: '#FF5FAE',
+      ink: { bg: '#15111F', floor: '#221E2C', plate: '#2E2645', held: '#231D34', plateHi: '#777286', plateLo: '#0E0B14', steel: '#A39DB1', thread: '#787284', brass: '#FF5FAE', red: '#6FF0E4', bone: '#F0E9FF', dim: '#948EA1' },
+      skin: { hood: '#15111F', ink: '#F0E9FF', mute: '#A39DB1', cap: '#2E2645', capInk: '#F0E9FF', on: '#F0E9FF', onInk: '#15111F', go: '#FF5FAE', goInk: '#15111F', plateInk: '#F0E9FF' },
     },
   ],
   score: [
@@ -7456,14 +7456,14 @@ const COLORWAYS = {
       skin: { hood: '#F1E8D4', ink: '#1E1915', mute: '#695F50', cap: '#FBF6E9', capInk: '#1E1915', edge: 'rgba(30,25,21,0.4)', on: '#1E1915', onInk: '#F1E8D4', plateInk: '#1E1915' },
     },
     {
-      id: 'gilt', name: '夜藍燙金', dot: '#1E3060', accent: '#E9CB7F',
-      ink: { bg: '#0E1733', ivory: '#E9CB7F', line: 'rgba(233,203,127,0.30)', bar: 'rgba(233,203,127,0.5)', tick: 'rgba(233,203,127,0.26)', crimson: '#EF6B57', grey: '#7F89AA' },
-      skin: { hood: '#0E1733', ink: '#E9CB7F', mute: '#98A1BF', cap: '#1A2650', capInk: '#E9CB7F', edge: 'rgba(233,203,127,0.4)', on: '#E9CB7F', onInk: '#0E1733', go: '#C2402F', goInk: '#FFFFFF', plateInk: '#E9CB7F' },
+      id: 'blush', name: '灰櫻', dot: '#D9CDCE', accent: '#8E3A5C',
+      ink: { bg: '#D9CDCE', ivory: '#38242E', line: 'rgba(56,36,46,0.32)', bar: 'rgba(56,36,46,0.5)', tick: 'rgba(56,36,46,0.28)', crimson: '#8E3A5C', grey: '#836A73' },
+      skin: { hood: '#D9CDCE', ink: '#38242E', mute: '#644A56', cap: '#EFE3E1', capInk: '#38242E', edge: 'rgba(56,36,46,0.38)', on: '#38242E', onInk: '#F3E8E6', go: '#8E3A5C', goInk: '#FBF3F1', plateInk: '#38242E' },
     },
     {
-      id: 'velvet', name: '絲絨酒紅', dot: '#7A1B33', accent: '#F0B45A',
-      ink: { bg: '#3D0E1C', ivory: '#F6E6D3', line: 'rgba(246,230,211,0.28)', bar: 'rgba(246,230,211,0.48)', tick: 'rgba(246,230,211,0.25)', crimson: '#F0B45A', grey: '#B48C90' },
-      skin: { hood: '#3D0E1C', ink: '#F6E6D3', mute: '#C49DA0', cap: '#57182B', capInk: '#F6E6D3', edge: 'rgba(246,230,211,0.35)', on: '#F6E6D3', onInk: '#3D0E1C', go: '#F0B45A', goInk: '#3D0E1C', plateInk: '#F6E6D3' },
+      id: 'noir', name: '黑玫瑰', dot: '#C98A98', accent: '#DF8AA0',
+      ink: { bg: '#201719', ivory: '#EBD0D2', line: 'rgba(235,208,210,0.32)', bar: 'rgba(235,208,210,0.5)', tick: 'rgba(235,208,210,0.28)', crimson: '#DF8AA0', grey: '#907D7F' },
+      skin: { hood: '#201719', ink: '#EBD0D2', mute: '#A48F91', cap: '#32262A', capInk: '#EBD0D2', edge: 'rgba(235,208,210,0.35)', on: '#EBD0D2', onInk: '#201719', go: '#DF8AA0', goInk: '#201719', plateInk: '#EBD0D2' },
     },
   ],
 };
@@ -10846,6 +10846,27 @@ function timed(list, unit = 1) {
   };
 }
 
+def({
+  id: 'big-leap',
+  name: 'Big Leap',
+  zh: '大跳',
+  status: 'confirmed',
+  tags: ['two-hands', 'chord', 'symmetry', 'accent'],
+  desc: '兩手同押，整組從盤面一端跳到另一端：最下列的兩角 → 最上列的中間 → 最下列的中間 → 最上列的兩角。可以只跳一次，也可以連續跳。',
+  music: '想要更刺激或更難的地方：重擊、落拍、高潮的強拍。',
+  params: [
+    { key: 'count', label: '次數', options: [[1, '跳一次'], [3, '連續跳']], def: 3 },
+    { key: 'start', label: '起點', options: [['bottom', '由下往上'], ['top', '由上往下']], def: 'bottom' },
+  ],
+  unit: 4,
+  generate(g, p) {
+    const pair = (r, c) => [at(g, r, c), at(g, r, g.C - 1 - c)];
+    const inner = halfCols(g) - 1;
+    const steps = [pair(g.R - 1, 0), pair(0, inner), pair(g.R - 1, inner), pair(0, 0)].slice(0, p.count + 1);
+    return { steps: taps(p.start === 'top' ? steps.map((s) => s.map((i) => mirrorV(g, i))) : steps) };
+  },
+});
+
 // ===== 候選研究技法（尚待使用者試玩） =====
 
 function shells(g) {
@@ -11498,6 +11519,11 @@ const PREFERENCES = {
         { id: 'counterpoint-spiral', zh: '兩手分別呼應不同聲部', status: 'candidate', strict: false },
         { id: 'spiral-motif-variation', zh: '主題再現時改變方向、起點或圖形', status: 'candidate', strict: true },
       ],
+    },
+    {
+      id: 'big-leap',
+      source: '使用者追加（2026-12-31）：想增加刺激度或難度的地方，有時候可以排成大跳',
+      note: '兩手同押，整組從盤面一端跳到另一端；可以只跳一次，也可以連續。範例（4×4）：13+16 → 2+3；連續：13+16 → 2+3 → 14+15 → 1+4。',
     },
   ],
   candidate: [
