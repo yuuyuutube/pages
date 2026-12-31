@@ -229,6 +229,8 @@ body.game button { cursor: pointer; }
 .pad > b.s { font-size: calc(var(--p) * 0.32); }
 .pad > b.xs { font-size: calc(var(--p) * 0.25); }
 .pad > small { font-size: max(10.5px, calc(var(--p) * 0.135)); letter-spacing: 0; margin-top: calc(var(--p) * 0.08); font-weight: 600; white-space: nowrap; }
+.pad.busy > svg { animation: send 0.7s ease-in-out infinite alternate; }
+@keyframes send { from { transform: translateY(12%); } to { transform: translateY(-12%); } }
 /* 難度：底色帶寫名稱，選中時整顆換色 */
 .diff { --d: #9A958B; --d-ink: #151413; }
 .diff.basic { --d: #2FA876; }
@@ -397,10 +399,14 @@ body.game .sheet .labs a { padding: 8px 0; text-decoration: none; color: var(--m
 #cardView { position: absolute; inset: 0; z-index: 25; background: rgba(20, 19, 18, 0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
 #cardView img { box-shadow: 0 0 0 1px rgba(244, 240, 230, 0.35); max-width: min(82vw, 520px); max-height: calc(var(--app-h) - 150px); -webkit-touch-callout: default; }
 #cardView div { display: flex; gap: 18px; }
+#cardView p { margin: 0; max-width: 90vw; color: #f4f0e6; font: 600 clamp(11px, 3.4vw, 18px)/1.4 'Helvetica Neue', Helvetica, 'PingFang TC', sans-serif; letter-spacing: 0.02em; overflow-wrap: anywhere; text-align: center; user-select: text; -webkit-user-select: text; }
+#cardView:has(p) { background: rgba(20, 19, 18, 0.95); }
+#cardView:has(p) img { max-height: calc(var(--app-h) - 200px); }
 #cardView .round { position: static; background: #f4f0e6; color: #1b1a19; }
 
 @media (prefers-reduced-motion: reduce) {
   .cv { animation: none; }
+  .pad.busy > svg { animation: none; opacity: 0.5; }
   .pad.pop, .disc .motif.in, .res-rank.in { animation: none; }
 }
 @media (orientation: landscape) {
@@ -9944,6 +9950,8 @@ const ICONS = {
   replay: svg('<path d="M2 5H22V19H2ZM10 8.500V15.500L16 12Z" fill-rule="evenodd"/>'),
   save: svg('<path d="M10.500 3H13.500V11H18L12 17L6 11H10.500ZM4 18H20V21H4Z"/>'),
   share: svg('<path d="M10.500 16H13.500V8H18L12 2L6 8H10.500ZM4 11H7V19H17V11H20V22H4Z"/>'),
+  copy: svg('<path d="M8 2H21V17H17V22H3V7H8ZM10.500 4.500V14.500H18.500V4.500ZM5.500 9.500V19.500H14.500V17H8V9.500Z" fill-rule="evenodd"/>'),
+  check: svg('<path d="M4 10.500L9.500 16L20 5.500L22.500 8L9.500 21L1.500 13Z"/>'),
   look: svg('<path d="M19.7 9.9L22.8 10.1L22.8 13.9L19.7 14.1L18.9 16.0L21.0 18.3L18.3 21.0L16.0 18.9L14.1 19.7L13.9 22.8L10.1 22.8L9.9 19.7L8.0 18.9L5.7 21.0L3.0 18.3L5.1 16.0L4.3 14.1L1.2 13.9L1.2 10.1L4.3 9.9L5.1 8.0L3.0 5.7L5.7 3.0L8.0 5.1L9.9 4.3L10.1 1.2L13.9 1.2L14.1 4.3L16.0 5.1L18.3 3.0L21.0 5.7L18.9 8.0ZM12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 1 0 12 8.5Z" fill-rule="evenodd"/>'),
   close: svg('<path d="M5 3L12 10L19 3L21 5L14 12L21 19L19 21L12 14L5 21L3 19L10 12L3 5Z"/>'),
   next: svg('<path d="M10 4L18 12L10 20L7.500 17.500L13 12L7.500 6.500Z"/>'),
@@ -10987,12 +10995,129 @@ class Preview {
 
 return { Preview };
 })();
+// ── src/share/format.js ──
+__m['src/share/format.js'] = (() => {
+// 分享用的重播格式（TEMPOFORM）。純函式，遊戲與 replay-api（Cloudflare Worker）共用同一份檢查。
+//
+// 重播自帶「當時實際打的譜面」和判定規則：之後改譜、改規則，舊連結仍然演出一樣的內容與分數。
+// 內容只有數字和固定樣式的代號，沒有任何自由文字，所以公開的 API 不會變成留言板或檔案空間。
+//
+// {
+//   v: 1, game: 'tempoform', song: 'songs/<曲>/<編曲>',
+//   chart: { id, layout, name, level, notes: [[時間, 格, 長按結束或 0], …] },   // 已套用「一格一音」
+//   rules: [perfect, great, good, poor 或 0, missSettle, holdTolerance, scoreMax, 計分權重×5, 準確率權重×5],
+//   lead: 預告時間, auto: 0|1,
+//   events: [[動作, 格, 接觸點, 時間, 來源], …]   // 時間不四捨五入，判定才會完全相同
+// }
+
+const { loadChart } = __m['src/engine/chart.js'];
+const { LAYOUTS } = __m['src/engine/layouts.js'];
+const REPLAY_VERSION = 1;
+const PHASES = ['down', 'up', 'cancel'];
+const SOURCES = ['touch', 'pen', 'mouse', 'keyboard', 'mock'];
+const GRADES = ['perfect', 'great', 'good', 'poor', 'miss'];
+const MAX_MS = 20 * 60 * 1000;
+
+/** run：遊戲的一次演奏；chart 是引擎實際使用的譜面（移動過格子之後） */
+function packReplay({ dir, chartId, name, level, chart, rules, leadMs, auto, events }) {
+  const w = rules.windowsMs;
+  const contacts = new Map();
+  const contact = (k) => {
+    if (!contacts.has(k)) contacts.set(k, contacts.size);
+    return contacts.get(k);
+  };
+  return checkReplay({
+    v: REPLAY_VERSION, game: 'tempoform', song: dir,
+    chart: { id: chartId, layout: chart.layout.id, name, level, notes: chart.notes.map((n) => [n.t, n.cell, n.type === 'hold' ? n.end : 0]) },
+    rules: [w.perfect, w.great, w.good, w.poor ?? 0, rules.missSettleMs, rules.hold.releaseToleranceMs, rules.scoreMax, ...GRADES.map((g) => rules.scoreWeights[g]), ...GRADES.map((g) => rules.accuracyWeights[g])],
+    lead: leadMs, auto: auto ? 1 : 0,
+    events: events.map((e) => [PHASES.indexOf(e.phase), e.cell, contact(e.contact), e.t, Math.max(0, SOURCES.indexOf(e.source))]),
+  });
+}
+
+/** 檢查來路不明的資料，只留下認得的欄位；不合格就丟出錯誤 */
+function checkReplay(d) {
+  const bad = (what) => {
+    throw new Error(`重播格式不符：${what}`);
+  };
+  const num = (x, lo, hi, what) => (typeof x === 'number' && x >= lo && x <= hi ? x : bad(what));
+  const int = (x, lo, hi, what) => (Number.isInteger(x) ? num(x, lo, hi, what) : bad(what));
+  const str = (x, re, what) => (typeof x === 'string' && re.test(x) ? x : bad(what));
+  const rows = (x, max, width, what) => (Array.isArray(x) && x.length <= max && x.every((r) => Array.isArray(r) && r.length === width) ? x : bad(what));
+  if (!d || typeof d !== 'object' || d.v !== REPLAY_VERSION || d.game !== 'tempoform') bad('版本');
+  const c = d.chart && typeof d.chart === 'object' ? d.chart : bad('chart');
+  const layout = str(c.layout, /^(3x5|4x4|masterhub-3x5)$/, 'layout');
+  const cells = LAYOUTS[layout].rows * LAYOUTS[layout].cols - 1;
+  const rules = Array.isArray(d.rules) && d.rules.length === 17 ? d.rules : bad('rules');
+  return {
+    v: REPLAY_VERSION, game: 'tempoform',
+    song: str(d.song, /^songs\/[a-z0-9-]{1,48}\/[a-z0-9-]{1,48}$/, 'song'),
+    chart: {
+      id: str(c.id, /^[a-z0-9-]{1,40}$/, 'chart.id'), layout,
+      name: str(c.name, /^(BASIC|NORMAL|ADVANCED|EXTREME)$/, 'chart.name'), level: num(c.level, 0, 20, 'chart.level'),
+      notes: rows(c.notes, 4000, 3, 'notes').map(([t, cell, end]) => [num(t, 0, MAX_MS, 'note.t'), int(cell, 0, cells, 'note.cell'), end === 0 ? 0 : num(end, t, MAX_MS, 'note.end')]),
+    },
+    rules: rules.map((x, i) => (i < 6 ? num(x, 0, 1000, 'rules') : i === 6 ? int(x, 1, 1e7, 'rules') : num(x, 0, 1, 'rules'))),
+    lead: num(d.lead, 100, 5000, 'lead'), auto: int(d.auto, 0, 1, 'auto'),
+    events: rows(d.events, 12000, 5, 'events').map(([p, cell, k, t, s]) => [int(p, 0, 2, 'event'), int(cell, 0, cells, 'event.cell'), int(k, 0, 12000, 'event.contact'), num(t, -60000, MAX_MS, 'event.t'), int(s, 0, SOURCES.length - 1, 'event.source')]),
+  };
+}
+
+/** 還原成遊戲可以直接播放的內容 */
+function unpackReplay(json) {
+  const d = checkReplay(json);
+  const { cols } = LAYOUTS[d.chart.layout];
+  const weights = (at) => Object.fromEntries(GRADES.map((g, i) => [g, d.rules[at + i]]));
+  const [perfect, great, good, poor, missSettleMs, releaseToleranceMs, scoreMax] = d.rules;
+  return {
+    dir: d.song, chartId: d.chart.id, name: d.chart.name, level: d.chart.level, leadMs: d.lead, auto: !!d.auto,
+    chart: loadChart({
+      schemaVersion: 1, chartId: d.chart.id, layout: d.chart.layout, difficulty: { name: d.chart.name, level: d.chart.level },
+      notes: d.chart.notes.map(([t, cell, end], i) => ({ id: `n${i}`, row: Math.floor(cell / cols), col: cell % cols, timeMs: t, type: end ? 'hold' : 'tap', endTimeMs: end })),
+    }),
+    rules: { id: 'replay', windowsMs: { perfect, great, good, ...(poor ? { poor } : {}) }, missSettleMs, hold: { releaseToleranceMs }, scoreMax, scoreWeights: weights(7), accuracyWeights: weights(12) },
+    events: d.events.map(([p, cell, contact, t, s]) => ({ phase: PHASES[p], cell, contact, t, source: SOURCES[s] })),
+  };
+}
+
+return { REPLAY_VERSION, packReplay, checkReplay, unpackReplay };
+})();
+// ── src/share/client.js ──
+__m['src/share/client.js'] = (() => {
+// 短網址服務（replay-api/）的客戶端。遊戲放在哪裡都可以，只需要連得到這個位址。
+const API = (typeof window !== 'undefined' && window.__BEATTUBE_API) || 'https://beattube.yuuyuutube.workers.dev';
+
+async function call(path, init) {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 15000);
+  try {
+    const r = await fetch(API + path, { ...init, signal: stop.signal });
+    if (!r.ok) throw Object.assign(new Error(`replay ${r.status}`), { status: r.status });
+    return await r.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** 存一份重播，回傳分享用的網址。同一份內容重傳會得到同一個網址 */
+const uploadReplay = (data) => call('/api/replays', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }).then((r) => linkOf(r.id));
+
+/** 找不到時錯誤帶有 status 404 */
+const fetchReplay = (id) => call(`/api/replays/${encodeURIComponent(id)}`);
+
+// 短網址服務目前還轉到 12/26 的試玩版（沒有新歌）。部署新版 replay-api 之後改回 `${API}/${id}` 就是短網址；
+// 在那之前直接給公開遊戲的網址，兩種網址都會一直有效。
+const linkOf = (id) => `https://yuuyuutube.github.io/pages/beattube/game.html?r=${id}`;
+
+return { uploadReplay, fetchReplay, linkOf };
+})();
 // ── src/game/main.js ──
 __m['src/game/main.js'] = (() => {
 // 正式遊戲的流程：
 //   title（按下開始）→ select（選歌、難度）⇄ looks（視覺化設定）
 //   → ready（READY，等音樂備妥）→ 3・2・1・START → play（⇄ pause）
-//   → finale（成績發表）→ result（再玩一首／再來一次／看重播／存成績卡）
+//   → finale（成績發表）→ result（再玩一首／再來一次／看重播／存成績卡／分享重播）
+// 收到重播網址（?r=…）的人從 shared 開始：看重播 → finale → result，或直接換自己玩。
 //
 // 矩陣就是整個介面：每個畫面只是換掉按鍵上的內容（pads），所以滑鼠、觸控、鍵盤矩陣都能從頭操作到尾。
 // 盤面（4×4 或 3×5）是設定的一項，選單與譜面一起換；每種盤面的按鍵位置寫在 MENUS。
@@ -11025,6 +11150,8 @@ const { Finale, makeTape, drawStrip } = __m['src/game/finale.js'];
 const { makeCard } = __m['src/game/card.js'];
 const { bestOf, putRecord } = __m['src/game/records.js'];
 const { Preview } = __m['src/game/preview.js'];
+const { packReplay, unpackReplay } = __m['src/share/format.js'];
+const { uploadReplay, fetchReplay, linkOf } = __m['src/share/client.js'];
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
 // songs：前幾格放歌（一頁的數量）；其餘是各功能所在的格子
@@ -11032,12 +11159,12 @@ const MENUS = {
   '4x4': {
     title: ['    ', 'PLAY'], songs: 11, look: 11, diff: 12, go: 15,
     pause: { again: 13, songs: 14, resume: 15 },
-    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 8, mean: 9, late: 10, again: 12, replay: 13, save: 14, songs: 15 },
+    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 8, mean: 9, late: 10, share: 11, again: 12, replay: 13, save: 14, songs: 15 },
   },
   '3x5': {
     title: ['PRESS', 'START'], songs: 10, look: 13, diff: 10, go: 14,
     pause: { again: 6, resume: 7, songs: 8 },
-    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 7, late: 8, mean: 9, again: 10, replay: 11, save: 12, songs: 14 },
+    result: { perfect: 0, great: 1, good: 2, poor: 3, miss: 4, combo: 5, accuracy: 6, early: 7, late: 8, mean: 9, again: 10, replay: 11, save: 12, share: 13, songs: 14 },
   },
 };
 let GRID = LAYOUTS[settings.grid];
@@ -11058,6 +11185,7 @@ const home = new HomeSound(audio);
 const state = {
   screen: 'title', songs: [], page: null, pkg: null, info: null, chartRef: null, chart: null, density: null, buffer: null, loading: null, autoplay: false,
   run: null, // 最近一次演奏：{ sum, tape, level, leadMs, events, … }
+  shared: null, // 從網址收到的重播：{ status: loading | ok | gone | offline, replay }
   finale: null,
   readyAt: 0,
 };
@@ -11240,7 +11368,7 @@ function enter(screen) {
   if (screen !== 'select') preview.stop(); // 試聽只屬於選歌畫面
   if (screen !== 'title') home.stop();
   document.body.dataset.screen = screen;
-  $('hood').hidden = !['select', 'finale', 'result'].includes(screen);
+  $('hood').hidden = !['select', 'shared', 'finale', 'result'].includes(screen);
   $('looks').hidden = screen !== 'looks';
   $('veil').hidden = screen !== 'pause';
   $('skip').hidden = screen !== 'finale';
@@ -11264,7 +11392,7 @@ function showTitle() {
   enter('title');
   const go = (b) => {
     if (state.failed) return location.reload();
-    if (!state.pkg) return;
+    if (!state.pkg || state.shared?.status === 'loading') return;
     home.stop();
     audio.unlock(); // 在手勢內解鎖
     wipe(b.getBoundingClientRect(), showSelect, () => padEl(menu.go));
@@ -11276,9 +11404,11 @@ function showTitle() {
 // 按下的瞬間就出聲；進入選歌仍然等放開（click）
 $('pads').addEventListener('pointerdown', (e) => state.screen === 'title' && home.press(e));
 
+const SONG_HOOD = `<div class="sel-hood"><div class="plate"><h1></h1><p></p></div><div class="disc"><canvas aria-hidden="true"></canvas><div class="motif"></div></div><div class="best"></div></div>`;
+
 function showSelect() {
   enter('select');
-  $('hood').innerHTML = `<div class="sel-hood"><div class="plate"><h1></h1><p></p></div><div class="disc"><canvas aria-hidden="true"></canvas><div class="motif"></div></div><div class="best"></div></div>`;
+  $('hood').innerHTML = SONG_HOOD;
   const hood = $('hood').firstChild;
   let x0 = null;
   hood.addEventListener('pointerdown', (e) => (x0 = e.clientX));
@@ -11318,23 +11448,8 @@ function drawSelect(fresh = false) {
   list[menu.go] = { html: ICONS.play, cls: 'go', label: '開始遊玩', primary: true, act: (b) => startGame(b.getBoundingClientRect()) };
   setPads(list);
 
-  const s = state.pkg.song;
   const hood = $('hood');
-  fitTitle(hood.querySelector('h1'), shortTitle(s));
-  const sub = hood.querySelector('p');
-  sub.textContent = composerOf(s);
-  const chip = document.createElement('span');
-  chip.className = `diff ${cur.difficulty.toLowerCase()}`;
-  chip.textContent = `${cur.difficulty} ${cur.level}`;
-  sub.append(chip);
-  const motif = hood.querySelector('.motif');
-  if (fresh || motif.dataset.song !== s.songId) {
-    motif.dataset.song = s.songId;
-    motif.innerHTML = coverSvg(s.songId);
-    motif.classList.remove('in');
-    void motif.offsetWidth;
-    motif.classList.add('in');
-  }
+  fillPlate(state.pkg.song, cur.difficulty, cur.level, fresh);
   const rec = bestOf(state.pkg.dir, cur.chartId);
   hood.querySelector('.best').innerHTML = rec ? `<b>${rec.rank}</b><span>${rec.score.toLocaleString('en-US')}</span>` : '';
   const old = hood.querySelector('.kbtog');
@@ -11351,7 +11466,31 @@ function drawSelect(fresh = false) {
     hood.querySelector('.sel-hood').append(b);
   }
   state.ringAt = performance.now();
-  // 選歌、換難度會重鋪按鍵：全部對齊同一個時鐘，封面的動作才不會每次從頭跳
+  syncCovers();
+}
+
+/** 面板上的曲名、作曲者、難度與封面 */
+function fillPlate(song, difficulty, level, fresh) {
+  const hood = $('hood');
+  fitTitle(hood.querySelector('h1'), shortTitle(song));
+  const sub = hood.querySelector('p');
+  sub.textContent = composerOf(song);
+  const chip = document.createElement('span');
+  chip.className = `diff ${difficulty.toLowerCase()}`;
+  chip.textContent = `${difficulty} ${level}`;
+  sub.append(chip);
+  const motif = hood.querySelector('.motif');
+  if (fresh || motif.dataset.song !== song.songId) {
+    motif.dataset.song = song.songId;
+    motif.innerHTML = coverSvg(song.songId);
+    motif.classList.remove('in');
+    void motif.offsetWidth;
+    motif.classList.add('in');
+  }
+}
+
+/** 選歌、換難度會重鋪按鍵：全部對齊同一個時鐘，封面的動作才不會每次從頭跳 */
+function syncCovers() {
   document.body.classList.toggle('still', !motion());
   for (const a of document.getAnimations()) if (a.animationName?.startsWith('cv-')) a.startTime = 0;
 }
@@ -11471,8 +11610,15 @@ player.decorate = (F) => {
 // ───────── 載入 ─────────
 async function boot() {
   try {
+    const id = params.get('r');
+    const incoming = id && fetchReplay(id).then(unpackReplay);
+    if (id) {
+      state.shared = { status: 'loading', replay: null };
+      incoming.catch(() => {});
+    }
     state.songs = (await Promise.all(SONG_DIRS.map((d) => loadSong(d).catch((e) => (console.warn(d, e), null))))).filter(Boolean);
     if (!state.songs.length) throw new Error('找不到任何曲目');
+    if (id) return await openShared(incoming);
     const want = params.get('song');
     const byParam = want && state.songs.find((p) => p.song.songId === want || p.dir === want);
     const bySaved = state.songs.find((p) => p.dir === pick.song);
@@ -11481,6 +11627,70 @@ async function boot() {
     state.failed = true;
     fail(e);
   }
+}
+
+// ───────── 收到的重播 ─────────
+async function openShared(incoming) {
+  const shared = state.shared;
+  try {
+    const replay = await incoming;
+    if (!state.songs.some((p) => p.dir === replay.dir)) throw Object.assign(new Error('沒有這首歌'), { status: 404 });
+    await pickSong(replay.dir, replay.chartId);
+    Object.assign(shared, { status: 'ok', replay });
+  } catch (e) {
+    console.warn(e);
+    // 網址不存在或看不懂，和暫時連不上要分開講
+    shared.status = e.status === 404 || !(e.status || e.name === 'TypeError' || e.name === 'AbortError') ? 'gone' : 'offline';
+    const saved = state.songs.find((p) => p.dir === pick.song);
+    await pickSong((saved || state.songs[0]).dir);
+  }
+  showShared();
+}
+
+function showShared() {
+  const { status, replay } = state.shared;
+  enter('shared');
+  $('hood').innerHTML = SONG_HOOD;
+  // 選單的盤面上只留要按的鍵，其餘是機台自己的按鍵
+  const list = [];
+  const own = { html: `${ICONS.songs}<small>自己玩</small>`, label: '自己玩', act: (b) => (forgetLink(), audio.unlock(), wipe(b.getBoundingClientRect(), showSelect, () => padEl(menu.go))) };
+  if (status === 'ok') {
+    const song = state.pkg.song;
+    fillPlate(song, replay.name, replay.level, true);
+    state.density = densityOf(replay.chart, song.durationMs);
+    state.ringAt = performance.now();
+    list[menu.result.replay] = own;
+    list[menu.go] = { html: `${ICONS.play}<small>看重播</small>`, cls: 'go', label: '看重播', primary: true, act: (b) => watchShared(b.getBoundingClientRect()) };
+    say(`${shortTitle(song)}，${replay.name}，重播`);
+  } else {
+    const text = status === 'gone' ? '找不到這個重播' : '連不上，等一下再試';
+    $('hood').querySelector('.disc').remove();
+    fitTitle($('hood').querySelector('h1'), text);
+    list[menu.go] = { ...own, cls: 'go', primary: true };
+    if (status === 'offline') list[menu.result.replay] = { html: `${ICONS.again}<small>再試一次</small>`, label: '再試一次', act: () => location.reload() };
+    say(text);
+  }
+  setPads(list);
+  syncCovers();
+}
+
+/** 開始自己玩之後，重新整理就不再回到重播 */
+function forgetLink() {
+  if (!state.shared) return;
+  state.shared = null;
+  history.replaceState(null, '', location.pathname);
+}
+
+async function watchShared(from) {
+  const { replay } = state.shared;
+  const pkg = state.pkg;
+  const buffer = await getReady(from, replay.chart);
+  if (!buffer) return;
+  state.run = {
+    shared: true, sum: null, auto: replay.auto, song: pkg.song, chartLabel: `${replay.name} ${replay.level}`, link: linkOf(params.get('r')),
+    level: { ...levelOf(buffer), chart: replay.chart, rules: replay.rules, keepCells: true }, leadMs: replay.leadMs, events: replay.events,
+  };
+  watchReplay();
 }
 
 /** 和目前同難度、適合目前盤面的譜面 */
@@ -11593,6 +11803,7 @@ function startPreview() {
 audio.watch({ busy: () => ['play', 'countdown', 'resuming'].includes(player.status), onReady: startPreview, onAsk: () => wake(true) });
 
 // ───────── 回到遊戲：點一下打開聲音 ─────────
+// 收到重播網址的人不必先點：按「看重播」就是手勢。
 // 瀏覽器沒有「喇叭權限」可以要，只認玩家的手勢。iPhone 回來後有沒有聲音程式查不出來，所以每次都請玩家點這一下，
 // 在這個手勢裡換一個全新的 AudioContext（AudioEngine.gesture 比按鈕先執行）。
 let opener = null;
@@ -11644,8 +11855,10 @@ function toStage(layout) {
   stage.setGrid(layout);
 }
 
-async function startGame(from) {
-  if (state.screen === 'ready' || wiping) return;
+/** READY：在手勢內解鎖音訊，等音樂備妥；失敗或中途離開時回傳 null */
+async function getReady(from, chart) {
+  if (state.screen === 'ready' || wiping) return null;
+  const back = state.screen === 'shared' ? showShared : showSelect;
   audio.unlock(); // 在手勢內解鎖
   const pkg = state.pkg;
   const music = loadMusic(pkg);
@@ -11654,21 +11867,28 @@ async function startGame(from) {
   state.leaving = true; // 換場途中歌曲剛好載入完成，也不可以再開始試聽
   await wipe(from, () => {
     enter('ready');
-    player.load({ chart: state.chart, info: state.info, music: {} });
-    toStage(state.chart.layout);
+    player.load({ chart, info: state.info, music: {} });
+    toStage(chart.layout);
     state.readyAt = performance.now();
     say('準備');
   });
   try {
     const [buffer] = await Promise.all([music, new Promise((r) => setTimeout(r, 1100))]);
-    if (state.screen !== 'ready') return;
-    player.leadMs = leadMsOf(settings);
-    player.load(levelOf(buffer));
-    begin({ autoplay: state.autoplay });
+    return state.screen === 'ready' ? buffer : null;
   } catch (e) {
     fail(e);
-    showSelect();
+    back();
+    return null;
   }
+}
+
+async function startGame(from) {
+  const buffer = await getReady(from, state.chart);
+  if (!buffer) return;
+  forgetLink();
+  player.leadMs = leadMsOf(settings);
+  player.load(levelOf(buffer));
+  begin({ autoplay: state.autoplay });
 }
 
 function begin(opts) {
@@ -11721,11 +11941,12 @@ function showPause() {
   list[menu.pause.again] = { html: ICONS.again, label: '重新開始', act: restart };
   list[menu.pause.resume] = { html: ICONS.play, cls: 'go', label: '繼續', primary: true, act: () => player.resume() };
   list[menu.pause.songs] = {
-    html: replaying ? ICONS.back : ICONS.songs, label: replaying ? '回到成績' : '回到選歌', back: true,
+    html: replaying ? ICONS.back : ICONS.songs, label: replaying ? '離開重播' : '回到選歌', back: true,
     act: () => {
       player.stop();
-      if (replaying) showResult();
-      else leave();
+      if (!replaying) leave();
+      else if (state.run.sum) showResult();
+      else showShared();
     },
   };
   setPads(list);
@@ -11733,6 +11954,7 @@ function showPause() {
 
 /** 離開遊玩，回到選歌 */
 function leave(from) {
+  forgetLink();
   const go = () => {
     player.load({ chart: state.chart, info: state.info, music: {} });
     showSelect();
@@ -11743,17 +11965,20 @@ function leave(from) {
 
 // ───────── 成績 ─────────
 function finish(sum) {
-  if (player.replaying) return showResult();
+  if (player.replaying && state.run.sum) return showResult();
   const g = player.game;
-  const auto = !!state.autoplay;
+  // 收到的重播第一次演完：和自己打完一樣發表成績，但不寫入最佳紀錄
+  const got = player.replaying ? state.run : null;
+  const auto = got ? got.auto : !!state.autoplay;
   const song = state.pkg.song;
   state.run = {
+    chartLabel: `${state.chartRef.difficulty} ${state.chartRef.level}`, chartRef: state.chartRef, played: player.chart, events: player.performance, ...got,
     sum, auto, song, title: shortTitle(song), info: state.info,
-    layout: g.layout, chartLabel: `${state.chartRef.difficulty} ${state.chartRef.level}`,
+    layout: g.layout,
     tape: makeTape(g.log, g.byCell.length, song.durationMs, g.rules.scoreWeights, g.total),
-    level: { ...player.level, rules: g.rules }, leadMs: player.leadMs, events: player.performance,
+    level: { ...player.level, rules: g.rules }, leadMs: player.leadMs,
     max: g.rules.scoreMax, windows: g.rules.windowsMs,
-    record: auto ? { isNew: false } : putRecord(state.pkg.dir, state.chartRef.chartId, sum),
+    record: auto || got ? { isNew: false } : putRecord(state.pkg.dir, state.chartRef.chartId, sum),
   };
   if (!motion()) return showResult();
   enter('finale');
@@ -11816,9 +12041,14 @@ function showResult() {
     combo: stat(r.sum.maxCombo, 'COMBO'), accuracy: stat((r.sum.accuracy * 100).toFixed(1), '%'), early: stat(r.sum.early, 'FAST'), late: stat(r.sum.late, 'SLOW'), mean: stat(`${st.mean > 0 ? '+' : ''}${st.mean.toFixed(0)}`, 'ms'),
     again: { html: `${ICONS.again}<small>再來一次</small>`, label: '同一首再來一次', act: (b) => startGame(b.getBoundingClientRect()) },
     replay: { html: `${ICONS.replay}<small>看重播</small>`, label: '看重播', act: (b) => watchReplay(b.getBoundingClientRect()) },
-    save: { html: `${ICONS.save}<small>存成績</small>`, label: '存成績卡', act: openCard },
+    save: { html: `${ICONS.save}<small>存成績</small>`, label: '存成績卡', act: () => openCard() },
+    share: { html: `${ICONS.share}<small>分享重播</small>`, label: '分享重播', act: shareReplay },
     songs: { html: `${ICONS.songs}<small>再玩一首</small>`, cls: 'go', label: '再玩一首', primary: true, back: true, act: (b) => leave(b.getBoundingClientRect()) },
   };
+  if (r.shared) {
+    delete out.save; // 別人的成績
+    Object.assign(out.again, { html: `${ICONS.play}<small>換我玩</small>`, label: '換我玩這一首' });
+  }
   const list = [];
   for (const [k, i] of Object.entries(menu.result)) list[i] = out[k];
   setPads(list, true);
@@ -11826,7 +12056,33 @@ function showResult() {
 }
 
 // ───────── 成績卡 ─────────
-async function openCard() {
+/** 上傳這次的重播，拿到短網址後打開分享畫面。已經有網址就直接用 */
+async function shareReplay(b) {
+  const r = state.run;
+  if (b.classList.contains('busy')) return;
+  if (!r.link) {
+    const label = b.querySelector('small');
+    b.classList.add('busy');
+    label.textContent = '上傳中';
+    say('上傳中');
+    try {
+      const { difficulty, level, chartId } = r.chartRef;
+      r.link = await uploadReplay(packReplay({ dir: state.pkg.dir, chartId, name: difficulty, level, chart: r.played, rules: r.level.rules, leadMs: r.leadMs, auto: r.auto, events: r.events }));
+    } catch (e) {
+      console.warn(e);
+      label.textContent = e.status === 429 ? '等等再試' : '再試一次';
+      say('沒有上傳成功');
+      return;
+    } finally {
+      b.classList.remove('busy');
+    }
+    label.textContent = '分享重播';
+  }
+  if (state.screen === 'result' && state.run === r) openCard(r.link);
+}
+
+/** 成績卡；有 link 時是分享重播：卡片下面放網址，按鈕換成複製與分享 */
+async function openCard(link) {
   const r = state.run;
   const blob = await makeCard({ ...r, skin });
   const name = `tempoform-${r.song.songId}-${r.sum.score}.png`;
@@ -11852,7 +12108,21 @@ async function openCard() {
     if (opener && opener.focus) opener.focus();
   };
   v.closeCard = close;
-  if (file && isTouchOnly() && navigator.canShare && navigator.canShare({ files: [file] })) btn('share', '分享或存到相簿', () => navigator.share({ files: [file] }).catch(() => {}));
+  if (link) {
+    const url = document.createElement('p');
+    url.textContent = link.replace(/^https?:\/\//, '');
+    v.lastChild.before(url);
+    const copy = btn('copy', '複製網址', async () => {
+      try {
+        await navigator.clipboard.writeText(link);
+        copy.innerHTML = ICONS.check;
+        say('已複製');
+      } catch (_) {
+        getSelection().selectAllChildren(url); // 瀏覽器不給寫入剪貼簿：選起來讓人自己複製
+      }
+    });
+    if (navigator.share) btn('share', '分享網址', () => navigator.share({ url: link }).catch(() => {}));
+  } else if (file && isTouchOnly() && navigator.canShare && navigator.canShare({ files: [file] })) btn('share', '分享或存到相簿', () => navigator.share({ files: [file] }).catch(() => {}));
   else {
     btn('save', '下載', () => {
       const a = document.createElement('a');
@@ -12033,7 +12303,7 @@ function loop(ts) {
       fillResult(f.u, f.score, f.phase === 'rank');
     }
     if (done) showResult();
-  } else if (s === 'select') drawDisc();
+  } else if (s === 'select' || s === 'shared') drawDisc();
   else if (s === 'looks') looks.draw(beatNow / 1000);
 }
 
@@ -12047,7 +12317,7 @@ player.applySettings(settings);
 player.leadMs = leadMsOf(settings);
 showTitle();
 boot();
-home.open(() => state.screen === 'title' && wake(true)).catch(fail);
+home.open(() => state.screen === 'title' && !state.shared && wake(true)).catch(fail);
 requestAnimationFrame(loop);
 
 return {  };
