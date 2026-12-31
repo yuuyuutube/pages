@@ -9547,6 +9547,12 @@ class AudioEngine {
     if (o.fastSlow && set && err != null && (kind === 'great' || kind === 'good' || kind === 'poor')) this.play(set[err < 0 ? 'fast' : 'slow'], now + 0.035);
   }
 
+  /** 把選好的打擊音效排在 ctx 時間 when（首頁的自動示範）。回傳的節點 disconnect() 就是取消；設定成沒有聲音時回傳 null */
+  hitAt(when) {
+    if (!this.ctx || this.volumes.sfx <= 0 || this.hitOpts.scheme === 'off') return null;
+    return this.play((this.schemes[this.hitOpts.scheme] || this.schemes.click).perfect, when);
+  }
+
   /** MISS 音效（預設關閉）：由正式引擎記下 MISS 時呼叫 */
   miss() {
     if (!this.ctx || this.ctx.state !== 'running' || this.volumes.sfx <= 0 || !this.hitOpts.miss || this.hitOpts.scheme === 'off' || !this.schemes) return;
@@ -10125,6 +10131,78 @@ function demoCells(F, t, lead, results) {
 }
 
 return { demoNotes, emptyCell, demoCells };
+})();
+// ── src/game/home.js ──
+__m['src/game/home.js'] = (() => {
+// 首頁的聲音：按按鈕、下面自動示範的 Marker 打中的瞬間，都播放設定裡選好的打擊音效。
+// 示範的聲音用音訊時鐘提前排好，對齊畫面上的打擊點；還不能出聲、離開首頁、切到背景時一律不排，錯過的也不補播。
+
+const { AudioClock } = __m['src/audio/clock.js'];
+const GAP = 0.32; // 相鄰兩欄差幾秒
+const AHEAD = 0.5; // 提前排多久（要比藍牙耳機的延遲長）
+const LATE = 0.01; // 晚超過這麼多就不播
+
+/** 首頁示範：第 col 欄的打擊點（秒）。畫面與聲音共用 */
+const homeDemo = (col, lead) => ({ offset: col * GAP, period: Math.max(3.2, lead + 1.6), lead: Math.max(lead, 0.9) });
+
+/** from 之後、to 以前的打擊時刻（秒）。同一欄上下兩顆同時打中，只算一次 */
+function homeHits(cols, lead, from, to) {
+  const out = [];
+  for (let c = 0; c < cols; c++) {
+    const { offset, period } = homeDemo(c, lead);
+    for (let k = Math.floor((from - offset) / period) + 1; offset + k * period <= to; k++) out.push(offset + k * period);
+  }
+  return out.sort((a, b) => a - b);
+}
+
+class HomeSound {
+  constructor(audio) {
+    this.audio = audio;
+    this.stop();
+  }
+
+  /** 打開首頁時：瀏覽器還不讓網頁出聲，就請玩家點一下（ask 顯示「開聲音」） */
+  async open(ask) {
+    this.audio.unlock();
+    if (!(await this.audio.opened(300))) ask();
+  }
+
+  /** 手指、滑鼠按下按鈕的當下 */
+  press(e) {
+    if (e.pointerType !== 'mouse' || e.button === 0) this.audio.hit('perfect');
+  }
+
+  /** 首頁顯示中每幀呼叫一次；nowMs 是 performance.now() */
+  tick(cols, lead, nowMs = performance.now()) {
+    const { ctx } = this.audio;
+    if (!ctx || ctx.state !== 'running') return this.stop();
+    if (!this.clock || this.clock.ctx !== ctx) {
+      this.stop();
+      this.clock = new AudioClock(ctx);
+    }
+    this.clock.sample();
+    const now = nowMs / 1000;
+    const to = now + AHEAD;
+    this.queue = this.queue.filter((q) => q.when > ctx.currentTime);
+    for (const t of homeHits(cols, lead, Math.max(this.upTo, now), to)) {
+      const when = this.clock.perfToSong(t * 1000) / 1000; // 這個取樣會在 t 從喇叭播出
+      if (when < ctx.currentTime - LATE) continue;
+      const sound = this.audio.hitAt(Math.max(when, ctx.currentTime));
+      if (sound) this.queue.push({ when, sound });
+    }
+    this.upTo = to;
+  }
+
+  /** 取消還沒響的 */
+  stop() {
+    for (const q of this.queue || []) if (q.when > this.clock.ctx.currentTime) q.sound.disconnect();
+    this.queue = [];
+    this.upTo = -Infinity;
+    this.clock = null;
+  }
+}
+
+return { homeDemo, homeHits, HomeSound };
 })();
 // ── src/game/looks.js ──
 __m['src/game/looks.js'] = (() => {
@@ -10940,6 +11018,7 @@ const { ICONS } = __m['src/game/icons.js'];
 const { drawBanner, wordRows } = __m['src/game/banner.js'];
 const { startCue, drawStart } = __m['src/game/start.js'];
 const { demoNotes } = __m['src/game/demo.js'];
+const { HomeSound, homeDemo } = __m['src/game/home.js'];
 const { createLooks } = __m['src/game/looks.js'];
 const { BeatDemo, loopOf } = __m['src/game/beat.js'];
 const { Finale, makeTape, drawStrip } = __m['src/game/finale.js'];
@@ -10975,6 +11054,7 @@ const audio = new AudioEngine();
 const stage = new GameStage($('stage'));
 const player = new Player({ audio, stage, settings });
 const preview = new Preview(audio);
+const home = new HomeSound(audio);
 const state = {
   screen: 'title', songs: [], page: null, pkg: null, info: null, chartRef: null, chart: null, density: null, buffer: null, loading: null, autoplay: false,
   run: null, // 最近一次演奏：{ sum, tape, level, leadMs, events, … }
@@ -11158,6 +11238,7 @@ function enter(screen) {
   state.leaving = false;
   if (screen === 'pause') wake(false); // 暫停畫面本來就要點一下才繼續，那一下就會打開聲音
   if (screen !== 'select') preview.stop(); // 試聽只屬於選歌畫面
+  if (screen !== 'title') home.stop();
   document.body.dataset.screen = screen;
   $('hood').hidden = !['select', 'finale', 'result'].includes(screen);
   $('looks').hidden = screen !== 'looks';
@@ -11184,12 +11265,16 @@ function showTitle() {
   const go = (b) => {
     if (state.failed) return location.reload();
     if (!state.pkg) return;
+    home.stop();
     audio.unlock(); // 在手勢內解鎖
     wipe(b.getBoundingClientRect(), showSelect, () => padEl(menu.go));
   };
   const letters = [...menu.title.join('')].map((ch) => ch.trim());
   setPads(Array.from({ length: N() }, (_, i) => ({ html: letters[i] ? `<b>${letters[i]}</b>` : '', cls: letters[i] ? 'letter' : 'clear', act: go, label: '開始', primary: i === N() - 1 })));
 }
+
+// 按下的瞬間就出聲；進入選歌仍然等放開（click）
+$('pads').addEventListener('pointerdown', (e) => state.screen === 'title' && home.press(e));
 
 function showSelect() {
   enter('select');
@@ -11361,13 +11446,15 @@ player.decorate = (F) => {
   const t = performance.now() / 1000;
   const lead = (player.leadMs || 760) / 1000;
   if (state.screen === 'title') {
+    if (wiping || document.hidden || !$('wake').hidden) home.stop();
+    else home.tick(GRID.cols, lead);
     for (let c = 0; c < GRID.cols; c++) {
-      const period = Math.max(3.2, lead + 1.6);
-      const demo = { offset: c * 0.32, period, lead: Math.max(lead, 0.9) };
+      const demo = homeDemo(c, lead);
+      const { offset, period } = demo;
       F.cells[2 * GRID.cols + c].notes = demoNotes(t, demo);
       if (GRID.rows > 3) F.cells[N() - 1 - c].notes = demoNotes(t, demo); // 4×4：最下列反方向，中心對稱
       // 打擊點一到，同一欄的字母跟著跳一下
-      const ph = (((t - c * 0.32) % period) + period) % period;
+      const ph = (((t - offset) % period) + period) % period;
       const hop = motion() && ph < 0.4 ? Math.sin((ph / 0.4) * Math.PI) * 9 : 0;
       for (const i of [c, GRID.cols + c]) if (padEl(i)?.firstChild) padEl(i).firstChild.style.transform = hop ? `translateY(${-hop}%)` : '';
     }
@@ -11516,6 +11603,7 @@ function wake(show) {
   if (show) {
     preview.stop();
     beat.mute();
+    home.stop();
     opener = document.activeElement;
     el.firstChild.focus({ preventScroll: true });
   } else if (opener && opener.isConnected) opener.focus({ preventScroll: true });
@@ -11532,6 +11620,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     preview.stop();
     beat.mute();
+    home.stop();
     return;
   }
   if (state.screen === 'select' && !state.buffer) loadMusic(state.pkg)?.catch(fail);
@@ -11828,6 +11917,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (s === 'title' && !['Tab', 'Shift'].includes(e.key)) {
     e.preventDefault();
+    audio.hit('perfect');
     return press(pads.findIndex((p) => p && p.primary));
   }
   if (e.code === 'Space') {
@@ -11957,6 +12047,7 @@ player.applySettings(settings);
 player.leadMs = leadMsOf(settings);
 showTitle();
 boot();
+home.open(() => state.screen === 'title' && wake(true)).catch(fail);
 requestAnimationFrame(loop);
 
 return {  };
