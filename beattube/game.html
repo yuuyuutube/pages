@@ -11678,7 +11678,7 @@ function showShared() {
     $('hood').querySelector('.best').innerHTML = `<b>${sum.rank}</b><span>${sum.score.toLocaleString('en-US')}</span>${replay.auto ? '<small>自動演奏</small>' : ''}`;
     state.density = densityOf(replay.chart, song.durationMs);
     state.ringAt = performance.now();
-    list[menu.result.replay] = own;
+    list[menu.result.again] = own;
     list[menu.go] = { html: `${ICONS.play}<small>看重播</small>`, cls: 'go', label: '看重播', primary: true, act: (b) => watchShared(b.getBoundingClientRect()) };
     say(`${shortTitle(song)}，${replay.name}，重播，${sum.rank}，${sum.score} 分`);
   } else {
@@ -11686,7 +11686,7 @@ function showShared() {
     $('hood').querySelector('.disc').remove();
     fitTitle($('hood').querySelector('h1'), text);
     list[menu.go] = { ...own, cls: 'go', primary: true };
-    if (status === 'offline') list[menu.result.replay] = { html: `${ICONS.again}<small>再試一次</small>`, label: '再試一次', act: () => location.reload() };
+    if (status === 'offline') list[menu.result.again] = { html: `${ICONS.again}<small>再試一次</small>`, label: '再試一次', act: () => location.reload() };
     say(text);
   }
   setPads(list);
