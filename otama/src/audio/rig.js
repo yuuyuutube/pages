@@ -72,9 +72,11 @@ export class AudioRig {
       const p = off.decodeAudioData(data, resolve, reject);
       if (p && p.then) p.then(resolve, reject);
     });
-    // A decoded song is ~40 MB; keep only the two most recent (tablets).
+    // A decoded song is ~40 MB and a preview ~3 MB; keep only the two most
+    // recent songs and the six most recent previews (tablets).
     this.buffers.set(url, buf);
-    while (this.buffers.size > 2) this.buffers.delete(this.buffers.keys().next().value);
+    const short = b => b.duration < 20, same = [...this.buffers].filter(([, b]) => short(b) === short(buf));
+    for (const [old] of same.slice(0, short(buf) ? -6 : -2)) this.buffers.delete(old);
     return buf;
   }
   // Start song time `fromMs` at context time now + lead. Returns ctx start time.

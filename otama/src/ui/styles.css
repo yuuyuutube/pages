@@ -112,6 +112,9 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .picker .song:hover:not(:disabled) { border-color: var(--line); }
 .picker .song[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .picker .song[aria-checked="true"] svg { fill: var(--accent); }
+.picker .song.heard svg { fill: color-mix(in srgb, var(--dim) 55%, transparent); }
+.picker .song.heard .on { fill: var(--accent); }
+.picker .song.heard .now { fill: var(--ink); }
 .picker .song:disabled { opacity: .4; cursor: default; }
 .picker .drills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-top: 6px; }
 .picker .drills button { min-height: 44px; padding: 4px 6px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--dim); font-size: 13px; cursor: pointer; }

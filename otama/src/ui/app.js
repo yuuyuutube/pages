@@ -10,7 +10,7 @@ import { PerformanceEngine } from '../core/engine.js';
 import { MODEL_IDS, MODEL_INFO, MODEL_DEFAULTS } from '../core/models.js';
 import { RANGES, midiToPosition } from '../core/pitch.js';
 import { scaleChallenge, glideChallenge, longToneChallenge, freePlay, keyAt } from '../core/chart.js';
-import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart } from '../core/songs.js';
+import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart, hookChart, previewFile, PREVIEW_LEAD_MS } from '../core/songs.js';
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
@@ -114,7 +114,7 @@ const records = new Records(storage), takes = new Takes();
 let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
 let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved }
-let replay = null, demo = null, running = false, live = null, snap = null, lastFrame = performance.now();
+let replay = null, demo = null, preview = null, running = false, live = null, snap = null, lastFrame = performance.now();
 let W = 0, H = 0, L = null;
 
 function timeOf(perf) {
@@ -126,7 +126,7 @@ function timeOf(perf) {
 // The voice is the player's during a piece, and again once the curtain call is over.
 const playable = () => scene === 'play' || (scene === 'encore' && encore.done);
 bus.use(ev => sim.push(ev));
-bus.on(ev => { if (ev.kind !== 'voice' || !ev.value || playable()) engine.handle(ev); });
+bus.on(ev => { if (preview) return; if (ev.kind !== 'voice' || !ev.value || playable()) engine.handle(ev); });
 setInterval(() => { for (const ev of sim.pump(performance.now())) bus.inject(ev); }, 2);
 // A saved narrow neck may not reach every note of the current song; play that
 // song on the default neck instead of clipping it (the setting itself stays).
@@ -218,7 +218,7 @@ function setScene(next, { glide = false } = {}) {
 const wipe = swap => maw.wipe(() => theme.cast, swap);
 
 async function unlock() { await rig.unlock(); }
-rig.onBuild = () => { engine.setInstrument(rig.synth); applyAudio(); };
+rig.onBuild = () => { if (preview && preview.timer) stopPreview(); engine.setInstrument(rig.synth); applyAudio(); };
 
 // ── Coming back: one tap opens the sound ──────────────────────────────────
 // The tap itself swaps the AudioContext (SoundGuard runs before the button).
@@ -228,6 +228,7 @@ let wakeMock = null, wakeFrom = null;
 const guard = new SoundGuard(rig, { busy: () => running || !!replay, onAsk: askForSound });
 function askForSound() {
   if (waking() || scene === 'title') return;
+  stopPreview();
   wakeMock = demo && S.mock;
   if (scene === 'play') halt(); // the piece starts over after the tap
   else if (scene === 'replay') endReplay();
@@ -255,7 +256,7 @@ guard.listen();
 let seqNo = 0; // a newer start / exit cancels one still loading
 // End whatever is sounding, without showing a result.
 function halt() {
-  seqNo++; hideToast();
+  seqNo++; hideToast(); stopPreview();
   if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
@@ -463,7 +464,7 @@ window.visualViewport && window.visualViewport.addEventListener('resize', resize
 // not depend on the display refresh rate. Rendering only reads the result.
 function tick() {
   const now = performance.now();
-  if (scene === 'replay') return;
+  if (scene === 'replay' || (preview && preview.timer)) return;
   if (demo && running) driveDemo(now);
   // While the performer sings on its own, the hand must not move its pitch.
   if (scene !== 'encore' || (encore.done && now > (encore.singUntil || 0))) { snap = engine.frame(now); live = snap.live; }
@@ -495,8 +496,11 @@ function frame(now) {
     viewMs = chart.playToMs === Infinity ? 0 : chart.playToMs;
   } else if (scene === 'songs') {
     // It mouths the chosen song to itself while you decide.
+    // While a preview sounds, it sings that.
     player = IDLE;
-    if (chart.notes.length && !reduced.matches) { const a = chart.notes[0].startMs - 600, m = mockPlayerState(chart, a + (now % (chart.playToMs - a)), MOCK_STYLES.maestro); player = { ...IDLE, midi: m.midi, voiced: m.voiced, position: midiToPosition(m.midi, 'semitone', RANGES['g3-d6']) }; }
+    const sung = preview && preview.timer && heard != null;
+    if (sung) picker.light(heard);
+    if (chart.notes.length && !reduced.matches) { const a = chart.notes[0].startMs - 600, m = sung ? mockPlayerState(preview.chart, heard, MOCK_STYLES.maestro) : mockPlayerState(chart, a + (now % (chart.playToMs - a)), MOCK_STYLES.maestro); player = { ...IDLE, midi: m.midi, voiced: m.voiced, position: midiToPosition(m.midi, 'semitone', RANGES['g3-d6']) }; }
   } else {
     const idle = 0.5 + 0.1 * Math.sin(now / 1300);
     player = { ...IDLE, position: pointerSeen ? snap.position : idle, midi: 60 + 24 * (pointerSeen ? snap.position : idle), voiced: titlePress, mouth: 0.9 };
@@ -610,8 +614,40 @@ const picker = new SongPicker($('picker'), {
   chartOf: id => (available(id) ? buildChart(id) : null),
   bestOf: id => records.get(id), takes: () => takes.items,
   onPick: pickChallenge, onStart: () => start(), onDemo: () => start({ mock: S.mock }),
-  onSettings: () => settings.open(), onBack: toTitle, onTake: openTake, onDelete: t => takes.remove(t.id).catch(() => toast('刪除失敗')),
+  onPreview: startPreview, onStop: stopPreview,
+  onSettings: () => { stopPreview(); settings.open(); }, onBack: toTitle, onTake: openTake, onDelete: t => takes.remove(t.id).catch(() => toast('刪除失敗')),
 });
+
+// ── Preview in song select ────────────────────────────────────────────────
+// The song's best-known phrase: a short clip of the backing, sung live by the
+// chosen voice from the chosen level, as the demonstration would.
+async function startPreview(id) {
+  const p = parseChallenge(id);
+  if (!p || scene !== 'songs' || !available(id)) return;
+  const me = preview = { chart: hookChart(buildChart(id), p.song.hook), timer: 0, voiced: false };
+  picker.setPreview({ id, chart: me.chart });
+  const [from, to] = p.song.hook, url = new URL(`assets/${previewFile(p.song)}`, document.baseURI).href;
+  try { await unlock(); await rig.load(url); } catch { if (preview === me) { stopPreview(); toast('試聽讀不到'); } return; }
+  if (preview !== me) return;
+  engine.releaseAll();
+  rig.startSong({ fromMs: from - PREVIEW_LEAD_MS, toMs: to, audio: { type: 'backing', url, startOffsetMs: from - PREVIEW_LEAD_MS } });
+  me.timer = setInterval(() => {
+    const ms = rig.clock.soundMs(performance.now()), s = mockPlayerState(me.chart, ms, MOCK_STYLES.maestro);
+    rig.synth.setPitch(s.midi);
+    if (s.voiced !== me.voiced) { me.voiced = s.voiced; if (s.voiced) rig.synth.voiceOn(); else rig.synth.voiceOff(); }
+    if (ms > to + 600) stopPreview();
+  }, 4);
+}
+function stopPreview() {
+  if (!preview) return;
+  const { timer, voiced } = preview;
+  preview = null;
+  if (timer) { clearInterval(timer); rig.stopSong(); }
+  if (voiced) rig.synth.voiceOff();
+  picker.setPreview(null);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopPreview(); });
+window.addEventListener('pagehide', stopPreview);
 
 let auditionTimer = 0;
 async function audition(id) {

@@ -1,6 +1,8 @@
 // Song select. Every song is drawn from its own level data: one bar per note,
 // at its pitch and length, so 輕鬆 and 原譜 visibly differ. Saved performances
 // sit behind the second tab, drawn from the pitch that was really played.
+// Choosing a song also plays its best-known phrase: meanwhile its picture shows
+// just that phrase, lit note by note. Choosing it again stops.
 import { icon } from './icons.js';
 import { h, blooms, trapTab } from './dom.js';
 import { parseChallenge, challengeId } from '../core/songs.js';
@@ -18,6 +20,7 @@ function contour(chart) {
   });
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${bars.join('')}</svg>`;
 }
+const fragment = html => document.createRange().createContextualFragment(html);
 
 // The voiced pitch line of a take, thinned to what 168 px can show.
 export function takeLine(log) {
@@ -33,7 +36,7 @@ export function takeLine(log) {
 
 export class SongPicker {
   constructor(el, opts) {
-    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.current = null; this.tab = 'songs'; this.asking = null;
+    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.current = null; this.tab = 'songs'; this.asking = null; this.heard = null;
     el.addEventListener('keydown', e => this.key(e));
   }
   get isOpen() { return !this.el.hidden; }
@@ -53,12 +56,35 @@ export class SongPicker {
   }
   focusCurrent() { const b = this.el.querySelector('.list [aria-checked="true"]') || this.el.querySelector('.list button'); if (b) b.focus({ preventScroll: false }); }
 
+  // What is being previewed: { id, chart } (chart = the phrase), or null.
+  setPreview(p) {
+    const was = this.heard; this.heard = p; this.lit = -1;
+    if (was && (!p || p.id !== was.id)) this.redraw(was.id);
+    if (p) this.redraw(p.id);
+  }
+  redraw(id) {
+    const card = this.el.querySelector(`.song[data-id="${id}"]`), on = !!this.heard && this.heard.id === id;
+    if (!card) return;
+    card.classList.toggle('heard', on);
+    card.querySelector('svg').replaceWith(fragment(contour(on ? this.heard.chart : this.chartOf(id))));
+  }
+  // Light the notes up to song time ms.
+  light(ms) {
+    if (!this.heard) return;
+    const notes = this.heard.chart.notes; let k = -1;
+    while (k + 1 < notes.length && notes[k + 1].startMs <= ms) k++;
+    if (k === this.lit) return;
+    this.lit = k;
+    this.el.querySelectorAll('.song.heard rect').forEach((r, i) => { r.classList.toggle('on', i < k); r.classList.toggle('now', i === k); });
+  }
+
   render() {
     const takes = this.takes();
     if (!takes.length) this.tab = 'songs';
     const tabs = takes.length ? `<div class="tabs" role="tablist">${[['songs', '曲目'], ['takes', '收藏']].map(([id, t]) => `<button role="tab" data-tab="${id}" aria-selected="${this.tab === id}">${t}</button>`).join('')}</div>` : '';
     this.el.innerHTML = `<div class="sheet">${tabs}${this.tab === 'takes' ? '<div class="list takes"></div>' : this.songsHtml()}</div>`;
     if (this.tab === 'takes') this.renderTakes(takes);
+    if (this.heard) this.redraw(this.heard.id);
     for (const b of this.el.querySelectorAll('button[data-id],button[data-level],button[data-act],button[data-tab]')) b.onclick = () => this.act(b.dataset);
   }
   songsHtml() {
@@ -93,12 +119,20 @@ export class SongPicker {
     }));
   }
   act({ id, level, act, tab }) {
-    if (id) { this.pick(id); this.focusCurrent(); }
+    if (id) {
+      const stop = !!this.heard && this.heard.id === id;
+      this.onStop();
+      this.pick(id); this.focusCurrent();
+      if (!stop) this.onPreview(id);
+    }
     else if (level) {
       const cur = parseChallenge(this.current);
+      const sounding = !!this.heard;
+      this.onStop();
       if (cur) this.pick(challengeId(cur.song.id, level));
+      if (sounding && cur) this.onPreview(this.current);
       this.el.querySelector(`[data-level="${this.level}"]`).focus();
-    } else if (tab) { this.tab = tab; this.asking = null; this.render(); this.el.querySelector(`[data-tab="${tab}"]`).focus(); }
+    } else if (tab) { this.onStop(); this.tab = tab; this.asking = null; this.render(); this.el.querySelector(`[data-tab="${tab}"]`).focus(); }
     else if (act === 'settings') this.onSettings();
     else if (act === 'demo') this.onDemo();
     else if (act === 'start') this.onStart();
