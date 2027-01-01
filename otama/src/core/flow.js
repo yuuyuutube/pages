@@ -15,8 +15,12 @@ export function countInFromMs(chart) {
 // where the tempo drifts on the way to the first note.
 export function countTimes(chart) {
   if (!chart.notes.length) return [];
-  const s = countStepMs(chart), first = chart.notes[0].startMs;
-  return [4, 3, 2, 1].map(k => first - k * s).map(t => (chart.beatsMs || []).find(b => Math.abs(b - t) < 60) ?? t);
+  const s = countStepMs(chart), times = [];
+  for (let t = chart.notes[0].startMs; times.length < 4;) { // each from the one after it, so drift does not add up
+    t = (chart.beatsMs || []).find(b => Math.abs(b - (t - s)) < 60) ?? t - s;
+    times.unshift(t);
+  }
+  return times;
 }
 
 // 'READY' | '3' | '2' | '1' | 'START' | null. songMs null = clock not started.

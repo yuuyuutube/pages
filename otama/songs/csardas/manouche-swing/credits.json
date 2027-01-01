@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Csárdás",
+    "composer": "Vittorio Monti (1868–1922)",
+    "year": 1904,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "New York: Carl Fischer, 1922, plate 22281-11 (violin part and piano accompaniment); cantorion.org/music/3110, /3473. Notes only.",
+    "license": "Public domain"
+  },
+  "arrangement": {
+    "id": "manouche-swing",
+    "title": "CSÁRDÁS",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2027,
+    "kind": "release",
+    "tools": [
+      "music-kit/tools/render-arrangement.mjs",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "music-kit/tools/render-hybrid.mjs",
+      "music-kit/tools/vox.py"
+    ]
+  },
+  "assets": [
+    {
+      "what": "小提琴、單簧管、薩克斯風、長號、弱音小號、吉他、鋼琴、低音提琴、木琴等樂器",
+      "origin": "MuseScore_General SoundFont（S. Christian Collins 等人；musescore-general-soundfont 套件），依本編曲的音符即時演奏",
+      "license": "MIT（註明來源）"
+    },
+    {
+      "what": "電子貝斯、和弦層、上升雜訊",
+      "origin": "以 Web Audio OfflineAudioContext 合成（tempoform 音色），無取樣",
+      "license": "專案自有"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    },
+    {
+      "what": "歡呼、口哨、拍手",
+      "origin": "以程式合成（source/vox.py），無錄音、無取樣",
+      "license": "專案自有"
+    }
+  ],
+  "notes": "Monti 於 1922 年逝世；1922 年 Carl Fischer 版樂譜只取音符，錄音全部是新做的。"
+}

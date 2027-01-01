@@ -83,6 +83,21 @@ export const SONGS = [
     pulse: 1, slotBeats: 1, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1],
     keyChange: { fromMs: 86866, tonic: 4, scale: [4, 6, 8, 9, 11, 1, 3] },
     credit: { text: '樂譜 Michael Fischer v. Mollard・CC BY 4.0・有改編', url: 'https://creativecommons.org/licenses/by/4.0/' } },
+  { id: 'csardas', package: 'csardas/manouche-swing', title: '查爾達斯', composer: '蒙悌', hook: [46510, 53367],
+    // The fast theme complete, with the whole band, then the slow melody in D
+    // major up to its last D. The theme sings off the beat, so the easy version
+    // keeps half-beat slots and holds one note a beat through the runs.
+    fromMs: 46510, toMs: 74600, playFromMs: 42874, playToMs: 75300,
+    pulse: 1, slotBeats: 0.5, hold: { fromMs: 49930, toMs: 58500, slotBeats: 1 }, tonic: 2, scale: [2, 4, 5, 7, 9, 10, 1],
+    keyChange: { fromMs: 60224, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] } },
+  { id: 'summer', package: 'summer/thunderstorm', title: '四季：夏 第三樂章', composer: '韋瓦第', hook: [77241, 82759],
+    // From the thunder to the last note of the piece: the chords, the eye of the
+    // storm, the theme, the lightning runs, the sprint. The chords reach G6, so
+    // those four bars are played an octave lower. In the easy version the theme
+    // and the runs keep only their two strong beats: G | F | E flat | D.
+    fromMs: 55172, toMs: 89000, playFromMs: 52413.8, playToMs: 90600, octaveDownFromMs: 60689, octaveDownToMs: 66206,
+    pulse: 2, slotBeats: 1, hold: { fromMs: 71724, toMs: 89000, slotBeats: 2 }, tonic: 7, scale: [7, 9, 10, 0, 2, 3, 5, 6],
+    credit: { text: '樂譜 Mutopia Project・CC BY-SA 3.0・有改編', url: 'https://creativecommons.org/licenses/by-sa/3.0/' } },
   // Happy Birthday, five ways. Whole songs: from the first sample of the
   // backing to the end of its last ring, with every lead note in between.
   { id: 'birthday-waltz', package: 'happy-birthday/make-a-wish', title: '生日快樂：華爾滋', composer: '希爾姊妹', hook: [5500, 11438],

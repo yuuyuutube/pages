@@ -176,7 +176,7 @@
         "layout": "3x5",
         "difficulty": "ADVANCED",
         "level": 7,
-        "notes": 425,
+        "notes": 427,
         "devices": [
           "keyboard",
           "touch",
@@ -189,7 +189,7 @@
         "layout": "3x5",
         "difficulty": "EXTREME",
         "level": 9,
-        "notes": 539,
+        "notes": 542,
         "devices": [
           "keyboard",
           "touch",
@@ -214,7 +214,7 @@
         "layout": "4x4",
         "difficulty": "ADVANCED",
         "level": 7,
-        "notes": 425,
+        "notes": 427,
         "devices": [
           "touch",
           "keyboard"
@@ -226,7 +226,7 @@
         "layout": "4x4",
         "difficulty": "EXTREME",
         "level": 9,
-        "notes": 539,
+        "notes": 542,
         "devices": [
           "touch",
           "keyboard"

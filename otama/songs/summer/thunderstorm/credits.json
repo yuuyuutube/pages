@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Violin Concerto in G minor, RV 315 (L'estate), III. Presto",
+    "composer": "Antonio Vivaldi",
+    "year": 1725,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "Mutopia Project，Mutopia-2010/02/08-336，依 1725 年初版分譜排版（只取音符，已改編）",
+    "url": "https://www.mutopiaproject.org/",
+    "license": "Creative Commons Attribution-ShareAlike 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "arrangement": {
+    "id": "thunderstorm",
+    "title": "L'ESTATE — THUNDERSTORM",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2027,
+    "kind": "release",
+    "tools": [
+      "songs/summer/thunderstorm/source/render-hybrid.mjs（電子聲部：tools/remix 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "MuseScore_General SoundFont＋FluidSynth（管弦聲部）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "合成器主奏、電吉他、低音與鼓組",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音",
+      "license": "專案自有"
+    },
+    {
+      "what": "撥奏與獨奏小提琴、長笛、大鍵琴、小號、弦樂、鋼琴、木琴、馬林巴、法國號、大提琴、合唱、長號、銅管、豎琴、管風琴、管鐘、定音鼓與沙鈴",
+      "origin": "MuseScore_General SoundFont（S. Christian Collins 整理，承自 FluidR3 by Frank Wen）以 FluidSynth 算圖",
+      "license": "MIT"
+    },
+    {
+      "what": "音色",
+      "origin": "piano：晴窗琴（wild-composer:l1-bright-piano）；db.lead：明亮主奏（tempoform）；rock.lead：高增益主奏電吉他（tempoform）；rock.open：破音節奏吉他（開放）（tempoform）；supersaw：超鋸齒主奏（tempoform）；riser：上升雜訊（tempoform）；db.reese：雙鋸齒低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}
