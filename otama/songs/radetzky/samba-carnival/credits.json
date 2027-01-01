@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Radetzky-Marsch, Op. 228",
+    "composer": "Johann Strauss (Vater)",
+    "year": 1848,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "初版鋼琴譜，Wien: Carl Haslinger, 1848，版號 10,996（巴伐利亞邦立圖書館數位典藏 bsb11145304，只用來對音，不轉載掃描圖）",
+    "license": "Public Domain"
+  },
+  "arrangement": {
+    "id": "samba-carnival",
+    "title": "RADETZKY-MARSCH — SAMBA CARNIVAL",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "songs/radetzky/samba-carnival/source/render-hybrid.mjs（電子聲部：tools/remix 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/radetzky/samba-carnival/source/sf_render.py（樂隊聲部：FluidSynth）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "放克貝斯與電子鼓",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音",
+      "license": "專案自有"
+    },
+    {
+      "what": "短笛、長笛、小號、長號、薩克斯風、手風琴、吉他、鋼琴與森巴打擊樂",
+      "origin": "MuseScore_General SoundFont（S. Christian Collins 整理，承自 FluidR3 by Frank Wen）以 FluidSynth 算圖",
+      "license": "MIT"
+    },
+    {
+      "what": "音色",
+      "origin": "fh.bass：彈性放克貝斯（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

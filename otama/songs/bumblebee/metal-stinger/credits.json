@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Flight of the Bumblebee (The Tale of Tsar Saltan)",
+    "composer": "Nikolai Rimsky-Korsakov",
+    "year": 1900,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "鋼琴聲樂譜，St. Petersburg: W. Bessel & Cie, 約 1901，版號 4849，第 159–162 頁；掃描檔 https://cantorion.org/music/3212/",
+    "license": "Public domain"
+  },
+  "arrangement": {
+    "id": "metal-stinger",
+    "title": "FLIGHT OF THE BUMBLEBEE — METAL STINGER",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "songs/bumblebee/metal-stinger/source/rock-drums/render-rock.mjs",
+      "songs/bumblebee/metal-stinger/source/rock-drums/kits.py",
+      "tools/remix（Stage 01B 合成引擎；音色引擎為 vendor/wc-audio.js）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "全部音訊",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音、無 SoundFont",
+      "license": "專案自有"
+    },
+    {
+      "what": "音色",
+      "origin": "rock.lead：高增益主奏電吉他（tempoform）；rock.organ：破音搖滾風琴（tempoform）；rock.bass：破音電貝斯（tempoform）；rock.open：破音節奏吉他（開放）（tempoform）；rock.mute：破音節奏吉他（悶音）（tempoform）；riser：上升雜訊（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組、觀眾拍手與喊聲",
+      "origin": "source/rock-drums/kits.py 合成（A 現代金屬），以數學式產生波形；無取樣、無錄音",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

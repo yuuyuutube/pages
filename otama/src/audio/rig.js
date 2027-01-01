@@ -20,30 +20,42 @@ export class AudioRig {
     this.ctx = null; this.buffers = new Map(); this.loading = new Map(); this.backing = null; this.clicks = [];
   }
   get ready() { return !!this.ctx && this.ctx.state === 'running'; }
-  // Must be called from a user gesture (Safari / iPad unlock).
+  // Must be called from a user gesture (Safari / iPad unlock). iOS may never
+  // answer resume(), so the wait is limited; SoundGuard (guard.js) checks the result.
   async unlock() {
-    if (!this.ctx) {
-      const C = globalThis.AudioContext || globalThis.webkitAudioContext;
-      if (!C) throw new Error('這個瀏覽器不支援 Web Audio。');
-      const ctx = this.ctx = new C({ latencyHint: 'interactive' });
-      this.master = ctx.createGain(); this.master.gain.value = 0.9;
-      this.comp = ctx.createDynamicsCompressor();
-      this.comp.threshold.value = -10; this.comp.ratio.value = 3; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
-      this.master.connect(this.comp).connect(ctx.destination);
-      this.reverb = ctx.createConvolver(); this.reverb.buffer = impulse(ctx, 2.6, 2.4);
-      this.reverbOut = ctx.createGain(); this.reverbOut.gain.value = 0.9;
-      this.reverb.connect(this.reverbOut).connect(this.master);
-      this.backingGain = ctx.createGain(); this.backingGain.gain.value = 0.8; this.backingGain.connect(this.master);
-      this.clickGain = ctx.createGain(); this.clickGain.gain.value = 0.5; this.clickGain.connect(this.master);
-      this.fxGain = ctx.createGain(); this.fxGain.gain.value = 0.7; this.fxGain.connect(this.master); this.fxGain.connect(this.reverb);
-      this.synthBus = ctx.createGain(); this.synthBus.gain.value = 1; this.synthBus.connect(this.master);
-      this.synth = new OtamaSynth(ctx, this.synthBus, this.reverb);
-      this.clock = new SongClock(ctx);
-      // A silent buffer played inside the gesture fully unlocks iOS output.
-      const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start();
-    }
-    if (this.ctx.state !== 'running') await this.ctx.resume();
+    if (!this.ctx) this.build();
+    if (this.ctx.state !== 'running') await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 1000))]);
     return this.ctx;
+  }
+  // Swap in a brand-new context (inside a gesture). Decoded songs are kept.
+  renew() {
+    this.stopSong(); this.hushApplause();
+    const old = this.ctx;
+    this.ctx = null;
+    if (old) { old.onstatechange = null; old.close().catch(() => {}); }
+    this.build();
+  }
+  build() {
+    const C = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!C) throw new Error('這個瀏覽器不支援 Web Audio。');
+    const ctx = this.ctx = new C({ latencyHint: 'interactive' });
+    this.master = ctx.createGain(); this.master.gain.value = 0.9;
+    this.comp = ctx.createDynamicsCompressor();
+    this.comp.threshold.value = -10; this.comp.ratio.value = 3; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
+    this.master.connect(this.comp).connect(ctx.destination);
+    this.reverb = ctx.createConvolver(); this.reverb.buffer = impulse(ctx, 2.6, 2.4);
+    this.reverbOut = ctx.createGain(); this.reverbOut.gain.value = 0.9;
+    this.reverb.connect(this.reverbOut).connect(this.master);
+    this.backingGain = ctx.createGain(); this.backingGain.gain.value = 0.8; this.backingGain.connect(this.master);
+    this.clickGain = ctx.createGain(); this.clickGain.gain.value = 0.5; this.clickGain.connect(this.master);
+    this.fxGain = ctx.createGain(); this.fxGain.gain.value = 0.7; this.fxGain.connect(this.master); this.fxGain.connect(this.reverb);
+    this.synthBus = ctx.createGain(); this.synthBus.gain.value = 1; this.synthBus.connect(this.master);
+    this.synth = new OtamaSynth(ctx, this.synthBus, this.reverb);
+    this.clock = new SongClock(ctx);
+    // A silent buffer played inside the gesture fully unlocks iOS output.
+    const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start();
+    ctx.onstatechange = () => { if (ctx === this.ctx && this.onState) this.onState(ctx.state); };
+    if (this.onBuild) this.onBuild();
   }
   async load(url) {
     if (this.buffers.has(url)) return this.buffers.get(url);
@@ -54,8 +66,10 @@ export class AudioRig {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`無法讀取 ${url}（${res.status}）`);
     const data = await res.arrayBuffer();
+    // Decoded offline, so an interrupted or replaced context does not matter.
+    const Off = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext, off = new Off(2, 1, this.ctx.sampleRate);
     const buf = await new Promise((resolve, reject) => {
-      const p = this.ctx.decodeAudioData(data, resolve, reject);
+      const p = off.decodeAudioData(data, resolve, reject);
       if (p && p.then) p.then(resolve, reject);
     });
     // A decoded song is ~40 MB; keep only the two most recent (tablets).

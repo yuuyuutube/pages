@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Canon and Gigue in D major, P. 37 (Canon)",
+    "composer": "Johann Pachelbel",
+    "year": 1694,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "Mutopia Project，Mutopia-2015/09/02-2047，Michael Fischer v. Mollard 依 IMSLP 樂譜排版（只取音符，已改編）",
+    "url": "https://www.mutopiaproject.org/",
+    "license": "Creative Commons Attribution 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "arrangement": {
+    "id": "gospel-party",
+    "title": "CANON IN D — GOSPEL PARTY",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "songs/canon/gospel-party/source/render-hybrid.mjs（電子聲部：tools/remix 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/canon/gospel-party/source/sf_render.py（樂隊聲部：FluidSynth）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "放克貝斯與電子鼓",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音",
+      "license": "專案自有"
+    },
+    {
+      "what": "電鋼琴、鋼琴、風琴、小提琴、大提琴、弦樂、合唱、小號、長號、銅管、薩克斯風與拍手鈴鼓",
+      "origin": "MuseScore_General SoundFont（S. Christian Collins 整理，承自 FluidR3 by Frank Wen）以 FluidSynth 算圖",
+      "license": "MIT"
+    },
+    {
+      "what": "音色",
+      "origin": "piano：晴窗琴（wild-composer:l1-bright-piano）；fh.bass：彈性放克貝斯（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

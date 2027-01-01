@@ -163,7 +163,7 @@
         "layout": "3x5",
         "difficulty": "BASIC",
         "level": 3,
-        "notes": 239,
+        "notes": 267,
         "devices": [
           "keyboard",
           "touch",
@@ -176,7 +176,7 @@
         "layout": "3x5",
         "difficulty": "ADVANCED",
         "level": 7,
-        "notes": 495,
+        "notes": 478,
         "devices": [
           "keyboard",
           "touch",
@@ -189,7 +189,7 @@
         "layout": "3x5",
         "difficulty": "EXTREME",
         "level": 10,
-        "notes": 659,
+        "notes": 576,
         "devices": [
           "keyboard",
           "touch",
@@ -202,7 +202,7 @@
         "layout": "4x4",
         "difficulty": "BASIC",
         "level": 3,
-        "notes": 237,
+        "notes": 268,
         "devices": [
           "touch",
           "keyboard"
@@ -214,7 +214,7 @@
         "layout": "4x4",
         "difficulty": "ADVANCED",
         "level": 7,
-        "notes": 472,
+        "notes": 479,
         "devices": [
           "touch",
           "keyboard"
@@ -226,7 +226,7 @@
         "layout": "4x4",
         "difficulty": "EXTREME",
         "level": 10,
-        "notes": 568,
+        "notes": 576,
         "devices": [
           "touch",
           "keyboard"

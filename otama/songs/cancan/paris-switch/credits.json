@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "work": {
+    "title": "Galop infernal (Orphée aux enfers)",
+    "composer": "Jacques Offenbach",
+    "year": 1858,
+    "publicDomain": true
+  },
+  "score": {
+    "source": "IMSLP #26815，Bote & Bock 鋼琴聲樂譜，約 1880，版號 10779",
+    "license": "Public Domain"
+  },
+  "arrangement": {
+    "id": "paris-switch",
+    "title": "CAN-CAN — PARIS SWITCH",
+    "arranger": "TEMPOFORM（Claude 編曲）",
+    "year": 2026,
+    "kind": "release",
+    "tools": [
+      "songs/cancan/paris-switch/source/render-hybrid.mjs（電子聲部：tools/remix 合成引擎；音色引擎為 vendor/wc-audio.js）",
+      "songs/cancan/paris-switch/source/sf_render.py（管弦樂聲部：FluidSynth）",
+      "songs/cancan/paris-switch/source/section-loudness.py（逐段音量）"
+    ]
+  },
+  "assets": [
+    {
+      "what": "電子聲部與電子鼓",
+      "origin": "以 Web Audio OfflineAudioContext 即時合成；無取樣、無錄音",
+      "license": "專案自有"
+    },
+    {
+      "what": "管弦樂聲部、鋼琴、管弦樂打擊",
+      "origin": "MuseScore_General SoundFont（S. Christian Collins 整理，承自 FluidR3 by Frank Wen）以 FluidSynth 算圖",
+      "license": "MIT"
+    },
+    {
+      "what": "音色",
+      "origin": "fh.talk：切碎的人聲感合成器（tempoform）；sg.lead：切片主奏（tempoform）；fh.chord：迪斯可取樣感和弦（tempoform）；sg.organ：車庫電風琴（tempoform）；ps.arp：閃亮琶音（tempoform）；riser：上升雜訊（tempoform）；or.str：小提琴群短弓（tempoform）；or.flute：長笛與短笛（tempoform）；or.tpt：管弦小號（tempoform）；or.brass：法國號與長號（tempoform）；or.pizz：弦樂撥奏（tempoform）；or.timp：定音鼓（tempoform）；fh.bass：彈性放克貝斯（tempoform）；sg.bass：扭動低音（tempoform）",
+      "license": "專案自有（含使用者自有的 WILD COMPOSER 音色配方）"
+    },
+    {
+      "what": "鼓組",
+      "origin": "WILD COMPOSER 合成鼓組（vendor/wc-audio.js，原創、無取樣）",
+      "license": "專案自有"
+    }
+  ],
+  "notes": ""
+}

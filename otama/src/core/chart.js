@@ -145,12 +145,13 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
 //              join into one held note. Every pitch stays an original lead
 //              pitch at its original place, so it still fits the backing.
 // Inside song.hold the slots are longer and take their downbeat note as it is.
-// song.octaveDownFromMs lowers a closing phrase that would leave the neck.
+// song.octaveDownFromMs (to octaveDownToMs) lowers phrases that would leave the neck.
+export const lowered = (song, ms) => ms >= song.octaveDownFromMs && ms < (song.octaveDownToMs ?? Infinity); // no start: never
 export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
   const lead = (melody.tracks || []).find(t => t.id === 'lead');
   if (!lead) throw new Error('melody.json 缺少 lead 單音主旋律');
   const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && n.kind !== 'grace' && n.durationMs >= 50)
-    .map(n => (n.timeMs >= song.octaveDownFromMs ? { ...n, midi: n.midi - 12 } : n)); // undefined: never
+    .map(n => (lowered(song, n.timeMs) ? { ...n, midi: n.midi - 12 } : n));
   const beats = tempoMap.beatsMs, at = beatIndex(beats, src[0].timeMs);
   const beatMs = (beats[at + 1] - beats[at]) * song.pulse;
   const kindOf = ms => (ms >= 700 ? 'long' : 'note');
@@ -181,7 +182,7 @@ export function songChallenge(song, melody, tempoMap, { variant = 'simplified', 
     id: `${song.id}-${variant}`, title: song.title, subtitle: `${song.composer}・${variant === 'full' ? '原譜' : '輕鬆'}`,
     kind: 'song', variant, bpm: 60000 / beatMs, beatMs, playFromMs: song.playFromMs, playToMs: song.playToMs,
     audio: backingUrl ? { type: 'backing', url: backingUrl, startOffsetMs } : { type: 'metronome', beats: Math.ceil(song.playToMs / beatMs) },
-    scale: song.scale, tonic: song.tonic, ...(song.keyChange ? { keyChange: song.keyChange } : {}),
+    beatsMs: beats, scale: song.scale, tonic: song.tonic, ...(song.keyChange ? { keyChange: song.keyChange } : {}),
     song: { songId: melody.songId, arrangementId: melody.arrangementId, track: 'lead' },
     notes,
   });

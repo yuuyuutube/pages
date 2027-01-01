@@ -20,6 +20,7 @@ import { Records } from '../core/records.js';
 import { Takes } from '../core/takes.js';
 import { SliderSimulator, SLIDER_PRESETS } from '../core/slider-sim.js';
 import { AudioRig } from '../audio/rig.js';
+import { SoundGuard } from '../audio/guard.js';
 import { VOICES } from '../audio/voices.js';
 import { CharacterBody } from '../character/body.js';
 import { MouseAdapter, KeyboardAdapter, TouchAdapter, mockPlayerState, MOCK_STYLES } from '../input/adapters.js';
@@ -174,7 +175,7 @@ const settings = new Settings($('panel'), {
 
 // ── Adapters ──────────────────────────────────────────────────────────────
 new MouseAdapter(canvas, { getAxis: () => L.axis, getMouth: () => engine.state.mouth }).start(bus);
-new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command, isBlocked: () => scene !== 'play' }).start(bus);
+new KeyboardAdapter({ getPosition: () => engine.state.position, getMouth: () => engine.state.mouth, onCommand: command, isBlocked: () => scene !== 'play' || waking() }).start(bus);
 new TouchAdapter({ ribbon: $('ribbon'), pad: $('pad'), getScheme: () => S.scheme, getMouth: () => S.mouth }).start(bus);
 bus.emit({ kind: 'mouth', value: S.mouth, source: 'ui' });
 
@@ -189,6 +190,7 @@ function command(e) {
   return false;
 }
 window.addEventListener('keydown', e => {
+  if (waking()) { trapTab($('wake'), e); return; }
   if (e.repeat || maw.busy || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('details').hidden) { if (e.key === 'Escape') { e.preventDefault(); hideDetails(); } else trapTab($('details'), e); return; }
   if (scene === 'encore' && !encore.done) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); encore.skip(performance.now()); } return; }
@@ -215,11 +217,40 @@ function setScene(next, { glide = false } = {}) {
 }
 const wipe = swap => maw.wipe(() => theme.cast, swap);
 
-async function unlock() {
-  await rig.unlock();
-  engine.setInstrument(rig.synth);
-  applyAudio();
+async function unlock() { await rig.unlock(); }
+rig.onBuild = () => { engine.setInstrument(rig.synth); applyAudio(); };
+
+// ── Coming back: one tap opens the sound ──────────────────────────────────
+// The tap itself swaps the AudioContext (SoundGuard runs before the button).
+// On the title PRESS START is that tap, so nothing extra is shown there.
+const waking = () => !$('wake').hidden;
+let wakeMock = null, wakeFrom = null;
+const guard = new SoundGuard(rig, { busy: () => running || !!replay, onAsk: askForSound });
+function askForSound() {
+  if (waking() || scene === 'title') return;
+  wakeMock = demo && S.mock;
+  if (scene === 'play') halt(); // the piece starts over after the tap
+  else if (scene === 'replay') endReplay();
+  else if (scene === 'encore') encore.skip(performance.now(), true);
+  wakeFrom = document.activeElement;
+  $('wake').hidden = false;
+  $('wake').firstElementChild.focus({ preventScroll: true });
 }
+$('wake').firstElementChild.innerHTML = `<span>${icon('sound')}開聲音</span>`;
+$('wake').firstElementChild.onclick = async () => {
+  const ok = await guard.opened();
+  if (!ok || !waking() || document.hidden) return; // still shut: the next tap tries another context
+  while (maw.busy) await new Promise(r => setTimeout(r, 50));
+  $('wake').hidden = true;
+  if (wakeFrom && wakeFrom.isConnected && wakeFrom !== document.body) wakeFrom.focus({ preventScroll: true });
+  else if (scene === 'songs') picker.focusCurrent();
+  if (scene === 'play' && !running) start({ mock: wakeMock });
+  else if (scene === 'replay' && !replay) toSongs();
+  else hello(); // hearing this glide means the sound is really open
+};
+// Song select may finish opening underneath and take the focus; take it back.
+document.addEventListener('focusin', e => { if (waking() && !$('wake').contains(e.target)) { wakeFrom = e.target; $('wake').firstElementChild.focus({ preventScroll: true }); } });
+guard.listen();
 
 let seqNo = 0; // a newer start / exit cancels one still loading
 // End whatever is sounding, without showing a result.
@@ -690,4 +721,4 @@ applySlider(); applyTheme(); setScene('title'); applyModel();
 const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (scene === 'title') { chart = buildChart(S.challenge); applyModel(); } });
 setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };
+window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };

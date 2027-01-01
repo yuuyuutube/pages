@@ -13,6 +13,7 @@
 //   keyChange   { fromMs, tonic, scale }: the piece modulates here
 //   octaveDownFromMs  from here on the lead is played an octave lower, where it
 //               would otherwise leave the neck (whole phrases only)
+//   octaveDownToMs  where it returns to its own octave (default: never)
 //   credit      shown in the song picker where the score's licence asks for it
 import { turkishChallenge, songChallenge } from './chart.js';
 
@@ -55,6 +56,31 @@ export const SONGS = [
     // The last full statement of the theme, up to its closing B.
     fromMs: 59100, toMs: 90400, playFromMs: 55652, playToMs: 91300,
     pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
+  { id: 'bumblebee', package: 'bumblebee/metal-stinger', title: '大黃蜂', composer: '林姆斯基-高沙可夫',
+    // The theme's return and the whole climax, landing on the B that opens the
+    // final dive. From the run into the climax on the lead goes up to G6, so it
+    // is played an octave lower: bars 45-46 then repeat the pitches of 37-38.
+    fromMs: 56780, toMs: 86700, playFromMs: 53684.232, playToMs: 87600, octaveDownFromMs: 68240,
+    pulse: 1, slotBeats: 1, tonic: 9, scale: [9, 11, 0, 2, 4, 5, 7, 8],
+    keyChange: { fromMs: 78014, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] } },
+  { id: 'cancan', package: 'cancan/paris-switch', title: '康康舞曲', composer: '奧芬巴哈',
+    // Both famous tunes, each complete. The last chorus goes above the neck.
+    fromMs: 11300, toMs: 39900, playFromMs: 7695, playToMs: 40500,
+    pulse: 1, slotBeats: 1, tonic: 7, scale: [7, 9, 11, 0, 2, 4, 6] },
+  { id: 'radetzky', package: 'radetzky/samba-carnival', title: '拉德茨基進行曲', composer: '老約翰・史特勞斯',
+    // The march before its trio, complete: A A B, the sigh, A again. The brass
+    // reach G6 in the middle, so from the second A to the turn they are played
+    // an octave lower, where the last A is written anyway. The two pickup notes
+    // before the first A are left out, so that the count-in lands on the beat.
+    fromMs: 3690, toMs: 40600, playFromMs: 0, playToMs: 41200, octaveDownFromMs: 11070, octaveDownToMs: 33200,
+    pulse: 1, slotBeats: 1, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] },
+  { id: 'canon', package: 'canon/gospel-party', title: '卡農', composer: '帕海貝爾',
+    // The held breath, the violin's runs, the lift to E major and the theme's
+    // return, to the last note of the piece.
+    fromMs: 72720, toMs: 102518, playFromMs: 69090.84, playToMs: 103400,
+    pulse: 1, slotBeats: 1, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1],
+    keyChange: { fromMs: 86866, tonic: 4, scale: [4, 6, 8, 9, 11, 1, 3] },
+    credit: { text: '樂譜 Michael Fischer v. Mollard・CC BY 4.0・有改編', url: 'https://creativecommons.org/licenses/by/4.0/' } },
   // Happy Birthday, five ways. Whole songs: from the first sample of the
   // backing to the end of its last ring, with every lead note in between.
   { id: 'birthday-waltz', package: 'happy-birthday/make-a-wish', title: '生日快樂：華爾滋', composer: '希爾姊妹',

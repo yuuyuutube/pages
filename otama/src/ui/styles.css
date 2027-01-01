@@ -186,6 +186,16 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .scores b { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .scores p { margin: 2px 0 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
 
+/* Coming back: one tap opens the sound */
+.wake { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 82%, transparent); }
+body:has(#wake:not([hidden])) .count { visibility: hidden; }
+.wake button { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.wake button:focus-visible { outline: none; }
+.wake span { width: 148px; height: 148px; display: grid; place-content: center; justify-items: center; gap: 10px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 16px; letter-spacing: .1em; text-indent: .1em; }
+.wake svg.i { width: 54px; height: 54px; }
+.wake button:focus-visible span { box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--ink); }
+.wake button:active span { transform: scale(.95); }
+
 /* Scene change */
 .maw { position: fixed; inset: 0; z-index: 8; }
 .maw svg { display: block; width: 100%; height: 100%; }
