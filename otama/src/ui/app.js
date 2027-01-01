@@ -4,6 +4,7 @@
 //   title → songs (⇄ settings) → play (READY 3 2 1 START, then the piece)
 //         → encore (the curtain call, then what next) ⇄ replay
 //
+// A link to a shared replay (?r=…) opens on the encore of that take instead.
 // An automatic demonstration goes back to song select instead of the encore.
 import { InputBus } from '../core/input.js';
 import { PerformanceEngine } from '../core/engine.js';
@@ -16,7 +17,7 @@ import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
 import { countInFromMs, countTimes, countLabel } from '../core/flow.js';
 import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
-import { verdictOf, highlightOf } from '../core/verdict.js';
+import { verdictOf, verdictFrom, highlightOf } from '../core/verdict.js';
 import { Records } from '../core/records.js';
 import { Takes } from '../core/takes.js';
 import { SliderSimulator, SLIDER_PRESETS } from '../core/slider-sim.js';
@@ -33,6 +34,10 @@ import { SongPicker } from './picker.js';
 import { Settings } from './settings.js';
 import { Encore } from './encore.js';
 import { Maw } from './maw.js';
+import { ShareDialog } from './share.js';
+import { drawCard } from './card.js';
+import { packTake, unpackTake, checkReplay } from '../share/format.js';
+import { uploadReplay, fetchReplay, linkOf } from '../share/client.js';
 import concert from '../render/themes/concert.js';
 import toy from '../render/themes/toy.js';
 import textbook from '../render/themes/textbook.js';
@@ -114,7 +119,8 @@ let storage = null; try { storage = window.localStorage; } catch { /* blocked: r
 const records = new Records(storage), takes = new Takes();
 let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
-let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved }
+let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved, link }; guest and watched for a shared one
+let guest = null; // the shared take this visit opened with, until the player starts playing
 let replay = null, demo = null, preview = null, running = false, live = null, snap = null, lastFrame = performance.now();
 let W = 0, H = 0, L = null;
 
@@ -152,7 +158,7 @@ function applyAudio() {
   rig.synth.setMouth(engine.state.mouth);
 }
 function applyTheme() {
-  theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
+  theme = THEMES.find(t => t.id === (guest ? guest.log.meta.theme : S.theme)) || THEMES[0];
   const u = theme.ui, r = document.documentElement.style;
   for (const [k, v] of Object.entries({ bg: u.bg, ink: u.ink, dim: u.dim, accent: u.accent, panel: u.panel, line: u.line, font: u.font })) r.setProperty(`--${k}`, v);
   document.querySelector('meta[name=theme-color]').content = u.bg;
@@ -193,9 +199,10 @@ function command(e) {
 window.addEventListener('keydown', e => {
   if (waking()) { trapTab($('wake'), e); return; }
   if (e.repeat || maw.busy || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (share.isOpen) { if (e.key === 'Escape') { e.preventDefault(); share.close(); } else trapTab($('share'), e); return; }
   if (!$('details').hidden) { if (e.key === 'Escape') { e.preventDefault(); hideDetails(); } else trapTab($('details'), e); return; }
   if (scene === 'encore' && !encore.done) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); encore.skip(performance.now()); } return; }
-  if (scene === 'encore') { const k = e.key.toLowerCase(); if (k === 'escape') toSongs(); else if (k === 'r') start(); else if (k === 'p') startReplay(last, 'encore'); }
+  if (scene === 'encore') { const k = e.key.toLowerCase(); if (k === 'escape') toSongs(); else if (!last) return; else if (k === 'r') again(); else if (k === 'p') startReplay(last, 'encore'); }
   if (scene === 'replay' && e.key === 'Escape') { e.preventDefault(); endReplay(); }
 });
 
@@ -212,7 +219,7 @@ function setScene(next, { glide = false } = {}) {
   $('count').textContent = '';
   if (next !== 'songs') { picker.close(); settings.close(); }
   if (next !== 'encore') { $('encore').hidden = true; encore.stop(); body.setOutcome(null); }
-  hideDetails();
+  hideDetails(); share.close();
   live = null;
   applyTouch();
 }
@@ -265,7 +272,7 @@ function halt() {
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
   running = false;
-  if (replay) { clearInterval(replay.timer); rig.synth.voiceOff(); rig.synth.setPreset(S.voice); replay = null; }
+  if (replay) { clearInterval(replay.timer); rig.synth.voiceOff(); rig.synth.setPreset(S.voice); rig.synth.setVibrato(S.vibrato, 5.6); replay = null; }
   encore.quiet();
   rig.stopSong();
   return out;
@@ -276,7 +283,7 @@ async function toSongs(tab = 'songs') {
   halt();
   await songReady;
   await takes.ready;
-  await wipe(() => { chart = buildChart(S.challenge); applyModel(); setScene('songs'); picker.open(S.challenge, tab); });
+  await wipe(() => { dropGuest(); chart = buildChart(S.challenge); applyModel(); setScene('songs'); picker.open(S.challenge, tab); });
   if (songError) toast(songError);
 }
 function toTitle() { if (maw.busy) return; halt(); nextTune(); wipe(() => { setScene('title'); $('title').focus(); }).then(startHum); }
@@ -290,6 +297,7 @@ async function start({ mock = null } = {}) {
   await songReady;
   if (seq !== seqNo) return;
   const enter = () => {
+    dropGuest();
     chart = buildChart(S.challenge);
     demo = mock ? { style: MOCK_STYLES[mock], voiced: false } : null;
     engine.setChart(chart, S.judge); applyModel(); setScene('play');
@@ -310,7 +318,7 @@ async function start({ mock = null } = {}) {
   }
   engine.begin({
     chart: chart.id, title: chart.title, model: S.model, params: modelParams(), voice: S.voice, theme: theme.id,
-    judge: S.judge, slider: S.slider, input: mock ? `mock:${mock}` : 'human', song: chart.song || null, userAgent: navigator.userAgent,
+    judge: S.judge, vibrato: S.vibrato, slider: S.slider, input: mock ? `mock:${mock}` : 'human', song: chart.song || null, userAgent: navigator.userAgent,
   });
   running = true;
 }
@@ -335,34 +343,83 @@ const encore = new Encore({
   onDone: () => { $('encore').classList.add('done'); $('encore').querySelector('.go').focus({ preventScroll: true }); },
 });
 function showEncore(instant) {
-  const { verdict: v, chart: c } = last, box = $('encore'), p = parseChallenge(c.challenge);
+  const { verdict: v, chart: c } = last, box = $('encore');
   setScene('encore', { glide: !instant });
   box.className = 'encore'; box.hidden = false;
   const act = (name, ic, label, fn) => h('button', { class: 'round', 'data-act': name, html: `${icon(ic)}<small>${label}</small>`, onclick: fn });
+  const shareBtn = act('share', 'share', '分享', openShare), replayBtn = act('replay', 'ear', '重播', () => startReplay(last, 'encore'));
+  const go = (name, label, fn) => h('button', { class: 'go', 'data-act': name, onclick: fn }, label);
+  const songsBtn = act('songs', 'songs', '選歌', () => toSongs());
+  // Somebody else's take: watch it first, then it is your turn.
+  const acts = last.guest
+    ? last.watched ? [replayBtn, go('again', '換我玩', again), shareBtn, songsBtn] : [act('again', 'play', '換我玩', again), go('replay', '看重播', () => startReplay(last, 'encore')), shareBtn, songsBtn]
+    : [
+      act('again', 'restart', '重來', again), replayBtn, go('songs', '再玩一首', () => toSongs()), shareBtn, h('i', { class: 'row' }),
+      act('save', last.saved ? 'check' : 'save', last.saved ? '已收藏' : '收藏<wbr>這次演奏', saveTake),
+      act('details', 'chart', '細節', () => showDetails())];
   box.replaceChildren(
     h('div', { class: 'cap', 'aria-live': 'polite' },
-      h('p', { class: 'piece' }, p ? `${p.song.title}　${p.level.label}` : c.title),
+      h('p', { class: 'piece' }, pieceName(c)),
       h('h2', {}, v.award),
       h('p', { class: 'remark' }, v.remark),
       v.points == null ? null : h('div', { class: 'tally' }, h('span', { html: blooms(0) }), h('b', {}, String(v.points)), last.isNew ? h('em', {}, '新紀錄') : null)),
-    h('div', { class: 'acts' },
-      act('again', 'restart', '重來', () => start()),
-      act('replay', 'ear', '重播', () => startReplay(last, 'encore')),
-      h('button', { class: 'go', 'data-act': 'songs', onclick: () => toSongs() }, '再玩一首'),
-      act('save', last.saved ? 'check' : 'save', last.saved ? '已收藏' : '收藏<wbr>這次演奏', saveTake),
-      act('details', 'chart', '細節', () => showDetails())));
+    h('div', { class: 'acts' }, acts));
   if (last.saved) box.querySelector('[data-act="save"]').disabled = true;
   encore.start(last, performance.now(), { instant: instant || reduced.matches });
 }
 $('stage').addEventListener('pointerdown', () => { if (scene === 'encore' && !encore.done && performance.now() - encore.t0 > 350) encore.skip(performance.now()); });
+
+const pieceName = c => { const p = parseChallenge(c.challenge); return p ? `${p.song.title}　${p.level.label}` : c.title; };
+function again() { if (last.guest) pickChallenge(last.chart.challenge); start(); }
+
+// ── Sharing ───────────────────────────────────────────────────────────────
+const share = new ShareDialog($('share'));
+async function openShare() {
+  const take = last, blob = await drawCard({ theme, take, piece: pieceName(take.chart), layout: (w, h2) => soloLayout(theme.layout(w, h2), w, h2, { size: 0.72, floor: 0.9 }) });
+  if (scene !== 'encore' || last !== take || share.isOpen) return;
+  const p = parseChallenge(take.chart.challenge), song = p ? p.song.id : take.chart.challenge;
+  share.open({ take, blob, name: `otama-${song}${take.verdict.points == null ? '' : `-${take.verdict.points}`}.png`, own: !take.guest, upload: async () => uploadReplay(packTake(take, song)) });
+}
+
+// A link somebody sent: their result first, with the replay one tap away.
+async function openGuest(id) {
+  notice('重播準備中');
+  const incoming = fetchReplay(id); incoming.catch(() => {});
+  try {
+    await songReady;
+    const d = checkReplay(await incoming), now = available(d.chart.id) ? buildChart(d.chart.id) : null;
+    if (!now) throw new Error('沒有這首歌');
+    const { log, chart: played } = unpackTake(d, now), verdict = verdictFrom(d.verdict);
+    const result = played.notes.length ? rejudge(log, played, log.meta.judge) : null;
+    last = guest = { guest: true, watched: false, link: linkOf(id), log, chart: played, result, verdict, clip: highlightOf(log, result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic };
+    chart = played;
+    applyTheme(); showEncore(true);
+  } catch (e) {
+    console.warn(e);
+    // Not there any more, and not reachable right now, are different things to tell.
+    const offline = e.status ? e.status !== 404 : e.name === 'TypeError' || e.name === 'AbortError';
+    notice(offline ? '連不上網路' : '找不到這個重播', offline ? () => location.reload() : null, true);
+  }
+}
+function notice(text, retry = null, choose = false) {
+  setScene('encore');
+  const box = $('encore'); box.className = 'encore called done'; box.hidden = false;
+  box.replaceChildren(h('div', { class: 'cap', role: 'status' }, choose ? h('h2', {}, text) : h('p', { class: 'piece' }, text)),
+    choose ? h('div', { class: 'acts' }, retry && h('button', { class: 'round', html: `${icon('restart')}<small>再試</small>`, onclick: retry }), h('button', { class: 'go', onclick: () => toSongs() }, '自己玩')) : null);
+  if (choose) box.querySelector('.go').focus({ preventScroll: true });
+}
+// The player starts their own game: a reload no longer goes back to the link.
+function dropGuest() {
+  if (guest) { guest = null; applyTheme(); }
+  if (URLOPT.replay) { URLOPT.replay = null; history.replaceState(null, '', location.pathname.replace(/[^/]*$/, '')); }
+}
 
 async function saveTake() {
   if (!last || last.saved) return;
   const take = last, btn = $('encore').querySelector('[data-act="save"]');
   take.saved = true; btn.disabled = true;
   try {
-    const p = parseChallenge(take.chart.challenge);
-    await takes.add({ at: Date.now(), chartId: take.chart.challenge, title: p ? `${p.song.title}　${p.level.label}` : take.chart.title, award: take.verdict.award, flowers: take.verdict.flowers, points: take.verdict.points, log: take.log });
+    await takes.add({ at: Date.now(), chartId: take.chart.challenge, title: pieceName(take.chart), award: take.verdict.award, flowers: take.verdict.flowers, points: take.verdict.points, log: take.log });
     if (btn.isConnected) btn.innerHTML = `${icon('check')}<small>已收藏</small>`;
     if (!takes.persistent) toast('這個瀏覽器不能長期保存，離開後就會消失');
   } catch { take.saved = false; btn.disabled = false; toast('存不進去，可能是裝置空間不夠'); }
@@ -381,7 +438,7 @@ async function startReplay(take, from) {
   const t = take.log.frames.t, end = t[t.length - 1] + 300;
   if (chart.kind === 'free') rig.startSong({ fromMs: t[0], toMs: end, audio: { type: 'none' } });
   else rig.startSong({ fromMs: Math.max(t[0], countInFromMs(chart)), audioFromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
-  rig.synth.setPreset(take.log.meta.voice);
+  rig.synth.setPreset(take.log.meta.voice); rig.synth.setVibrato(take.log.meta.vibrato ?? S.vibrato, 5.6);
   replay = { take, from, voiced: false, startMs: t[0], endMs: end, trail: [], timer: setInterval(driveReplay, 4) };
 }
 function driveReplay() {
@@ -391,14 +448,15 @@ function driveReplay() {
     if (st.voiced !== replay.voiced) { replay.voiced = st.voiced; if (st.voiced) rig.synth.voiceOn(); else rig.synth.voiceOff(); }
     rig.synth.setMouth(st.mouth);
   }
-  if (ms > replay.endMs) endReplay();
+  if (ms > replay.endMs) endReplay(true);
 }
-async function endReplay() {
+async function endReplay(whole = false) {
   if (maw.busy) return;
   const from = replay ? replay.from : last ? 'encore' : 'takes';
   halt();
   if (from === 'takes') { toSongs('takes'); return; }
-  await wipe(() => { chart = last.chart; applyModel(); showEncore(true); });
+  if (last.guest && whole) last.watched = true;
+  await wipe(() => { chart = last.chart; applyModel(); showEncore(!(last.guest && whole)); }); // a shared take gets its curtain call
 }
 // A saved take, back on stage: the chart is rebuilt and the take re-judged.
 function openTake(t) {
@@ -426,7 +484,7 @@ function mix(a, b, u) {
 function layoutNow() {
   const base = theme.layout(W, H);
   if (scene === 'title') return soloLayout(base, W, H);
-  if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79, floor: 0.82 }); // leaves the sky to the award
+  if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79, floor: H > W && W <= 720 ? 0.74 : 0.82 }); // leaves the sky to the award
   if (scene === 'songs') return soloLayout(base, W, H, W > 1000 ? { x: (W - 680) / 4 + W * 0.02, size: 0.62 } : {});
   return document.body.classList.contains('touchmode') ? touchLayout(base, W, H, S.hand === 'left') : base;
 }
@@ -495,7 +553,7 @@ function frame(now) {
     viewMs = heard ?? (chart.kind === 'free' ? 0 : countInFromMs(chart));
     if (st) { const tr = replay.trail; if (!tr.length || tr[tr.length - 1].t < ms) tr.push({ t: ms, midi: st.midi, voiced: st.voiced }); trail = tr; }
   } else if (scene === 'encore') {
-    player = encore.player(now) || player;
+    player = (encore.on ? encore.player(now) : IDLE) || player;
     if (encore.done) player = { ...player, position: player.position * 0.6 }; // stays below the award
     viewMs = chart.playToMs === Infinity ? 0 : chart.playToMs;
   } else if (scene === 'songs') {
@@ -807,7 +865,7 @@ window.addEventListener('blur', () => engine.releaseAll());
 applySlider(); applyTheme(); setScene('title'); applyModel();
 const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (scene === 'title') { chart = buildChart(S.challenge); applyModel(); } });
 songReady.then(() => { list = programme(new Date(), s => (songData.has(s.id) ? buildSongChart(s, 'full', songData.get(s.id)) : null)); if (!hum) tune = null; });
-askForSound();
+if (URLOPT.replay) openGuest(URLOPT.replay); else askForSound(); // a shared replay opens the sound with its own button
 setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };
+window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), openGuest, setChallenge: pickChallenge, set: setSetting };

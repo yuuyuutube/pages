@@ -2,20 +2,28 @@
 // judgment ideas be compared on exactly the same performance.
 import { Judge } from './judge.js';
 
-export function rejudge(log, chart, profile = 'standard') {
-  const j = new Judge(chart, profile), f = log.frames;
-  const voices = log.events.filter(e => e.kind === 'voice');
-  // Rebuild the voiced state from frames; use event times for the edges when present.
+// Where the voice starts and stops: { i: first frame, on, ms }. Frames say
+// whether, and the voice events, when present, say exactly when.
+export function voiceEdges(log) {
+  const f = log.frames, voices = log.events.filter(e => e.kind === 'voice'), out = [];
   let vi = 0, voiced = false;
   for (let i = 0; i < f.t.length; i++) {
-    const t = f.t[i], want = !!f.v[i];
-    while (vi < voices.length && voices[vi].t <= t) vi++;
-    if (want !== voiced) {
-      let edge = t;
-      for (let k = vi - 1; k >= 0 && voices[k].t > (i ? f.t[i - 1] : -Infinity); k--) { edge = voices[k].t; break; }
-      j.voice(want, edge); voiced = want;
-    }
-    j.sample(t, want, f.midi[i]);
+    const on = !!f.v[i];
+    while (vi < voices.length && voices[vi].t <= f.t[i]) vi++;
+    if (on === voiced) continue;
+    let ms = f.t[i];
+    for (let k = vi - 1; k >= 0 && voices[k].t > (i ? f.t[i - 1] : -Infinity); k--) { ms = voices[k].t; break; }
+    out.push({ i, on, ms }); voiced = on;
+  }
+  return out;
+}
+
+export function rejudge(log, chart, profile = 'standard') {
+  const j = new Judge(chart, profile), f = log.frames, edges = voiceEdges(log);
+  let e = 0;
+  for (let i = 0; i < f.t.length; i++) {
+    if (e < edges.length && edges[e].i === i) { j.voice(edges[e].on, edges[e].ms); e++; }
+    j.sample(f.t[i], !!f.v[i], f.midi[i]);
   }
   return j.finalize();
 }

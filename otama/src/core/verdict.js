@@ -14,6 +14,27 @@ export const flowersOf = points => (points >= 80 ? 5 : points >= 60 ? 4 : points
 
 const TIER = { 5: '滿場起立', 4: '安可聲不斷', 3: '漂亮的一晚', 2: '獨門唱腔', 1: '前衛藝術家' };
 
+// Shared replays refer to these by position: add at the end, never reorder.
+export const AWARDS = [
+  TIER[1], TIER[2], TIER[3], TIER[4], TIER[5], '致敬 4 分 33 秒', '顫音詩人', '長音守護者', '捨不得停', '即興作曲家',
+  '搶先一步', '慢半拍的浪漫', '飛得比譜高', '低空飛行家', '滑音探險家', '即興首演',
+];
+export const REMARKS = [
+  () => '全場安靜到聽得見呼吸',
+  n => `${n} 個音，全部唱準`,
+  (k, sec) => `第 ${k} 個音撐了 ${sec.toFixed(1)} 秒，穩穩的`,
+  n => `有一段連續 ${n} 個音都唱準了`,
+  n => `有 ${n} 個音，準得剛剛好`,
+  () => '這個版本，世界上只有一個',
+  sec => `${sec.toFixed(0)} 秒，世界上只有這一版`,
+];
+// code: [points or null, award, remark, and the two numbers the remark may use].
+// A shared replay carries it, so later changes to judging never alter a result.
+export function verdictFrom(code) {
+  const [points, award, remark, a, b] = code;
+  return { points, flowers: points == null ? 0 : flowersOf(points), award: AWARDS[award], remark: REMARKS[remark](a, b), code };
+}
+
 // Mean signed deviation (cents) and how far the voice slid, from the log.
 function traits(log) {
   const f = log.frames; let sum = 0, n = 0, slide = 0, voiced = 0;
@@ -49,27 +70,27 @@ function award(res, log, chart, flowers) {
   return c.length ? c[0][1] : TIER[flowers];
 }
 
+// [remark, a, b]
 function remark(res) {
   const s = res.summary, n = res.results;
-  if (s.coverage < 0.05) return '全場安靜到聽得見呼吸';
-  if (s.clean === s.notes) return `${s.notes} 個音，全部唱準`;
+  if (s.coverage < 0.05) return [0, 0, 0];
+  if (s.clean === s.notes) return [1, s.notes, 0];
   const held = n.filter(r => r.grade === 'clean' && r.endMs - r.startMs >= 900 && r.stability != null && r.stability < 25)
     .sort((a, b) => (b.endMs - b.startMs) - (a.endMs - a.startMs))[0];
-  if (held) return `第 ${held.index + 1} 個音撐了 ${((held.endMs - held.startMs) / 1000).toFixed(1)} 秒，穩穩的`;
+  if (held) return [2, held.index + 1, (held.endMs - held.startMs) / 1000];
   let run = 0, best = 0;
   for (const r of n) { run = r.grade === 'clean' ? run + 1 : 0; best = Math.max(best, run); }
-  if (best >= 4) return `有一段連續 ${best} 個音都唱準了`;
-  if (s.clean > 0) return `有 ${s.clean} 個音，準得剛剛好`;
-  return '這個版本，世界上只有一個';
+  if (best >= 4) return [3, best, 0];
+  return s.clean > 0 ? [4, s.clean, 0] : [5, 0, 0];
 }
 
 export function verdictOf(res, log, chart) {
   if (!res) {
-    const t = log.frames.t, sec = (t[t.length - 1] - t[0]) / 1000;
-    return { points: null, flowers: 0, award: '即興首演', remark: `${sec.toFixed(0)} 秒，世界上只有這一版` };
+    const t = log.frames.t;
+    return verdictFrom([null, AWARDS.indexOf('即興首演'), 6, (t[t.length - 1] - t[0]) / 1000, 0]);
   }
-  const points = pointsOf(res.summary), flowers = flowersOf(points);
-  return { points, flowers, award: award(res, log, chart, flowers), remark: remark(res) };
+  const points = pointsOf(res.summary);
+  return verdictFrom([points, AWARDS.indexOf(award(res, log, chart, flowersOf(points))), ...remark(res)]);
 }
 
 // The 2–3.6 s worth hearing again: the truest stretch of a good take, the

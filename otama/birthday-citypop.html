@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#140b0c">
+  <meta name="otama-song-base" content="songs/">
+  <title>OTAMA VIRTUOSO</title>
+  <meta name="description" content="上下移動控制音高，讓 TAMACO 唱出旋律。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="生日快樂：City Pop">
+  <meta property="og:description" content="上下移動控制音高，讓 TAMACO 唱出旋律。">
+  <meta property="og:image" content="https://yuuyuutube.github.io/pages/otama/assets/og/og-birthday-citypop.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="生日快樂：City Pop">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://yuuyuutube.github.io/pages/otama/assets/og/og-birthday-citypop.png">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="演奏舞台：上下移動控制音高，按住滑鼠或空白鍵發聲"></canvas>
+
+  <button class="title" id="title" aria-label="OTAMA VIRTUOSO，按下開始"><span>PRESS START</span></button>
+  <div class="count" id="count" role="status"></div>
+  <div class="hud" id="hud" hidden>
+    <i class="progress" id="progress"></i>
+    <button class="mini" id="endBtn" hidden>結束</button>
+    <button class="round" id="restartBtn" aria-label="重來"></button>
+    <button class="round" id="exitBtn" aria-label="離開"></button>
+  </div>
+
+  <div class="touch" id="touchLayer" hidden>
+    <div class="ribbon" id="ribbon" aria-label="琴頸（音高）"><i class="mark" id="ribbonMark"></i>
+      <b class="hint end top" id="ribbonHi" aria-hidden="true"></b>
+      <b class="hint mid" id="ribbonHint" aria-hidden="true"></b>
+      <b class="hint end bottom" id="ribbonLo" aria-hidden="true"></b>
+    </div>
+    <div class="pad" id="pad" aria-label="嘴（發聲與開合）"><span></span>
+      <b class="hint main" id="padHint" aria-hidden="true"></b>
+      <b class="hint sub" id="padSub" aria-hidden="true"></b>
+    </div>
+  </div>
+
+  <section class="encore" id="encore" hidden></section>
+  <section class="modal picker" id="picker" role="dialog" aria-modal="true" aria-label="選歌" hidden></section>
+  <section class="modal panel" id="panel" role="dialog" aria-modal="true" aria-label="設定" hidden></section>
+  <section class="modal details" id="details" role="dialog" aria-modal="true" aria-label="演奏細節" hidden></section>
+  <section class="modal share" id="share" role="dialog" aria-modal="true" aria-label="分享" hidden></section>
+  <div class="wake" id="wake" role="dialog" aria-modal="true" aria-label="開聲音" hidden><button type="button"></button></div>
+  <div class="maw" id="maw" aria-hidden="true" hidden></div>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

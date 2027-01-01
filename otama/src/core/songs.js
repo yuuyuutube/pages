@@ -17,6 +17,8 @@
 //               would otherwise leave the neck (whole phrases only)
 //   octaveDownToMs  where it returns to its own octave (default: never)
 //   credit      shown in the song picker where the score's licence asks for it
+//   og          its own picture for link previews (tools/og/out/): replays of it
+//               are shared through a page <id>.html made by tools/publish-pages.py
 import { turkishChallenge, songChallenge } from './chart.js';
 
 export const SONGS = [
@@ -100,23 +102,23 @@ export const SONGS = [
     credit: { text: '樂譜 Mutopia Project・CC BY-SA 3.0・有改編', url: 'https://creativecommons.org/licenses/by-sa/3.0/' } },
   // Happy Birthday, five ways. Whole songs: from the first sample of the
   // backing to the end of its last ring, with every lead note in between.
-  { id: 'birthday-waltz', package: 'happy-birthday/make-a-wish', title: '生日快樂：華爾滋', composer: '希爾姊妹', hook: [5500, 11438],
+  { id: 'birthday-waltz', package: 'happy-birthday/make-a-wish', og: 'og-birthday-waltz.png', title: '生日快樂：華爾滋', composer: '希爾姊妹', hook: [5500, 11438],
     fromMs: 0, toMs: 64500, playFromMs: 0, playToMs: 64800,
     pulse: 1, slotBeats: 1, tonic: 5, scale: [5, 7, 9, 10, 0, 2, 4] },
-  { id: 'birthday-disco', package: 'happy-birthday/mirror-ball', title: '生日快樂：迪斯可', composer: '希爾姊妹', hook: [7755, 15698],
+  { id: 'birthday-disco', package: 'happy-birthday/mirror-ball', og: 'og-birthday-disco.png', title: '生日快樂：迪斯可', composer: '希爾姊妹', hook: [7755, 15698],
     fromMs: 0, toMs: 64138, playFromMs: 0, playToMs: 64500,
     pulse: 1, slotBeats: 1, tonic: 3, scale: [3, 5, 7, 8, 10, 0, 2] },
-  { id: 'birthday-techno', package: 'happy-birthday/candle-core', title: '生日快樂：電音', composer: '希爾姊妹', hook: [27555, 33070],
+  { id: 'birthday-techno', package: 'happy-birthday/candle-core', og: 'og-birthday-techno.png', title: '生日快樂：電音', composer: '希爾姊妹', hook: [27555, 33070],
     // The eighth-note variation keeps the tune on its strong beats, so holding
     // those still sings Happy Birthday.
     fromMs: 0, toMs: 76744, playFromMs: 0, playToMs: 77800,
     pulse: 2, slotBeats: 1, hold: { fromMs: 39000, toMs: 48800, slotBeats: 2 }, tonic: 7, scale: [7, 9, 11, 0, 2, 4, 6] },
-  { id: 'birthday-rock', package: 'happy-birthday/bando-blues', title: '生日快樂：搖滾', composer: '希爾姊妹', hook: [7140, 14464],
+  { id: 'birthday-rock', package: 'happy-birthday/bando-blues', og: 'og-birthday-rock.png', title: '生日快樂：搖滾', composer: '希爾姊妹', hook: [7140, 14464],
     // A shuffle: the tune sings on the late swung eighths, so the easy version
     // keeps half-beat slots. Only the solo's bar of triplets is held to one a beat.
     fromMs: 0, toMs: 70477, playFromMs: 0, playToMs: 71900,
     pulse: 1, slotBeats: 0.5, hold: { fromMs: 38000, toMs: 39990, slotBeats: 1 }, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] },
-  { id: 'birthday-citypop', package: 'happy-birthday/bayside-wish', title: '生日快樂：City Pop', composer: '希爾姊妹', hook: [8650, 17668],
+  { id: 'birthday-citypop', package: 'happy-birthday/bayside-wish', og: 'og-birthday-citypop.png', title: '生日快樂：City Pop', composer: '希爾姊妹', hook: [8650, 17668],
     // The tune leans on the sixteenth before each beat, so the easy version
     // keeps half-beat slots. D flat major; the ii–V two bars before the second
     // chorus already belongs to E major.
@@ -128,6 +130,9 @@ export const SONGS = [
 export const LEVELS = [{ id: 'simplified', label: '輕鬆' }, { id: 'full', label: '原譜' }];
 
 export const challengeId = (songId, level) => `${songId}-${level}`;
+
+// The page a shared replay of this song opens: '' is the game's own page.
+export const sharePage = songId => (SONGS.some(s => s.id === songId && s.og) ? `${songId}.html` : '');
 
 // 'magic-flute-full' → { song, level }; anything else → null.
 export function parseChallenge(id) {

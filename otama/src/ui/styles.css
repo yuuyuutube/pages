@@ -83,6 +83,7 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .encore .round { width: 56px; height: 56px; }
 .encore .round[data-act="save"] { width: auto; min-width: 56px; padding: 0 14px; border-radius: 28px; }
 .encore .go { height: 56px; font-size: 17px; letter-spacing: .06em; }
+.encore .acts .row { display: none; }
 .encore.called .piece { opacity: 1; }
 .encore.called h2 { visibility: visible; animation: sung .62s cubic-bezier(.2,.9,.3,1.2) both; }
 .encore.called .remark { opacity: 1; transition: opacity .5s .7s; }
@@ -189,6 +190,17 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .scores b { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .scores p { margin: 2px 0 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
 
+/* Share */
+.share { grid-template-rows: minmax(0, 1fr) auto auto; gap: 12px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+.share img { max-width: 100%; max-height: 100%; min-height: 0; align-self: end; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); -webkit-touch-callout: default; }
+.share p { margin: 0; min-height: 1.5em; max-width: 100%; font-size: 15px; line-height: 1.5; letter-spacing: .02em; text-align: center; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.share p.busy { animation: breathe 1.2s ease-in-out infinite; }
+.share .acts { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.share .acts .round { width: 64px; height: 64px; }
+.share .acts .go { height: 56px; }
+.share .go:disabled { opacity: .45; }
+.share .x { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
+
 /* Coming back: one tap opens the sound */
 .wake { position: fixed; inset: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 82%, transparent); }
 body:has(#wake:not([hidden])) .count { visibility: hidden; }
@@ -219,7 +231,8 @@ body:has(#wake:not([hidden])) .count { visibility: hidden; }
   .picker .take .song > i { grid-row: span 2; }
   .picker .take .song .end { grid-column: 2; display: flex; align-items: center; justify-content: space-between; }
   .choices.stages { grid-template-columns: repeat(3, 1fr); }
-  .encore .acts { gap: 7px; }
+  .encore .acts { gap: 7px; flex-wrap: wrap; }
+  .encore .acts .row { display: block; flex-basis: 100%; }
   .encore .round[data-act="save"] { padding: 0 9px; }
   .encore .round[data-act="save"] small { max-width: 4.6em; white-space: normal; text-align: center; word-break: keep-all; line-height: 1.15; }
   .encore .go { padding: 0 18px; font-size: 16px; }
@@ -244,7 +257,8 @@ body:has(#wake:not([hidden])) .count { visibility: hidden; }
 /* Phones on their side: the performer left, the words right. */
 @media (max-height: 499px) and (orientation: landscape) {
   .encore .cap { left: 46%; right: 5%; top: calc(7vh + var(--safe-t)); }
-  .encore .acts { left: 46%; right: 5%; }
+  .encore .acts { left: 46%; right: 5%; flex-wrap: wrap; gap: 7px; }
+  .encore .acts .row { display: block; flex-basis: 100%; }
   .encore h2 { font-size: min(14vh, 6vw); }
   @keyframes sung { 0% { transform: translate(-30vw, 18vh) scale(.12, .03); } 55% { transform: scale(1.08, .92); } 78% { transform: scale(.98, 1.04); } 100% { transform: none; } }
 }

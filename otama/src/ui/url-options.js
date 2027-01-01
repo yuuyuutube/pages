@@ -3,6 +3,7 @@
 //   ?mode=auto         the 開始 button starts the automatic performer
 //   ?song=<id>          open that song (ids: core/songs.js)
 //   ?level=easy|full   輕鬆 or 原譜 (used with ?song)
+//   ?r=<id>             a shared replay (see share/format.js)
 //   ?touch=on|off|auto force the touch layout (handy for testing on desktop)
 // Several can be combined: ?hand=left&mode=auto
 // URL options win over saved settings on that visit but are not written back
@@ -26,5 +27,6 @@ export function parseUrlOptions(search) {
     const v = map[raw.trim().toLowerCase()];
     if (v) out[key] = v;
   }
+  if (/^[0-9A-Za-z]{10}$/.test(q.get('r') || '')) out.replay = q.get('r');
   return out;
 }
