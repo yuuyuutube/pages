@@ -15,6 +15,7 @@ import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
 import { countInFromMs, countTimes, countLabel } from '../core/flow.js';
+import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
 import { verdictOf, highlightOf } from '../core/verdict.js';
 import { Records } from '../core/records.js';
 import { Takes } from '../core/takes.js';
@@ -218,17 +219,17 @@ function setScene(next, { glide = false } = {}) {
 const wipe = swap => maw.wipe(() => theme.cast, swap);
 
 async function unlock() { await rig.unlock(); }
-rig.onBuild = () => { if (preview && preview.timer) stopPreview(); engine.setInstrument(rig.synth); applyAudio(); };
+rig.onBuild = () => { if (preview && preview.timer) stopPreview(); stopHum(); engine.setInstrument(rig.synth); applyAudio(); };
 
-// ── Coming back: one tap opens the sound ──────────────────────────────────
-// The tap itself swaps the AudioContext (SoundGuard runs before the button).
-// On the title PRESS START is that tap, so nothing extra is shown there.
+// ── One tap opens the sound: on arrival, and after coming back ────────────
+// Coming back, the tap itself swaps the AudioContext (SoundGuard runs before the
+// button). On arrival there is none yet, and the tap makes the first one.
 const waking = () => !$('wake').hidden;
 let wakeMock = null, wakeFrom = null;
 const guard = new SoundGuard(rig, { busy: () => running || !!replay, onAsk: askForSound });
 function askForSound() {
-  if (waking() || scene === 'title') return;
-  stopPreview();
+  if (waking()) return;
+  stopPreview(); stopHum();
   wakeMock = demo && S.mock;
   if (scene === 'play') halt(); // the piece starts over after the tap
   else if (scene === 'replay') endReplay();
@@ -238,15 +239,18 @@ function askForSound() {
   $('wake').firstElementChild.focus({ preventScroll: true });
 }
 $('wake').firstElementChild.innerHTML = `<span>${icon('sound')}開聲音</span>`;
-$('wake').firstElementChild.onclick = async () => {
+$('wake').firstElementChild.onclick = async e => {
+  if (!rig.ctx) { try { await unlock(); } catch (e) { $('wake').hidden = true; toast(e.message); return; } }
   const ok = await guard.opened();
   if (!ok || !waking() || document.hidden) return; // still shut: the next tap tries another context
   while (maw.busy) await new Promise(r => setTimeout(r, 50));
   $('wake').hidden = true;
   if (wakeFrom && wakeFrom.isConnected && wakeFrom !== document.body) wakeFrom.focus({ preventScroll: true });
   else if (scene === 'songs') picker.focusCurrent();
+  else if (scene === 'title' && !e.detail) $('title').focus({ preventScroll: true }); // opened by keyboard
   if (scene === 'play' && !running) start({ mock: wakeMock });
   else if (scene === 'replay' && !replay) toSongs();
+  else if (scene === 'title') startHum(); // here the song itself is the proof
   else hello(); // hearing this glide means the sound is really open
 };
 // Song select may finish opening underneath and take the focus; take it back.
@@ -256,7 +260,7 @@ guard.listen();
 let seqNo = 0; // a newer start / exit cancels one still loading
 // End whatever is sounding, without showing a result.
 function halt() {
-  seqNo++; hideToast(); stopPreview();
+  seqNo++; hideToast(); stopPreview(); stopHum();
   if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
@@ -275,7 +279,7 @@ async function toSongs(tab = 'songs') {
   await wipe(() => { chart = buildChart(S.challenge); applyModel(); setScene('songs'); picker.open(S.challenge, tab); });
   if (songError) toast(songError);
 }
-function toTitle() { if (maw.busy) return; halt(); wipe(() => { setScene('title'); $('title').focus(); }); }
+function toTitle() { if (maw.busy) return; halt(); nextTune(); wipe(() => { setScene('title'); $('title').focus(); }).then(startHum); }
 
 const READY_MS = 1100;
 async function start({ mock = null } = {}) {
@@ -464,7 +468,7 @@ window.visualViewport && window.visualViewport.addEventListener('resize', resize
 // not depend on the display refresh rate. Rendering only reads the result.
 function tick() {
   const now = performance.now();
-  if (scene === 'replay' || (preview && preview.timer)) return;
+  if (scene === 'replay' || (preview && preview.timer) || (hum && hum.singing)) return;
   if (demo && running) driveDemo(now);
   // While the performer sings on its own, the hand must not move its pitch.
   if (scene !== 'encore' || (encore.done && now > (encore.singUntil || 0))) { snap = engine.frame(now); live = snap.live; }
@@ -501,11 +505,18 @@ function frame(now) {
     const sung = preview && preview.timer && heard != null;
     if (sung) picker.light(heard);
     if (chart.notes.length && !reduced.matches) { const a = chart.notes[0].startMs - 600, m = sung ? mockPlayerState(preview.chart, heard, MOCK_STYLES.maestro) : mockPlayerState(chart, a + (now % (chart.playToMs - a)), MOCK_STYLES.maestro); player = { ...IDLE, midi: m.midi, voiced: m.voiced, position: midiToPosition(m.midi, 'semitone', RANGES['g3-d6']) }; }
+  } else if (waking() || (hum && hum.singing)) {
+    // Singing to itself; before the sound is open you only see the mouth move.
+    const k = tuneNow(), s = humAt(k, hum ? heard ?? 0 : now % k.loopMs);
+    player = { ...IDLE, ...s, position: reduced.matches ? 0.5 : midiToPosition(s.midi, 'semitone', RANGES['g3-d6']) };
   } else {
     const idle = 0.5 + 0.1 * Math.sin(now / 1300);
     player = { ...IDLE, position: pointerSeen ? snap.position : idle, midi: 60 + 24 * (pointerSeen ? snap.position : idle), voiced: titlePress, mouth: 0.9 };
   }
   const pose = body.update({ dtMs: dt, pitchNorm: player.position, midi: player.midi, voiced: player.voiced, mouth: player.mouth });
+  stun += ((player.frozen ? 1 : 0) - stun) * Math.min(1, dt / 70);
+  pose.tilt += 0.24 * stun;
+  if (player.frozen) { pose.mouth = 0.16; pose.eyes = 0; } // head to one side, mouth still open, not blinking
   const result = scene === 'replay' ? replay && replay.take.result : scene === 'encore' && last ? last.result : null;
   theme.draw(ctx, {
     w: W, h: H, t: now / 1000, songMs: viewMs, chart: showChart ? chart : null, solo: scene !== 'play' && scene !== 'replay', narrow: H > W && W < 900, touch: document.body.classList.contains('touchmode'),
@@ -595,6 +606,7 @@ title.addEventListener('pointerdown', e => { follow(e); titlePress = true; });
 for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { titlePress = false; });
 title.onclick = async () => {
   if (maw.busy || scene !== 'title') return;
+  stopHum();
   try { await unlock(); } catch (e) { toast(e.message); return; }
   hello();
   if (AUTO) { await songReady; if (S.challenge === 'free') pickChallenge(available('turkish-simplified') ? 'turkish-simplified' : 'scale'); start({ mock: S.mock }); }
@@ -607,6 +619,45 @@ function hello() {
   for (let i = 1; i <= 12; i++) s.setPitch(64 + 12 * ease(i / 12), t + 0.08 + i * 0.022);
   s.voiceOff(t + 0.55);
 }
+
+// On the title it sings unaccompanied, in the chosen voice: one tune of the
+// programme (core/hum.js) after another, with a rest in between.
+let hum = null; // { timer, voiced, singing, frozen }
+let stun = 0; // 0–1, how far the head has gone over after a wrong note
+let turn = 0, list = null, tune = null; // tune: the one of this turn
+function nextTune() { turn++; tune = null; }
+function tuneNow() {
+  if (tune) return tune;
+  // #xmas shows the carols on any day.
+  const all = location.hash === '#xmas' ? CAROLS : list || programme(new Date(), s => (songData.has(s.id) ? buildSongChart(s, 'full', songData.get(s.id)) : null));
+  const t = all[turn % all.length];
+  return tune = slips(turn) ? withSlip(t) : t;
+}
+function startHum() {
+  if (hum || scene !== 'title' || waking() || maw.busy || document.hidden || !rig.ready) return;
+  const me = hum = { timer: 0, voiced: false, singing: true, frozen: false }, now = tuneNow();
+  body.setOutcome(null);
+  rig.startSong({ audio: { type: 'none' } });
+  me.timer = setInterval(() => {
+    const ms = rig.clock.soundMs(performance.now()), s = humAt(now, ms);
+    if (ms >= now.loopMs) { stopHum(); nextTune(); startHum(); return; }
+    if (s.voiced) { rig.synth.setPitch(s.midi); rig.synth.setMouth(s.mouth); }
+    if (s.voiced !== me.voiced) { me.voiced = s.voiced; if (s.voiced) rig.synth.voiceOn(); else rig.synth.voiceOff(); }
+    if (s.frozen && !me.frozen) { body.squash.kick(4); body.tilt.kick(1.6); } // startled by its own note
+    me.frozen = s.frozen;
+    if (me.singing && ms > now.endMs + 500) { me.singing = false; rig.synth.setMouth(engine.state.mouth); if (now.whole) body.setOutcome('fine'); } // a small bow
+  }, 4);
+}
+function stopHum() {
+  if (!hum) return;
+  const { timer, voiced } = hum;
+  hum = null;
+  clearInterval(timer); rig.stopSong(); body.setOutcome(null);
+  if (voiced) rig.synth.voiceOff();
+  rig.synth.setMouth(engine.state.mouth);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopHum(); else if (rig.ctx && scene === 'title') unlock().then(startHum); });
+window.addEventListener('pagehide', stopHum);
 
 function pickChallenge(id) { S.challenge = id; unpin('challenge'); save(); chart = buildChart(id); applyModel(); }
 const picker = new SongPicker($('picker'), {
@@ -755,6 +806,8 @@ window.addEventListener('blur', () => engine.releaseAll());
 // ── Boot ──────────────────────────────────────────────────────────────────
 applySlider(); applyTheme(); setScene('title'); applyModel();
 const songReady = loadSongs().then(() => { if (!available(S.challenge)) S.challenge = 'scale'; if (scene === 'title') { chart = buildChart(S.challenge); applyModel(); } });
+songReady.then(() => { list = programme(new Date(), s => (songData.has(s.id) ? buildSongChart(s, 'full', songData.get(s.id)) : null)); if (!hum) tune = null; });
+askForSound();
 setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };
+window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), setChallenge: pickChallenge, set: setSetting };

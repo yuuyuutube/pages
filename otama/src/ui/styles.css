@@ -199,6 +199,11 @@ body:has(#wake:not([hidden])) .count { visibility: hidden; }
 .wake button:focus-visible span { box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--ink); }
 .wake button:active span { transform: scale(.95); }
 
+/* On the title it stands in for PRESS START, so you see TAMACO already singing. */
+[data-scene="title"] .wake { background: color-mix(in srgb, var(--bg) 46%, transparent); }
+[data-scene="title"] .wake button { place-items: end center; padding-bottom: calc(24px + var(--safe-b)); }
+[data-scene="title"]:has(#wake:not([hidden])) .title span { visibility: hidden; }
+
 /* Scene change */
 .maw { position: fixed; inset: 0; z-index: 8; }
 .maw svg { display: block; width: 100%; height: 100%; }
