@@ -23,7 +23,7 @@ export const SONGS = [
   { id: 'sugar-plum', package: 'sugar-plum-fairy/fairy-circuit', title: '糖梅仙子之舞', composer: '柴可夫斯基',
     fromMs: 49600, toMs: 78000, playFromMs: 46896.552, playToMs: 79400,
     pulse: 2, slotBeats: 1, tonic: 4, scale: [4, 6, 7, 9, 11, 0, 2, 3] },
-  { id: 'magic-flute', package: 'magic-flute/cembalo-core', title: '魔笛：夜后', composer: '莫札特',
+  { id: 'magic-flute', package: 'magic-flute/cembalo-core', title: '魔笛：夜后詠嘆調', composer: '莫札特',
     fromMs: 65300, toMs: 106600, playFromMs: 62666.667, playToMs: 107600,
     pulse: 2, slotBeats: 1, tonic: 10, scale: [10, 0, 1, 3, 5, 6, 8, 9] },
   { id: 'bolero', package: 'bolero/calle', title: '波麗露', composer: '拉威爾',
@@ -31,13 +31,13 @@ export const SONGS = [
     fromMs: 0, toMs: 41300, playFromMs: 0, playToMs: 41886,
     pulse: 1, slotBeats: 0.5, tonic: 0, scale: [0, 2, 4, 5, 7, 9, 11],
     credit: { text: '樂譜打譜 Nicolas Sceaux', url: 'https://github.com/nsceaux/Ravel_Bolero' } },
-  { id: 'william-tell', package: 'william-tell/hardcore-hooves', title: '威廉泰爾', composer: '羅西尼',
+  { id: 'william-tell', package: 'william-tell/hardcore-hooves', title: '威廉泰爾序曲', composer: '羅西尼',
     // Slow theme → build → gallop. The last two sixteenths are a pickup into
     // the next section, so the level ends on the E before them.
     fromMs: 48200, toMs: 79800, playFromMs: 45517.241, playToMs: 80500,
     pulse: 2, slotBeats: 1, tonic: 4, scale: [4, 6, 8, 9, 11, 1, 3],
     credit: { text: '樂譜 Max Wilkinson・CC BY 3.0・有改編', url: 'https://creativecommons.org/licenses/by/3.0/' } },
-  { id: 'carmen', package: 'carmen-prelude/toreador-anthem', title: '卡門：鬥牛士', composer: '比才',
+  { id: 'carmen', package: 'carmen-prelude/toreador-anthem', title: '卡門：鬥牛士之歌', composer: '比才',
     // The first Toreador chorus, complete. The last chorus goes above the neck.
     fromMs: 41250, toMs: 71000, playFromMs: 37500, playToMs: 71400,
     pulse: 1, slotBeats: 1, tonic: 5, scale: [5, 7, 9, 10, 0, 2, 4] },
@@ -52,18 +52,18 @@ export const SONGS = [
     // The last chase, from the low theme to the final chord of the piece.
     fromMs: 68600, toMs: 100300, playFromMs: 65843, playToMs: 101000,
     pulse: 2, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
-  { id: 'swan-lake', package: 'swan-lake/swan-trance', title: '天鵝湖', composer: '柴可夫斯基',
+  { id: 'swan-lake', package: 'swan-lake/swan-trance', title: '天鵝湖：情景', composer: '柴可夫斯基',
     // The last full statement of the theme, up to its closing B.
     fromMs: 59100, toMs: 90400, playFromMs: 55652, playToMs: 91300,
     pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
-  { id: 'bumblebee', package: 'bumblebee/metal-stinger', title: '大黃蜂', composer: '林姆斯基-高沙可夫',
+  { id: 'bumblebee', package: 'bumblebee/metal-stinger', title: '大黃蜂的飛行', composer: '林姆斯基-高沙可夫',
     // The theme's return and the whole climax, landing on the B that opens the
     // final dive. From the run into the climax on the lead goes up to G6, so it
     // is played an octave lower: bars 45-46 then repeat the pitches of 37-38.
     fromMs: 56780, toMs: 86700, playFromMs: 53684.232, playToMs: 87600, octaveDownFromMs: 68240,
     pulse: 1, slotBeats: 1, tonic: 9, scale: [9, 11, 0, 2, 4, 5, 7, 8],
     keyChange: { fromMs: 78014, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] } },
-  { id: 'cancan', package: 'cancan/paris-switch', title: '康康舞曲', composer: '奧芬巴哈',
+  { id: 'cancan', package: 'cancan/paris-switch', title: '天堂與地獄：康康舞曲', composer: '奧芬巴哈',
     // Both famous tunes, each complete. The last chorus goes above the neck.
     fromMs: 11300, toMs: 39900, playFromMs: 7695, playToMs: 40500,
     pulse: 1, slotBeats: 1, tonic: 7, scale: [7, 9, 11, 0, 2, 4, 6] },
@@ -74,7 +74,7 @@ export const SONGS = [
     // before the first A are left out, so that the count-in lands on the beat.
     fromMs: 3690, toMs: 40600, playFromMs: 0, playToMs: 41200, octaveDownFromMs: 11070, octaveDownToMs: 33200,
     pulse: 1, slotBeats: 1, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] },
-  { id: 'canon', package: 'canon/gospel-party', title: '卡農', composer: '帕海貝爾',
+  { id: 'canon', package: 'canon/gospel-party', title: 'D 大調卡農', composer: '帕海貝爾',
     // The held breath, the violin's runs, the lift to E major and the theme's
     // return, to the last note of the piece.
     fromMs: 72720, toMs: 102518, playFromMs: 69090.84, playToMs: 103400,
