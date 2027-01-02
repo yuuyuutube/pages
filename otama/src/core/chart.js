@@ -146,15 +146,19 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
 //              pitch at its original place, so it still fits the backing.
 // Fast runs that the package marks as grace notes count where song.runs says so.
 // Inside song.hold (one stretch or a list) the slots are longer and take their downbeat note as it is.
-// song.octaveDownFromMs (to octaveDownToMs) lowers phrases that would leave the neck.
+// song.octaves moves phrases that would leave the neck.
 const within = (spans, ms) => [].concat(spans || []).find(s => ms >= s.fromMs && ms < s.toMs);
-export const lowered = (song, ms) => ms >= song.octaveDownFromMs && ms < (song.octaveDownToMs ?? Infinity); // no start: never
+// Semitones the lead is moved by at ms, so that it stays on the neck.
+export function shiftAt(song, ms, midi) {
+  const o = (song.octaves || []).find(([from, to, , below]) => ms >= from && ms < to && (below == null || midi < below));
+  return o ? o[2] * 12 : 0;
+}
 export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
   const lead = (melody.tracks || []).find(t => t.id === 'lead');
   if (!lead) throw new Error('melody.json 缺少 lead 單音主旋律');
   const runs = (song.runs || []).map(([fromMs, toMs]) => ({ fromMs, toMs }));
   const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && (n.kind !== 'grace' || (within(runs, n.timeMs) && (variant === 'full' || within(song.hold, n.timeMs)))) && n.durationMs >= 50)
-    .map(n => (lowered(song, n.timeMs) ? { ...n, midi: n.midi - 12 } : n));
+    .map(n => ({ ...n, midi: n.midi + shiftAt(song, n.timeMs, n.midi) }));
   const beats = tempoMap.beatsMs, at = beatIndex(beats, src[0].timeMs);
   const beatMs = (beats[at + 1] - beats[at]) * song.pulse;
   const kindOf = ms => (ms >= 700 ? 'long' : 'note');
