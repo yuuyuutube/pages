@@ -84,6 +84,10 @@ export function strokeRuns(ctx, runs) {
   }
 }
 
+// Where the performer stands. The stage is built under this spot, so that nobody
+// floats when a layout moves them up. (L.char also moves while they walk on.)
+export const standOf = L => L.stand || L.char;
+
 // ── Character geometry ("TAMACO", original placeholder design) ─────────────
 // A round head with a seam-like mouth, two dot eyes, a curled sprout on top,
 // on a springy stem with a collar. Pose comes from character/body.js.
@@ -105,7 +109,7 @@ export function characterGeometry(pose, bx, by, s) {
     mouth: { y: ry * 0.3, w: rx * 0.62, h: R * (0.035 + 0.42 * pose.mouth) },
     eyes: { dx: rx * 0.34, y: -ry * 0.14, r: R * 0.085, closed: pose.eyes },
     sprout: -pose.lag * 1.3 + pose.jiggle * 0.6 - pose.tilt * 0.6,
-    stemW: s * 0.13,
+    stemW: s * 0.13, dress: pose.dress || null,
   };
 }
 
@@ -127,6 +131,45 @@ export function drawCharacter(ctx, g, st) {
     ctx.lineWidth = Math.max(0.5, g.stemW - st.lineWidth * 2); ctx.strokeStyle = st.paper; stem();
   } else { stem(); if (st.stemEdge) { ctx.lineWidth = g.stemW; ctx.strokeStyle = st.stem; stem(); } }
   drawHead(ctx, g, st);
+  if (g.dress) drawDress(ctx, g, g.dress);
+  ctx.restore();
+}
+
+// Petals of one thrown flower, and its shading, around the origin.
+export function drawBloom(ctx, s, color) {
+  ctx.fillStyle = color;
+  for (const [a, len, wd] of [[-0.95, 0.86, 0.34], [0.9, 0.92, 0.36], [-0.32, 1.06, 0.4], [0.38, 1, 0.38]]) {
+    ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(0, s * 0.14); ctx.bezierCurveTo(-s * wd * 1.3, -s * 0.25, -s * wd * 0.8, -s * len, s * 0.03, -s * len); ctx.bezierCurveTo(s * wd, -s * len * 0.9, s * wd * 1.2, -s * 0.2, 0, s * 0.14); ctx.fill(); ctx.restore();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.moveTo(-s * 0.3, -s * 0.05); ctx.quadraticCurveTo(0, -s * 0.42, s * 0.34, -s * 0.02); ctx.quadraticCurveTo(0, s * 0.3, -s * 0.3, -s * 0.05); ctx.fill();
+}
+
+// Back on stage for the encore: a bow tie, and one of the thrown flowers tucked
+// in beside the sprout. dress: { bow, edge, flower }
+function drawDress(ctx, g, d) {
+  ctx.save(); ctx.translate(g.head[0], g.head[1]); ctx.rotate(g.headAng);
+  const r = g.R, line = Math.max(1, r * 0.05);
+  ctx.save(); ctx.translate(-g.rx * 0.56, -g.ry * 0.74); ctx.rotate(-0.75);
+  ctx.fillStyle = '#5b7a4c'; for (const a of [-1.5, 1.4]) { ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -r * 0.26, r * 0.1, r * 0.24, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  drawBloom(ctx, r * 0.5, d.flower); ctx.restore();
+  ctx.translate(0, g.ry * 1.06); ctx.fillStyle = d.bow; ctx.strokeStyle = d.edge; ctx.lineWidth = line;
+  for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(k * r * 0.3, -r * 0.34, k * r * 0.62, -r * 0.28); ctx.quadraticCurveTo(k * r * 0.52, 0, k * r * 0.62, r * 0.28); ctx.quadraticCurveTo(k * r * 0.3, r * 0.34, 0, 0); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 0, r * 0.13, r * 0.16, 0, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+export const dressOf = theme => ({ bow: theme.ui.accent, edge: theme.ui.bg, flower: theme.flowers[0] });
+
+// The bouquet handed up at the end of an encore; (x, y): where its stems stand.
+export function drawBouquet(ctx, x, y, s, theme, lean = -0.3) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(lean); ctx.lineJoin = 'round';
+  const line = Math.max(1, s * 0.035), paper = '#fffaf0';
+  const at = [[-0.62, -1.5], [0.6, -1.52], [0, -1.86], [-0.34, -1.72], [0.36, -1.74], [-0.24, -1.34], [0.28, -1.36]];
+  ctx.fillStyle = '#5b7a4c'; for (const a of [-0.62, -0.2, 0.25, 0.64]) { ctx.save(); ctx.translate(0, -s * 0.9); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0, -s * 0.72, s * 0.15, s * 0.46, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+  at.forEach(([dx, dy], i) => { ctx.save(); ctx.translate(dx * s, dy * s); ctx.rotate(dx * 0.7); drawBloom(ctx, s * 0.42, theme.flowers[i % theme.flowers.length]); ctx.restore(); });
+  ctx.fillStyle = paper; ctx.strokeStyle = theme.ui.accent; ctx.lineWidth = line;
+  ctx.beginPath(); ctx.moveTo(-s * 0.8, -s * 1.36); ctx.quadraticCurveTo(-s * 0.3, -s * 1.02, 0, -s * 1.2); ctx.quadraticCurveTo(s * 0.3, -s * 1.02, s * 0.8, -s * 1.36); ctx.lineTo(s * 0.13, -s * 0.34); ctx.lineTo(s * 0.3, 0); ctx.lineTo(-s * 0.3, 0); ctx.lineTo(-s * 0.13, -s * 0.34); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = theme.ui.accent; ctx.beginPath(); ctx.ellipse(0, -s * 0.34, s * 0.17, s * 0.075, 0, 0, TAU); ctx.fill();
+  for (const k of [-1, 1]) { ctx.beginPath(); ctx.ellipse(k * s * 0.2, -s * 0.38, s * 0.16, s * 0.09, -k * 0.4, 0, TAU); ctx.fill(); }
   ctx.restore();
 }
 

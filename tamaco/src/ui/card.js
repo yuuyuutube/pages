@@ -5,6 +5,7 @@ import { CharacterBody } from '../character/body.js';
 import { RANGES } from '../core/pitch.js';
 import { Encore } from './encore.js';
 import { bloomPaths } from './dom.js';
+import { rgba, dressOf } from '../render/kit.js';
 import { drawLogo, LOGO_RATIO } from '../render/logo.js';
 
 const W = 540, H = 675, SCALE = 2;
@@ -29,7 +30,7 @@ function write(ctx, font, s, y, px, color, { weight = 400, space = 0.05, glow = 
 export function drawCard({ theme, layout, take, piece }) {
   const { ctx, blob } = canvas(), u = theme.ui, v = take.verdict, body = new CharacterBody();
   for (let i = 0; i < 90; i++) body.update({ dtMs: 16, pitchNorm: 0.3, midi: 69, voiced: i > 20, mouth: 0.9 });
-  const pose = { ...body.pose(), eyes: 0 }, L = layout(W, H), live = theme.state;
+  const pose = { ...body.pose(), eyes: 0, dress: take.bis ? dressOf(theme) : null }, L = layout(W, H), live = theme.state;
   theme.state = live && { ...live };
   theme.draw(ctx, {
     w: W, h: H, t: 0, songMs: 0, chart: null, solo: true, narrow: true, touch: true, range: RANGES['g3-d6'], curve: 'semitone',
@@ -48,6 +49,7 @@ export function drawCard({ theme, layout, take, piece }) {
   if (v.points != null) text(String(v.points), 216, 32, u.ink, { weight: 500 });
   drawTake(ctx, take, { x: 34, y: v.points == null ? 200 : 240, w: W - 68, h: 92 }, u);
   drawLogo(ctx, { x: W - 112, y: H - 236, w: 138, colors: theme.logo });
+  if (take.bis) drawSeal(ctx, 88, H - 222, 40, u.font, u.accent, u.bg);
   return blob();
 }
 
@@ -74,7 +76,19 @@ export async function drawSongCard({ picture, ground, font, take, piece }) {
   drawTake(ctx, take, { x: 34, y: top + (v.points == null ? 190 : 250), w: W - 68, h: 74 }, { ink, dim: ink });
   const flat = { outlineOnly: true, paper: ground, headEdge: ink, lineWidth: 6, mouth: ink, mouthInner: ink, eye: ink, sprout: ink };
   drawLogo(ctx, { x: W / 2, y: H - 62, w: 54 * LOGO_RATIO, colors: { name: ink, cheer: ink, han: ink, head: flat } });
+  if (take.bis) drawSeal(ctx, W - 74, top - 6, 44, font, ink, ground);
   return blob();
+}
+
+// The 安可 stamp: pressed on a little askew, like the one on the result page.
+function drawSeal(ctx, x, y, r, font, ink, paper) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.21);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fillStyle = rgba(paper, 0.9); ctx.fill();
+  ctx.strokeStyle = ctx.fillStyle = ink; ctx.lineWidth = r * 0.075; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.84, 0, 7); ctx.lineWidth = r * 0.028; ctx.stroke();
+  ctx.font = `700 ${r * 0.66}px ${font}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('安可', 0, r * 0.04);
+  ctx.restore();
 }
 
 function drawBlooms(ctx, n, y, color, size = 22, gap = 5) {

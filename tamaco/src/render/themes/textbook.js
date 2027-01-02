@@ -17,6 +17,8 @@ export default {
     name: INK, cheer: RED, han: INK, trim: INK,
     head: { outlineOnly: true, paper: PAPER, headEdge: INK, lineWidth: 5, mouth: INK, mouthInner: INK, eye: INK, sprout: INK },
   },
+  curtain: { cloth: [[PAPER, '#ebe1c8', '#cfc6b0']], edge: INK, hem: RED, night: '#16203a', cry: PAPER },
+  crowd: { heads: [PAPER], stem: INK, edge: INK, seat: '#e4dac0', seatEdge: INK, line: true },
   layout(w, h) {
     const fig = { x: w * 0.36, y: h * 0.14, w: w * 0.58, h: h * 0.62 };
     return { fig, axis: { top: fig.y, bottom: fig.y + fig.h }, left: fig.x, right: fig.x + fig.w, nowX: fig.x + fig.w * 0.55, pxPerMs: fig.w / 6400, char: { x: w * 0.17, y: h * 0.8, s: Math.min(w, h) * 0.13 } };

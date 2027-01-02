@@ -1,7 +1,7 @@
 // A. GRAND CONCERT — a real recital hall. Gilded proscenium, velvet, one
 // warm follow-spot. The music runs as ivory ribbons along faint gilt staff
 // lines; nothing on stage jokes, so a sour note is entirely the player's.
-import { lane, guidePitches, notePath, traceRuns, strokeRuns, characterGeometry, drawCharacter, rgba, lerp, clamp, TAU } from '../kit.js';
+import { lane, guidePitches, notePath, traceRuns, strokeRuns, characterGeometry, drawCharacter, rgba, lerp, clamp, TAU, standOf } from '../kit.js';
 
 const GOLD = '#c9a45c', IVORY = '#f3ead6', VELVET = '#5a0f17', NIGHT = '#120a0b';
 const SERIF = '"Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif TC","Songti TC",Georgia,serif';
@@ -16,6 +16,8 @@ export default {
     name: ['#fbeab8', '#dcb866', '#b08038'], cheer: IVORY, han: IVORY, depth: '#4f3014', trim: GOLD,
     head: { head: '#efe6d6', headEdge: '#6b5636', mouth: '#3b1d1a', mouthInner: '#5c1d22', eye: '#1a1210', sprout: '#dcb866', shade: ivoryShade },
   },
+  curtain: { cloth: [['#a3202c', '#6e131d', '#2b060a']], hem: GOLD, night: '#0a0405', cry: IVORY },
+  crowd: { heads: ['#2c1a18', '#35211c', '#241514'], stem: '#1a0f0e', edge: '#b08d50', hand: '#7a5c3c', seat: '#1d0a0d', seatEdge: '#5a3a24' },
   layout(w, h) {
     const top = h * 0.13, bottom = h * 0.6;
     return { axis: { top, bottom }, left: w * 0.06, right: w * 0.97, nowX: w * 0.34, pxPerMs: w / 5200, char: { x: w * 0.2, y: h * 0.86, s: Math.min(w, h) * 0.13 } };
@@ -28,7 +30,7 @@ export default {
     back.addColorStop(0, '#2a1416'); back.addColorStop(1, NIGHT);
     ctx.fillStyle = back; ctx.fillRect(0, 0, w, h);
     // Stage floor
-    const floorY = h * 0.8;
+    const at = standOf(L), floorY = Math.min(h * 0.8, at.y - at.s * 0.3);
     const fl = ctx.createLinearGradient(0, floorY, 0, h); fl.addColorStop(0, '#3a2417'); fl.addColorStop(1, '#170d08');
     ctx.fillStyle = fl; ctx.fillRect(0, floorY, w, h - floorY);
     ctx.strokeStyle = 'rgba(255,220,170,0.05)'; ctx.lineWidth = 1;
@@ -40,7 +42,7 @@ export default {
     const spot = ctx.createRadialGradient(cx, cy, 0, cx, cy, h * 0.55);
     spot.addColorStop(0, `rgba(255,226,170,${0.32 * st.spot})`); spot.addColorStop(0.5, `rgba(255,210,150,${0.1 * st.spot})`); spot.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = spot; ctx.beginPath(); ctx.moveTo(cx - h * 0.06, 0); ctx.lineTo(cx + h * 0.06, 0); ctx.lineTo(cx + h * 0.42, h); ctx.lineTo(cx - h * 0.42, h); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = `rgba(255,230,190,${0.16 * st.spot})`; ctx.beginPath(); ctx.ellipse(cx, floorY + h * 0.06, h * 0.2, h * 0.035, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = `rgba(255,230,190,${0.16 * st.spot})`; ctx.beginPath(); ctx.ellipse(cx, Math.min(floorY + h * 0.06, at.y), h * 0.2, h * 0.035, 0, 0, TAU); ctx.fill();
 
     // Staff lines (scale tones) in faint gilt, with small italic names.
     ctx.font = `italic ${Math.round(h * 0.018)}px ${SERIF}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'right';

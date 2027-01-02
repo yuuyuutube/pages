@@ -47,7 +47,18 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .count.gone { transition: opacity .24s; opacity: 0; }
 @keyframes hit { from { transform: translate(-50%, -50%) scale(1.5, .4); opacity: 0; } 55% { transform: translate(-50%, -50%) scale(.95, 1.08); opacity: 1; } to { transform: translate(-50%, -50%); } }
 
+/* The announcement in front of the curtain */
+.bill { position: fixed; z-index: 2; left: 50%; top: 36%; transform: translate(-50%, -62%); white-space: nowrap; text-align: center; pointer-events: none; color: var(--cry); text-shadow: 0 0 14px var(--night), 0 0 3px var(--night); }
+.bill p { margin: 0; font-size: clamp(15px, 2.6vmin, 24px); letter-spacing: .22em; text-indent: .22em; opacity: 0; }
+.bill b { display: block; margin-top: .12em; padding-left: .3em; font-size: min(14vh, 11.5vw); line-height: 1.15; letter-spacing: .04em; font-weight: 700; visibility: hidden; }
+.bill.say p { opacity: 1; transition: opacity .35s; }
+.bill.name b { visibility: visible; animation: name .4s cubic-bezier(.2,.9,.3,1.25) both; }
+@keyframes name { from { transform: scale(1.4, .3); opacity: 0; } 55% { transform: scale(.96, 1.08); opacity: 1; } }
+.bill.over { opacity: 0; transition: opacity .25s; }
+
 /* Playing */
+.touch { animation: arrive .45s; }
+@keyframes arrive { from { opacity: 0; } }
 .hud { position: fixed; z-index: 3; top: calc(8px + var(--safe-t)); right: calc(12px + var(--safe-r)); display: flex; gap: 8px; }
 .hud .round { width: 44px; height: 44px; opacity: .8; }
 .hud .round:hover { opacity: 1; }
@@ -110,6 +121,23 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 @keyframes sung { 0% { transform: translateY(38vh) scale(.12, .03); } 55% { transform: translateY(-1vh) scale(1.08, .92); } 78% { transform: scale(.98, 1.04); } 100% { transform: none; } }
 @keyframes pop { from { transform: scale(.2) rotate(-50deg); } }
 @keyframes stamp { from { transform: rotate(-5deg) scale(2.2); opacity: 0; } }
+
+/* 安可: the button the hall is calling for, and the stamp afterwards */
+.encore .bis { flex-basis: 100%; display: flex; justify-content: center; padding-bottom: 8px; }
+.encore .acts:has(.bis) { flex-wrap: wrap; }
+.encore .bis .go { height: 60px; padding: 0 38px; font-size: 22px; font-weight: 700; letter-spacing: .12em; text-indent: .12em; border: 2px solid var(--bg); box-shadow: 0 0 0 2px var(--accent); animation: call 1.06s ease-out infinite, pop .4s cubic-bezier(.3,1.6,.5,1); }
+.encore .bis .go:active { animation: none; transform: scale(.95); }
+.encore .acts:has(.bis) [data-act="songs"] { background: var(--panel); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+@keyframes call { 0%, 100% { scale: 1; } 12% { scale: 1.07; } 34% { scale: 1; } 44% { scale: 1.05; } 70% { scale: 1; } }
+.encore .seal { position: absolute; left: calc(50% + min(24vw, 130px)); top: calc(100% - 26px); width: 74px; height: 74px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--accent); background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--accent); font-size: 24px; font-weight: 700; transform: rotate(-12deg); opacity: 0; }
+.encore .rank ~ .seal, .encore .tally:has(em) ~ .seal { top: calc(100% + 2px); }
+.encore .seal::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; border: 1px solid currentColor; }
+.encore.called .seal { opacity: 1; animation: seal .32s 1.25s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes seal { from { transform: rotate(-12deg) scale(2.6); opacity: 0; } }
+.encore.late .cap, .encore.late .acts { animation: late .5s .9s both; }
+.encore.late.called h2 { animation: none; }
+.encore.late.called .seal { animation-delay: 1.95s; }
+@keyframes late { from { opacity: 0; } }
 
 /* Song select */
 .picker .tabs { flex: none; display: flex; justify-content: center; gap: 4px; padding: 10px 14px 0; }
@@ -280,6 +308,7 @@ body:has(#wake:not([hidden])) .count { visibility: hidden; }
   .encore .go { padding: 0 13px; }
 }
 @media (max-width: 340px) { .encore .acts { gap: 4px; } .encore .round { width: 44px; height: 44px; } .encore .round .i { width: 18px; height: 18px; } .encore .round[data-act="save"] { height: 50px; } }
+@media (max-height: 640px) { .encore .bis { padding-bottom: 4px; } .encore .bis .go { height: 46px; padding: 0 30px; font-size: 18px; } .encore .seal { width: 64px; height: 64px; font-size: 20px; } }
 /* Phones on their side: the performer left, the words right. */
 @media (max-height: 499px) and (orientation: landscape) {
   .encore .cap { left: 46%; right: 5%; top: calc(7vh + var(--safe-t)); }

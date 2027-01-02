@@ -1,7 +1,7 @@
 // BRAVO! TAMACO 大聲樂家: the game. Wires adapters, engine, audio, character and art
 // directions to one flow of scenes:
 //
-//   title → songs (⇄ settings) → [the first lesson, once] → play (READY 3 2 1 START, then the piece)
+//   title → songs (⇄ settings) → [the first lesson, once] → play (curtain up, READY 3 2 1 START, then the piece)
 //         → encore (the curtain call, then what next) ⇄ replay
 //
 // A link to a shared replay (?r=…) opens on the encore of that take instead.
@@ -19,6 +19,7 @@ import { countInFromMs, countTimes, countLabel, resumeChart } from '../core/flow
 import { Lesson, lessonChart } from '../core/lesson.js';
 import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
 import { verdictOf, verdictFrom, highlightOf } from '../core/verdict.js';
+import { bisAfter, repriseChart, clapTimes, shoutPlan } from '../core/bis.js';
 import { Records } from '../core/records.js';
 import { Career } from '../core/career.js';
 import { Takes } from '../core/takes.js';
@@ -28,13 +29,17 @@ import { SoundGuard } from '../audio/guard.js';
 import { VOICES } from '../audio/voices.js';
 import { CharacterBody } from '../character/body.js';
 import { MouseAdapter, KeyboardAdapter, TouchAdapter, mockPlayerState, MOCK_STYLES } from '../input/adapters.js';
-import { clamp, lerp, ease } from '../render/kit.js';
+import { clamp, lerp, ease, dressOf } from '../render/kit.js';
 import { icon } from './icons.js';
 import { h, blooms, trapTab } from './dom.js';
 import { parseUrlOptions } from './url-options.js';
 import { SongPicker } from './picker.js';
 import { Settings } from './settings.js';
 import { Encore } from './encore.js';
+import { BisCall, walkOn, WALK_MS } from './bis.js';
+import { cryCalls } from '../core/cheer.js';
+import { Crowd } from './crowd.js';
+import { Entrance } from './entrance.js';
 import { Maw } from './maw.js';
 import { Coach, coachText } from './coach.js';
 import { ShareDialog } from './share.js';
@@ -128,6 +133,8 @@ let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
 let lesson = null; // { core, after, at }: the first lesson, while it is on
 let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, rank, saved, link }; guest and watched for a shared one
+let bis = null; // the encore being sung: { kind, id, back: the take it was earned with }; counts only in the play scene
+let walk = null; // when TAMACO started to walk back on for it
 let guest = null; // the shared take this visit opened with, until the player starts playing
 let held = null; // an interrupted whole piece: { stoppedMs }, until the player goes on
 let lead = null; // what the count-in leads to: the chart, or the bar an interrupted piece goes on from
@@ -142,7 +149,7 @@ function timeOf(perf) {
 }
 
 // The voice is the player's during a piece, and again once the curtain call is over.
-const playable = () => scene === 'play' || (scene === 'encore' && encore.done);
+const playable = () => (scene === 'play' && !entrance.on) || (scene === 'encore' && encore.done);
 bus.use(ev => sim.push(ev));
 bus.on(ev => { if (preview) return; if (ev.kind !== 'voice' || !ev.value || playable()) engine.handle(ev); });
 setInterval(() => { for (const ev of sim.pump(performance.now())) bus.inject(ev); }, 2);
@@ -171,7 +178,7 @@ function applyAudio() {
 function applyTheme() {
   theme = THEMES.find(t => t.id === (guest ? guest.log.meta.theme : S.theme)) || THEMES[0];
   const u = theme.ui, r = document.documentElement.style;
-  for (const [k, v] of Object.entries({ bg: u.bg, ink: u.ink, dim: u.dim, accent: u.accent, panel: u.panel, line: u.line, font: u.font })) r.setProperty(`--${k}`, v);
+  for (const [k, v] of Object.entries({ bg: u.bg, ink: u.ink, dim: u.dim, accent: u.accent, panel: u.panel, line: u.line, font: u.font, cry: theme.curtain.cry, night: theme.curtain.night })) r.setProperty(`--${k}`, v);
   document.querySelector('meta[name=theme-color]').content = u.bg;
   theme.state = null;
   resize();
@@ -213,6 +220,7 @@ window.addEventListener('keydown', e => {
   if (e.repeat || maw.busy || e.ctrlKey || e.metaKey || e.altKey) return;
   if (share.isOpen) { if (e.key === 'Escape') { e.preventDefault(); share.close(); } else trapTab($('share'), e); return; }
   if (!$('details').hidden) { if (e.key === 'Escape') { e.preventDefault(); hideDetails(); } else trapTab($('details'), e); return; }
+  if (entrance.on && ['Enter', ' '].includes(e.key)) { e.preventDefault(); entrance.skip(performance.now()); return; }
   if (scene === 'encore' && !encore.done) { if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); encore.skip(performance.now()); } return; }
   if (scene === 'encore') { const k = e.key.toLowerCase(); if (k === 'escape') toSongs(); else if (!last) return; else if (k === 'r') again(); else if (k === 'p') startReplay(last, 'encore'); }
   if (scene === 'replay' && e.key === 'Escape') { e.preventDefault(); endReplay(); }
@@ -231,7 +239,7 @@ function setScene(next, { glide = false } = {}) {
   $('endBtn').textContent = lesson ? '跳過' : '結束';
   $('count').textContent = '';
   if (next !== 'songs') { picker.close(); settings.close(); }
-  if (next !== 'encore') { $('encore').hidden = true; encore.stop(); body.setOutcome(null); }
+  if (next !== 'encore') { $('encore').hidden = true; encore.stop(); hall.end(); body.setOutcome(null); }
   hideDetails(); share.close();
   live = null;
   applyTouch();
@@ -295,7 +303,7 @@ guard.listen();
 let seqNo = 0; // a newer start / exit cancels one still loading
 // End whatever is sounding, without showing a result.
 function halt() {
-  seqNo++; hideToast(); stopPreview(); stopHum();
+  seqNo++; hideToast(); stopPreview(); stopHum(); entrance.stop();
   if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
@@ -316,28 +324,50 @@ async function toSongs(tab = 'songs') {
 }
 function toTitle() { if (maw.busy) return; halt(); nextTune(); wipe(() => { setScene('title'); $('title').focus(); }).then(startHum); }
 
+const entrance = new Entrance($('bill'), {
+  onName: () => { rig.applause(2, 2.2); body.setOutcome('fine'); body.squash.kick(3); },
+  onEnd: () => { if (!entrance.named) rig.hushApplause(); body.setOutcome(null); applyTouch(); },
+});
+$('stage').addEventListener('pointerdown', () => entrance.skip(performance.now()));
+
+// next: the encore to sing; starting over keeps the one that was being sung.
 const READY_MS = 1100;
-async function start({ mock = null, wiped = true } = {}) {
+async function start({ mock = null, wiped = true, next = scene === 'play' ? bis : null } = {}) {
   if (maw.busy) return;
-  if (!mock && !S.taught) { teach(() => start({ wiped: false })); return; }
+  if (!mock && !next && !S.taught) { teach(() => start({ wiped: false })); return; }
+  const comesBack = next && scene !== 'play' && !reduced.matches;
   halt();
   const seq = seqNo;
   try { await unlock(); } catch (e) { toast(e.message); return; }
   await songReady;
   if (seq !== seqNo) return;
+  // From song select, and after the lesson, the performer is announced; singing again only lifts the curtain.
+  const announced = !wiped || scene === 'songs' || scene === 'title' || !!guest;
+  let entered = null;
   const enter = () => {
+    const curtain = !comesBack && (scene !== 'play' || !wiped) && !reduced.matches;
     dropGuest();
-    chart = buildChart(S.challenge);
+    bis = next; walk = comesBack ? performance.now() + 350 : null; // waits in the wings while the scene opens
+    chart = buildChart(bis ? bis.id : S.challenge);
+    if (bis && bis.kind === 'reprise') { chart = repriseChart(chart, parseChallenge(bis.id).song.bis); rig.applauseBuffer(5, 6); }
+    if (bis) { hall.begin(); rig.warmShouts(shoutPlan(chart)); }
     demo = mock ? { style: MOCK_STYLES[mock], voiced: false } : null;
-    engine.setChart(chart, S.judge); applyModel(); setScene('play');
+    engine.setChart(chart, S.judge); applyModel();
+    if (chart.bis) engine.judge = null; // a present, not a test
+    if (curtain) entered = entrance.play(announced, performance.now());
+    setScene('play');
+    if (entrance.on) entrance.place(...scoreCentre()); // where READY will stand
+    if (curtain && announced) rig.drumroll(1.72); // up to the name
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   };
   if (scene === 'play' && wiped) enter(); else await wipe(enter);
-  const t0 = performance.now(); // READY is on screen from here
+  let t0 = walk ? walk + WALK_MS : performance.now(); // READY is on screen from here
+  if (entered) entered.then(() => { t0 = performance.now(); }); // or from the end of the announcement
   if (chart.audio.type === 'backing') {
     try { await rig.load(chart.audio.url); }
     catch { toast('伴奏讀不到，改用節拍器'); chart.audio = { type: 'metronome', beats: Math.ceil(chart.playToMs / chart.beatMs) }; }
   }
+  await entered;
   if (chart.kind !== 'free') await new Promise(r => setTimeout(r, Math.max(0, READY_MS - (performance.now() - t0))));
   if (seq !== seqNo || scene !== 'play') return;
   if (chart.kind === 'free') freeStart = performance.now();
@@ -362,7 +392,7 @@ async function teach(after) {
   if (next.type === 'backing') rig.load(next.url).catch(() => {}); // meanwhile; start() tells if it fails
   await wipe(() => {
     dropGuest();
-    chart = lessonChart(); demo = null;
+    chart = lessonChart(); demo = bis = walk = null;
     lesson = { after, at: null, core: new Lesson(chart, { onPhrase: lessonBeats }) };
     engine.setChart(chart, S.judge); applyModel(); engine.trail = []; setScene('play');
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
@@ -380,6 +410,8 @@ function countIn(to) {
   lead = to;
   const zero = rig.startSong({ fromMs: countInFromMs(to), audioFromMs: to.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
   if (chart.audio.type === 'backing') rig.countIn(countTimes(to), zero);
+  if (chart.bis) rig.clapAlong(clapTimes(to), zero);
+  if (bis) { const plan = shoutPlan(chart).filter(c => c.ms >= to.playFromMs); rig.shoutAlong(plan, zero); hall.follow(plan); }
 }
 // On with an interrupted piece, from a bar line a few seconds before it stopped.
 async function goOn() {
@@ -399,26 +431,47 @@ async function goOn() {
 function finish() {
   const wasDemo = !!demo, played = chart, out = halt();
   if (wasDemo || !out || !out.log.frames.t.length) { toSongs(); return; }
+  if (bis && bis.kind === 'reprise') { endReprise(); return; }
   const verdict = verdictOf(out.result, out.log, played, career.recent);
   const isNew = out.result ? records.submit(played.challenge, verdict) : false;
   const rank = out.result ? career.add(verdict) : null; // free play has no flowers
-  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic, isNew, rank, saved: false };
+  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic, isNew, rank, saved: false, bis };
   showEncore(false);
 }
-function leavePlay() { if (scene === 'play' && chart.kind === 'free' && running) finish(); else toSongs(); }
+// After the reprise: back to the result it was earned with, which keeps its
+// score, its replay and its record. It gets the stamp and all those flowers.
+function endReprise() {
+  const take = last = bis.back, now = performance.now();
+  for (let i = 0; i < 5; i++) hall.flights.push(now + i * 110); // the last armful
+  if (hall.flights.length >= (take.pile || 0)) take.pile = hall.flights.length;
+  take.bis = { kind: 'reprise' };
+  chart = take.chart; applyModel();
+  showEncore(false, hall.flights);
+}
+// Leaving an encore half-way leads back to the result too.
+function quit() {
+  if (scene !== 'play' || !bis) { toSongs(); return; }
+  if (maw.busy) return;
+  const take = bis.back;
+  halt();
+  wipe(() => { last = take; chart = take.chart; applyModel(); showEncore(true); });
+}
+function leavePlay() { if (scene === 'play' && chart.kind === 'free' && running) finish(); else quit(); }
 
 // ── Encore ────────────────────────────────────────────────────────────────
 const encore = new Encore({
   rig,
   onBloom: (i, silent) => { const b = $('encore').querySelectorAll('.blooms i')[i]; if (b) b.classList.add('on'); if (!silent) body.squash.kick(1.4); },
   onBreath: () => $('encore').classList.add('waiting'),
-  onAward: silent => { $('encore').classList.add('called'); body.setOutcome(last.verdict.flowers >= 4 ? 'bravo' : 'fine'); if (silent) body.outcomeT = 9; },
-  onDone: () => { $('encore').classList.add('done'); $('encore').querySelector('.go').focus({ preventScroll: true }); },
+  onAward: silent => { $('encore').classList.add('called'); body.setOutcome(last.verdict.flowers >= 4 ? 'bravo' : 'fine'); if (silent) body.outcomeT = 9; else if (last.bis) setTimeout(() => rig.thud(2), 1250); }, // the stamp
+  onDone: silent => { $('encore').classList.add('done'); $('encore').querySelector('.go').focus({ preventScroll: true }); const next = bisAfter(last); if (next) hall.offer($('encore'), next, { again: silent, afterMs: encore.crowd.cheer.lone ? 900 : encore.cheerAt + encore.crowd.cheer.sec * 1000 - performance.now() - 300 }); },
 });
-function showEncore(instant) {
+const hall = new BisCall({ rig, body, onPress: next => start({ next: { ...next, back: last } }) });
+function showEncore(instant, flights = null) {
   const { verdict: v, chart: c } = last, box = $('encore');
+  hall.end();
   setScene('encore', { glide: !instant });
-  box.className = 'encore'; box.hidden = false;
+  box.className = flights ? 'encore late' : 'encore'; box.hidden = false;
   const act = (name, ic, label, fn) => h('button', { class: 'round', 'data-act': name, html: `${icon(ic)}<small>${label}</small>`, onclick: fn });
   const shareBtn = act('share', 'share', '分享', openShare), replayBtn = act('replay', 'ear', '重播', () => startReplay(last, 'encore'));
   const go = (name, label, fn) => h('button', { class: 'go', 'data-act': name, onclick: fn }, label);
@@ -436,17 +489,23 @@ function showEncore(instant) {
       h('h2', {}, v.award),
       h('p', { class: 'remark' }, v.remark),
       v.points == null ? null : h('div', { class: 'tally' }, h('span', { html: blooms(0) }), h('b', {}, String(v.points)), last.isNew ? h('em', {}, '新紀錄') : null),
-      last.rank ? rankLine(last.rank) : null),
+      last.rank ? rankLine(last.rank) : null,
+      last.bis ? h('b', { class: 'seal' }, '安可') : null),
     h('div', { class: 'acts' }, acts));
   if (last.saved) box.querySelector('[data-act="save"]').disabled = true;
-  encore.start(last, performance.now(), { instant: instant || reduced.matches });
+  encore.start(last, performance.now(), { instant: instant || reduced.matches, flights, crowd: new Crowd(flights ? 5 : v.flowers) });
+  if (flights) { encore.cheerAt = performance.now() + 250; rig.applause(5, 6); rig.callOut(cryCalls(encore.crowd.cheer).map(c => ({ ...c, at: c.at + 0.25 }))); body.setOutcome('bravo'); setTimeout(() => { if (scene === 'encore') rig.thud(2); }, 1950); }
 }
 $('stage').addEventListener('pointerdown', () => { if (scene === 'encore' && !encore.done && performance.now() - encore.t0 > 350) encore.skip(performance.now()); });
 
 // The career rank under the result; a take that raised it says so.
 const rankLine = r => h('p', { class: `rank${r.up ? ' up' : ''}` }, r.up ? '晉升　' : null, h('b', {}, r.name), r.up || !r.next ? null : `　再 ${r.toNext} 朵花升${r.next}`);
 const pieceName = c => { const p = parseChallenge(c.challenge); return p ? `${p.song.title}　${p.length.id === 'whole' ? `${p.length.label}・` : ''}${p.level.label}` : c.title; };
-function again() { if (last.guest) pickChallenge(last.chart.challenge); start(); }
+function again() {
+  const id = last.chart.challenge;
+  if (last.guest) pickChallenge(id);
+  start(last.bis && id !== S.challenge ? { next: { kind: 'whole', id, back: last } } : {}); // a whole piece that came as an encore
+}
 
 // ── Sharing ───────────────────────────────────────────────────────────────
 const share = new ShareDialog($('share'));
@@ -568,10 +627,11 @@ function mix(a, b, u) {
   if (Array.isArray(a)) return a.map((x, i) => mix(x, b[i], u));
   return Object.fromEntries(Object.keys(b).map(k => [k, mix(a[k], b[k], u)]));
 }
-function layoutNow() {
+function layoutNow() { const out = sceneLayout(); out.stand = { ...out.char }; return out; }
+function sceneLayout() {
   const base = theme.layout(W, H);
   if (scene === 'title') return soloLayout(base, W, H, H > W ? { size: Math.min(0.94, H * 0.13 / Math.min(W * 0.29, H * 0.2)), floor: 0.82 } : { size: 0.62, floor: 0.83 }); // leaves the sky to the logo
-  if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79, floor: H > W && W <= 720 ? 0.74 : 0.82 }); // leaves the sky to the award
+  if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79 - (H > W && H < 700 ? 0.15 * hall.rise(performance.now()) : 0), floor: (H > W && W <= 720 ? 0.7 : 0.82) - (W > H && H < 500 ? 0 : (H < 700 ? 0.095 : 0.055) * hall.rise(performance.now())) }); // leaves the sky to the award, and room for the house
   if (scene === 'songs') return soloLayout(base, W, H, W > 1000 ? { x: (W - 680) / 4 + W * 0.02, size: 0.62 } : {});
   return document.body.classList.contains('touchmode') ? touchLayout(base, W, H, S.hand === 'left') : base;
 }
@@ -596,7 +656,7 @@ function touchLayout(b, w, h2, left) {
 }
 // Middle of the score, where the count-in stands.
 function scoreCentre() {
-  const p = L.lcd || L.fig || L.mon;
+  const L = layoutNow(), p = L.lcd || L.fig || L.mon; // where the score will be, also while the camera moves
   return [p ? p.x + p.w / 2 : L.vp ? (L.frame.x + L.vp[0]) / 2 : (L.left + L.right) / 2, (L.axis.top + L.axis.bottom) / 2];
 }
 function resize() {
@@ -618,6 +678,7 @@ function tick() {
   if (lesson) { driveLesson(now); return; }
   // While the performer sings on its own, the hand must not move its pitch.
   if (scene !== 'encore' || (encore.done && now > (encore.singUntil || 0))) { snap = engine.frame(now); live = snap.live; }
+  if (running && chart.bis && snap.songMs != null && snap.songMs >= chart.notes[0].startMs - 200) hall.sing(now, snap);
   if (running && chart.kind !== 'free' && snap.songMs != null && snap.songMs >= chart.playToMs) finish();
 }
 
@@ -627,12 +688,16 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = now - lastFrame; lastFrame = now;
   if (camera) { const u = clamp((now - camera.t0) / 1150, 0, 1); L = mix(camera.from, layoutNow(), ease(u)); if (u >= 1) camera = null; } else L = layoutNow();
+  if (walk) { const char = walkOn(now - walk, L.char, W); if (char) L = { ...L, char }; else { walk = null; body.setOutcome('fine'); } } // there: a small bow
   if (!snap) snap = engine.frame(now);
-  encore.update(now);
+  encore.update(now); if (encore.crowd) encore.crowd.calling = hall.hands(now);
+  if (scene === 'encore') rig.softenBis(share.isOpen || !$('details').hidden);
+  entrance.update(now);
   const showChart = chart.kind !== 'free' && (scene === 'play' || scene === 'replay' || (scene === 'encore' && camera));
   const heard = rig.clock && rig.clock.running ? rig.clock.heardMs(now) : null;
   let player = { position: snap.position, midi: snap.midi, voiced: snap.voiced, mouth: snap.mouth, cents: snap.cents, targetMidi: snap.targetMidi }, trail = [], viewMs = now - freeStart;
   if (scene === 'play') {
+    if (entrance.on) player = entrance.player(now);
     if (running || lesson) trail = engine.trail;
     if (lesson) { viewMs = lesson.core.ms; player.cents = null; }
     else if (chart.kind !== 'free') viewMs = heard ?? (held ? held.stoppedMs : countInFromMs(lead || chart));
@@ -663,6 +728,7 @@ function frame(now) {
   const pose = body.update({ dtMs: dt, pitchNorm: player.position, midi: player.midi, voiced: player.voiced, mouth: player.mouth });
   stun += ((player.frozen ? 1 : 0) - stun) * Math.min(1, dt / 70);
   pose.tilt += 0.24 * stun;
+  if (scene === 'play' ? bis && !lesson : ['encore', 'replay'].includes(scene) && last && last.bis) pose.dress = dressOf(theme); // dressed for the encore
   if (player.frozen) { pose.mouth = 0.16; pose.eyes = 0; } // head to one side, mouth still open, not blinking
   const result = scene === 'replay' ? replay && replay.take.result : scene === 'encore' && last ? last.result : null;
   theme.draw(ctx, {
@@ -672,7 +738,11 @@ function frame(now) {
     peek: lesson ? k => lesson.core.peek(k) : scene === 'play' && engine.judge ? k => engine.judge.peek(k) : result ? k => result.results[k] : null,
   }, L);
   if (scene === 'title') drawLogo(ctx, { ...logoBox(), colors: theme.logo, pose: reduced.matches ? null : pose });
+  if (scene === 'encore') hall.draw(ctx, now, W, H, L, theme);
   if (encore.on) encore.draw(ctx, now, W, H, L, theme);
+  if (scene === 'play' && bis) hall.drawShouts(ctx, now, heard, W, H, L, theme);
+  if (scene === 'play' && chart.bis) hall.flights.forEach((t, i) => encore.drawPiled(ctx, i, now - t, W, H, L, theme));
+  entrance.draw(ctx, now, W, H, L, theme);
   updateCount(heard);
   updateCoach(now);
   updateProgress();
@@ -683,14 +753,14 @@ function frame(now) {
 let countTimer = 0;
 function updateCount(heard) {
   const el = $('count');
-  if (scene !== 'play' || lesson) return;
-  const label = countLabel(lead || chart, running || heard != null ? heard : null);
+  if (scene !== 'play' || lesson || walk || entrance.on) return;
+  const call = countLabel(lead || chart, running || heard != null ? heard : null), label = call === 'READY' && chart.bis ? '盡情唱！' : call;
   if (label) { clearTimeout(countTimer); countTimer = 0; }
   if (label && el.textContent !== label) {
     const [cx, cy] = scoreCentre(); el.style.left = `${cx}px`; el.style.top = `${cy}px`;
     el.textContent = label; el.className = `count ${label.length > 1 ? 'word' : ''}`;
     void el.offsetWidth; el.classList.add('hit');
-    if (label !== 'READY') body.squash.kick(-1.8);
+    if (call !== 'READY') body.squash.kick(-1.8);
   } else if (!label && el.textContent && !countTimer) { el.classList.add('gone'); countTimer = setTimeout(() => { el.textContent = ''; countTimer = 0; }, 260); }
 }
 function updateProgress() {
@@ -747,7 +817,7 @@ function driveDemo(now) {
 const coarse = window.matchMedia('(pointer: coarse)').matches;
 function applyTouch() {
   const on = S.touch === 'on' || (S.touch === 'auto' && coarse);
-  $('touchLayer').hidden = !on || scene !== 'play' || !!demo;
+  $('touchLayer').hidden = !on || scene !== 'play' || !!demo || entrance.on;
   $('touchLayer').className = `touch ${S.hand === 'left' ? 'left' : ''}`;
   document.body.classList.toggle('touchmode', on);
   updateTouchHints();
@@ -777,7 +847,7 @@ function updateTouchMarks(player) {
 // ── Title, HUD, song select ───────────────────────────────────────────────
 $('restartBtn').innerHTML = icon('restart'); $('exitBtn').innerHTML = icon('close');
 $('restartBtn').onclick = () => { $('restartBtn').blur(); start({ mock: demo && S.mock }); };
-$('exitBtn').onclick = () => { $('exitBtn').blur(); if (scene === 'replay') endReplay(); else toSongs(); };
+$('exitBtn').onclick = () => { $('exitBtn').blur(); if (scene === 'replay') endReplay(); else quit(); };
 $('endBtn').onclick = () => { if (lesson) endLesson(); else if (running) finish(); };
 
 const title = $('title');
@@ -980,7 +1050,7 @@ function hideToast() { clearTimeout(toastTimer); if (toastEl) { toastEl.remove()
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   engine.releaseAll();
-  if (scene === 'play') { if (hold()) { if (!waking()) showWake(); } else if (!maw.busy) toSongs(); } else if (scene === 'replay') endReplay(); else if (scene === 'encore') encore.skip(performance.now(), true);
+  if (scene === 'play') { if (hold()) { if (!waking()) showWake(); } else if (!maw.busy) quit(); } else if (scene === 'replay') endReplay(); else if (scene === 'encore') { encore.skip(performance.now(), true); hall.hush(); }
 });
 window.addEventListener('blur', () => engine.releaseAll());
 
@@ -991,4 +1061,4 @@ songReady.then(() => { list = programme(new Date(), s => (songData.has(s.id) ? b
 if (URLOPT.replay) openGuest(URLOPT.replay); else askForSound(); // a shared replay opens the sound with its own button
 setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get lesson() { return lesson && lesson.core; }, teach, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), openGuest, setChallenge: pickChallenge, set: setSetting };
+window.__otama = { engine, rig, guard, bus, sim, body, encore, entrance, records, takes, picker, settings, maw, hall, get bis() { return bis; }, get scene() { return scene; }, get running() { return running; }, get lesson() { return lesson && lesson.core; }, teach, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), openGuest, setChallenge: pickChallenge, set: setSetting };

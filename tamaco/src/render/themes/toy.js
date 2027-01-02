@@ -16,6 +16,9 @@ export default {
     name: CREAM, cheer: YEL, han: CREAM, depth: NAVY, rim: NAVY, trim: YEL,
     head: { head: YEL, headEdge: NAVY, lineWidth: 5, mouth: NAVY, mouthInner: RED, eye: NAVY, cheek: 'rgba(226,65,43,0.35)', sprout: '#3f9a5b', gloss: true },
   },
+  curtain: { cloth: [['#3a4a8c', '#26336b', '#151d42'], ['#fffaf0', CREAM, '#cfc4ae']], hem: YEL, way: 'up', night: '#141a38', cry: CREAM,
+    box: (w, h) => { const m = Math.min(w, h) * 0.03; return { x: m, y: m, w: w - 2 * m, h: h - 2 * m, r: m * 1.6 }; } },
+  crowd: { heads: [YEL, CREAM, '#8fc9a0', '#f2a08e'], stem: NAVY, edge: NAVY, seat: '#2f3d78', seatEdge: '#141b3c', line: true },
   layout(w, h) {
     const lcd = { x: w * 0.36, y: h * 0.12, w: w * 0.58, h: h * 0.56 };
     return { lcd, axis: { top: lcd.y + 14, bottom: lcd.y + lcd.h - 14 }, left: lcd.x + 10, right: lcd.x + lcd.w - 10, nowX: lcd.x + lcd.w * 0.3, pxPerMs: lcd.w / 4200, char: { x: w * 0.18, y: h * 0.8, s: Math.min(w, h) * 0.15 } };
