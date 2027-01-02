@@ -1,4 +1,4 @@
-// OTAMA VIRTUOSO: the game. Wires adapters, engine, audio, character and art
+// BRAVO! TAMACO 大聲樂家: the game. Wires adapters, engine, audio, character and art
 // directions to one flow of scenes:
 //
 //   title → songs (⇄ settings) → play (READY 3 2 1 START, then the piece)
@@ -43,13 +43,14 @@ import toy from '../render/themes/toy.js';
 import textbook from '../render/themes/textbook.js';
 import arthouse from '../render/themes/arthouse.js';
 import television from '../render/themes/television.js';
+import { drawLogo, LOGO_RATIO } from '../render/logo.js';
 
 
 const THEMES = [concert, toy, textbook, arthouse, television];
 // Song Packages, relative to the page. In the repository this is the shared
 // ../songs/ folder; a deployment may point the meta tag at its own copy.
 const SONG_BASE = new URL((document.querySelector('meta[name="otama-song-base"]') || {}).content || '../songs/', document.baseURI);
-const STORE = 'otama-virtuoso:settings:v1';
+const STORE = 'bravo-tamaco:settings:v1';
 const $ = id => document.getElementById(id);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -411,7 +412,7 @@ async function openShare() {
   const take = last, piece = pieceName(take.chart), font = theme.ui.font, blob = await drawCard({ theme, take, piece, layout: (w, h2) => soloLayout(theme.layout(w, h2), w, h2, { size: 0.72, floor: 0.9 }) });
   if (scene !== 'encore' || last !== take || share.isOpen) return;
   const p = parseChallenge(take.chart.challenge), song = p ? p.song.id : take.chart.challenge;
-  const name = `otama-${song}${take.verdict.points == null ? '' : `-${take.verdict.points}`}`;
+  const name = `bravo-tamaco-${song}${take.verdict.points == null ? '' : `-${take.verdict.points}`}`;
   const pictures = [{ id: 'stage', label: '舞台', name: `${name}.png`, blob }];
   // Exercises have no picture of their own; somebody else's take is passed on as a link only.
   if (p && !take.guest) pictures.push({ id: 'song', label: '歌曲插畫', name: `${name}-song.png`, thumb: songPicture(p.song), blob: () => drawSongCard({ picture: songPicture(p.song), ground: p.song.ground, font, take, piece }) });
@@ -513,6 +514,13 @@ function soloLayout(base, w, h2, { x = null, size = 1, floor = 0.8 } = {}) {
   if (base.scr) out.scr = { x: 12, y: 12, w: w - 24, h: h2 - 24 };
   return out;
 }
+// The logo fills the sky over the performer; on a phone held sideways it stands beside.
+function logoBox() {
+  if (W > H && H < 500) { const w = Math.min(W * 0.52, H * 0.58 * LOGO_RATIO); return { x: W * 0.63, y: H * 0.44 - w / LOGO_RATIO / 2, w }; }
+  const top = H * (H > W ? 0.1 : 0.095), { y, s } = L.char;
+  const room = y - s * 3.25 - top, w = Math.min(W * (W < 600 ? 0.84 : 0.7), room * LOGO_RATIO, 860);
+  return { x: W / 2, y: top + Math.max(0, room - w / LOGO_RATIO) * 0.45, w };
+}
 function mix(a, b, u) {
   if (typeof a === 'number') return lerp(a, b, u);
   if (Array.isArray(a)) return a.map((x, i) => mix(x, b[i], u));
@@ -520,7 +528,7 @@ function mix(a, b, u) {
 }
 function layoutNow() {
   const base = theme.layout(W, H);
-  if (scene === 'title') return soloLayout(base, W, H);
+  if (scene === 'title') return soloLayout(base, W, H, H > W ? { size: Math.min(0.94, H * 0.13 / Math.min(W * 0.29, H * 0.2)), floor: 0.82 } : { size: 0.62, floor: 0.83 }); // leaves the sky to the logo
   if (scene === 'encore') return soloLayout(base, W, H, { size: 0.79, floor: H > W && W <= 720 ? 0.74 : 0.82 }); // leaves the sky to the award
   if (scene === 'songs') return soloLayout(base, W, H, W > 1000 ? { x: (W - 680) / 4 + W * 0.02, size: 0.62 } : {});
   return document.body.classList.contains('touchmode') ? touchLayout(base, W, H, S.hand === 'left') : base;
@@ -619,6 +627,7 @@ function frame(now) {
     title: scene === 'play' || scene === 'replay' ? chart.title : '',
     peek: scene === 'play' && engine.judge ? k => engine.judge.peek(k) : result ? k => result.results[k] : null,
   }, L);
+  if (scene === 'title') drawLogo(ctx, { ...logoBox(), colors: theme.logo, pose: reduced.matches ? null : pose });
   if (encore.on) encore.draw(ctx, now, W, H, L, theme);
   updateCount(heard);
   updateProgress();
@@ -884,7 +893,7 @@ function drawGraph(cv, res) {
 function downloadLog() {
   const lastLog = last.log;
   const blob = new Blob([JSON.stringify(lastLog)], { type: 'application/json' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: `otama-${lastLog.meta.chart}-${Date.now()}.json` });
+  const a = h('a', { href: URL.createObjectURL(blob), download: `bravo-tamaco-${lastLog.meta.chart}-${Date.now()}.json` });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 

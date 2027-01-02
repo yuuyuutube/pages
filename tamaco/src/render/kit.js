@@ -126,7 +126,14 @@ export function drawCharacter(ctx, g, st) {
     ctx.lineWidth = g.stemW; ctx.strokeStyle = st.headEdge; stem();
     ctx.lineWidth = Math.max(0.5, g.stemW - st.lineWidth * 2); ctx.strokeStyle = st.paper; stem();
   } else { stem(); if (st.stemEdge) { ctx.lineWidth = g.stemW; ctx.strokeStyle = st.stem; stem(); } }
-  // Head
+  drawHead(ctx, g, st);
+  ctx.restore();
+}
+
+// The head alone, at g.head; also the O of the logo (render/logo.js).
+export function drawHead(ctx, g, st) {
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.translate(g.head[0], g.head[1]); ctx.rotate(g.headAng);
   // Sprout (secondary motion)
   ctx.save(); ctx.translate(0, -g.ry * 0.96); ctx.rotate(g.sprout);

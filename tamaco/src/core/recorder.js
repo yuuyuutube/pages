@@ -1,6 +1,6 @@
 // Structured performance log. Stores derived control data, not audio, so a
 // take can be re-synthesized, analysed or re-judged later.
-export const LOG_FORMAT = 'otama-virtuoso.performance';
+export const LOG_FORMAT = 'bravo-tamaco.performance';
 export const LOG_VERSION = 1;
 
 const r = (x, d) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d);
@@ -47,7 +47,7 @@ export class PerformanceRecorder {
 // Read a log back (own format only). Returns { frames, events, meta } or throws.
 export function parseLog(json) {
   const log = typeof json === 'string' ? JSON.parse(json) : json;
-  if (!log || log.format !== LOG_FORMAT || log.version !== LOG_VERSION) throw new Error('不是 OTAMA VIRTUOSO 的演奏紀錄（format/version 不符）');
+  if (!log || log.format !== LOG_FORMAT || log.version !== LOG_VERSION) throw new Error('不是 BRAVO! TAMACO 的演奏紀錄（format/version 不符）');
   const f = log.frames, n = f && f.t && f.t.length;
   if (!n) throw new Error('紀錄沒有任何影格');
   for (const k of ['pos', 'midi', 'v', 'mouth', 'target', 'cents']) if (!Array.isArray(f[k]) || f[k].length !== n) throw new Error(`frames.${k} 長度不符`);

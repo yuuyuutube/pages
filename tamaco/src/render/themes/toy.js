@@ -12,6 +12,10 @@ export default {
   ui: { bg: '#f6efe2', ink: '#1f2a5a', dim: '#6b6f86', accent: '#e2412b', panel: 'rgba(250,246,238,0.96)', line: 'rgba(31,42,90,0.16)', font: ROUND },
   voice: 'rubber', reverb: 0.5,
   cast: { head: YEL, mouth: NAVY, eye: NAVY }, flowers: [CREAM, NAVY, '#3f9a5b', YEL],
+  logo: {
+    name: CREAM, cheer: YEL, han: CREAM, depth: NAVY, rim: NAVY, trim: YEL,
+    head: { head: YEL, headEdge: NAVY, lineWidth: 5, mouth: NAVY, mouthInner: RED, eye: NAVY, cheek: 'rgba(226,65,43,0.35)', sprout: '#3f9a5b', gloss: true },
+  },
   layout(w, h) {
     const lcd = { x: w * 0.36, y: h * 0.12, w: w * 0.58, h: h * 0.56 };
     return { lcd, axis: { top: lcd.y + 14, bottom: lcd.y + lcd.h - 14 }, left: lcd.x + 10, right: lcd.x + lcd.w - 10, nowX: lcd.x + lcd.w * 0.3, pxPerMs: lcd.w / 4200, char: { x: w * 0.18, y: h * 0.8, s: Math.min(w, h) * 0.15 } };

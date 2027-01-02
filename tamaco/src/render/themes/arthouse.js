@@ -14,6 +14,10 @@ export default {
   ui: { bg: '#ebe9e4', ink: '#2b2b2b', dim: '#8a8780', accent: '#2b2b2b', panel: 'rgba(240,238,233,0.97)', line: 'rgba(43,43,43,0.14)', font: SANS },
   voice: 'tama', reverb: 1.1,
   cast: { head: PLASTER, mouth: '#4a4741', eye: '#55524b' }, flowers: ['#c23b22', CHAR, '#8a8780', '#d9a441'],
+  logo: {
+    name: CHAR, cheer: '#c23b22', han: CHAR, trim: CHAR,
+    head: { head: PLASTER, headEdge: '#a9a59a', lineWidth: 2, mouth: '#4a4741', mouthInner: '#4a4741', eye: '#4a4741', sprout: '#a9a59a', shade: plasterShade },
+  },
   layout(w, h) {
     const frame = { x: w * 0.46, y: h * 0.12, w: w * 0.06, h: h * 0.64 };
     return { frame, vp: [w * 0.86, h * 0.42], axis: { top: frame.y, bottom: frame.y + frame.h }, left: w * 0.3, right: w * 0.46, nowX: frame.x + frame.w / 2, pxPerMs: w * 0.14 / 4000, char: { x: w * 0.18, y: h * 0.7, s: Math.min(w, h) * 0.14 } };
@@ -78,7 +82,7 @@ export default {
     ctx.fillStyle = 'rgba(0,0,0,0.06)'; ctx.fillRect(c.x + pw * 0.3, c.y, pw * 0.2, ph);
     drawCharacter(ctx, g, {
       stem: '#e5e2da', stemEdge: '#bdb9ae', head: PLASTER, headEdge: '#bdb9ae', lineWidth: 1, foot: '#e5e2da', mouth: '#6a665e', mouthInner: '#4a4741', eye: '#55524b', sprout: '#bdb9ae',
-      shade: (cc, gg) => { const r = cc.createLinearGradient(-gg.rx, -gg.ry, gg.rx, gg.ry); r.addColorStop(0, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(120,110,95,0.28)'); cc.fillStyle = r; cc.beginPath(); cc.ellipse(0, 0, gg.rx, gg.ry, 0, 0, TAU); cc.fill(); },
+      shade: plasterShade,
     });
     if (vm.solo || vm.touch) return;
     // Museum label
@@ -92,3 +96,9 @@ export default {
     if (vm.countdown > 0) { ctx.fillStyle = CHAR; ctx.font = `200 ${Math.round(h * 0.08)}px ${SANS}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(vm.countdown), vx - w * 0.12, vy); }
   },
 };
+
+function plasterShade(c, g) {
+  const r = c.createLinearGradient(-g.rx, -g.ry, g.rx, g.ry);
+  r.addColorStop(0, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(120,110,95,0.28)');
+  c.fillStyle = r; c.beginPath(); c.ellipse(0, 0, g.rx, g.ry, 0, 0, TAU); c.fill();
+}

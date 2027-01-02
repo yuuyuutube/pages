@@ -12,6 +12,10 @@ export default {
   ui: { bg: '#141210', ink: '#f0dfb8', dim: '#a8977a', accent: '#e0782f', panel: 'rgba(28,24,20,0.95)', line: 'rgba(240,223,184,0.18)', font: COND },
   voice: 'tama', reverb: 0.6,
   cast: { head: CREAMY, mouth: '#1d1a17', eye: '#1d1a17' }, flowers: ['#f0dfb8', '#b23a2a', TEAL, ORANGE],
+  logo: {
+    name: CREAMY, cheer: ORANGE, han: CREAMY, depth: '#b2561c', rim: '#1d1a17', trim: ORANGE,
+    head: { head: CREAMY, headEdge: '#1d1a17', lineWidth: 4, mouth: '#1d1a17', mouthInner: '#5a1d14', eye: '#1d1a17', sprout: '#4fa59f' },
+  },
   layout(w, h) {
     const sh = Math.min(h * 0.9, w * 0.9 * 0.75), sw = sh / 0.75;
     const scr = { x: (w - sw) / 2, y: (h - sh) / 2, w: sw, h: sh };

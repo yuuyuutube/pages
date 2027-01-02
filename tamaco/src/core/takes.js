@@ -1,6 +1,6 @@
 // Saved performances, on this device (IndexedDB). Where that is unavailable
 // the takes last for this visit, and `persistent` says so.
-const DB = 'otama-virtuoso', STORE = 'takes';
+const DB = 'bravo-tamaco', STORE = 'takes';
 const wrap = req => new Promise((ok, no) => { req.onsuccess = () => ok(req.result); req.onerror = () => no(req.error); });
 
 export class Takes {

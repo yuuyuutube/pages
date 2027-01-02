@@ -5,6 +5,7 @@ import { CharacterBody } from '../character/body.js';
 import { RANGES } from '../core/pitch.js';
 import { Encore } from './encore.js';
 import { bloomPaths } from './dom.js';
+import { drawLogo, LOGO_RATIO } from '../render/logo.js';
 
 const W = 540, H = 675, SCALE = 2;
 
@@ -46,6 +47,7 @@ export function drawCard({ theme, layout, take, piece }) {
   text(v.remark, 172, 17, u.ink);
   if (v.points != null) text(String(v.points), 216, 32, u.ink, { weight: 500 });
   drawTake(ctx, take, { x: 34, y: v.points == null ? 200 : 240, w: W - 68, h: 92 }, u);
+  drawLogo(ctx, { x: W - 112, y: H - 236, w: 138, colors: theme.logo });
   return blob();
 }
 
@@ -69,7 +71,9 @@ export async function drawSongCard({ picture, ground, font, take, piece }) {
   text(v.award, 112, 54, { weight: 600 });
   text(v.remark, 148, 17);
   if (v.points != null) { text(String(v.points), 200, 36, { weight: 500 }); drawBlooms(ctx, v.flowers, top + 214, ink); }
-  drawTake(ctx, take, { x: 34, y: top + (v.points == null ? 190 : 258), w: W - 68, h: 92 }, { ink, dim: ink });
+  drawTake(ctx, take, { x: 34, y: top + (v.points == null ? 190 : 250), w: W - 68, h: 74 }, { ink, dim: ink });
+  const flat = { outlineOnly: true, paper: ground, headEdge: ink, lineWidth: 6, mouth: ink, mouthInner: ink, eye: ink, sprout: ink };
+  drawLogo(ctx, { x: W / 2, y: H - 62, w: 54 * LOGO_RATIO, colors: { name: ink, cheer: ink, han: ink, head: flat } });
   return blob();
 }
 

@@ -1,4 +1,4 @@
-// Pitch math for OTAMA VIRTUOSO. The mapping curves themselves are reused from
+// Pitch math for BRAVO! TAMACO. The mapping curves themselves are reused from
 // OTAMA LAB (src/vendor/otama-lab/pitch.js, read-only); this file only adds the
 // extra ranges and MIDI-float helpers the game needs.
 import { RANGES as LAB_RANGES, frequencyAt as labFrequencyAt, positionAt as labPositionAt, pitchOf } from '../vendor/otama-lab/pitch.js';

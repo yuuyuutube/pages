@@ -13,6 +13,10 @@ export default {
   ui: { bg: '#f2ead6', ink: '#1d2a44', dim: '#6d6a5c', accent: '#b3322a', panel: 'rgba(246,240,226,0.97)', line: 'rgba(29,42,68,0.18)', font: BOOK },
   voice: 'whistle', reverb: 0.3,
   cast: { head: PAPER, mouth: INK, eye: INK }, flowers: [RED, INK, '#183a7a', '#8a8468'],
+  logo: {
+    name: INK, cheer: RED, han: INK, trim: INK,
+    head: { outlineOnly: true, paper: PAPER, headEdge: INK, lineWidth: 5, mouth: INK, mouthInner: INK, eye: INK, sprout: INK },
+  },
   layout(w, h) {
     const fig = { x: w * 0.36, y: h * 0.14, w: w * 0.58, h: h * 0.62 };
     return { fig, axis: { top: fig.y, bottom: fig.y + fig.h }, left: fig.x, right: fig.x + fig.w, nowX: fig.x + fig.w * 0.55, pxPerMs: fig.w / 6400, char: { x: w * 0.17, y: h * 0.8, s: Math.min(w, h) * 0.13 } };

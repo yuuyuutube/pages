@@ -1,5 +1,5 @@
 // Best result per chart, on this device. Only a person's own takes are kept.
-const KEY = 'otama-virtuoso:records:v1';
+const KEY = 'bravo-tamaco:records:v1';
 
 export class Records {
   constructor(storage) { this.storage = storage; this.map = {}; try { this.map = JSON.parse(storage.getItem(KEY)) || {}; } catch { /* none yet */ } }

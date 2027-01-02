@@ -12,6 +12,10 @@ export default {
   ui: { bg: '#140b0c', ink: '#f3ead6', dim: '#a8977c', accent: '#c9a45c', panel: 'rgba(24,14,14,0.94)', line: 'rgba(201,164,92,0.28)', font: SERIF },
   voice: 'velvet', reverb: 1.4,
   cast: { head: '#efe6d6', mouth: '#3b1d1a', eye: '#1a1210' }, flowers: ['#b3232f', '#e9d9b8', '#8f1a3a', '#c9a45c'],
+  logo: {
+    name: ['#fbeab8', '#dcb866', '#b08038'], cheer: IVORY, han: IVORY, depth: '#4f3014', trim: GOLD,
+    head: { head: '#efe6d6', headEdge: '#6b5636', mouth: '#3b1d1a', mouthInner: '#5c1d22', eye: '#1a1210', sprout: '#dcb866', shade: ivoryShade },
+  },
   layout(w, h) {
     const top = h * 0.13, bottom = h * 0.6;
     return { axis: { top, bottom }, left: w * 0.06, right: w * 0.97, nowX: w * 0.34, pxPerMs: w / 5200, char: { x: w * 0.2, y: h * 0.86, s: Math.min(w, h) * 0.13 } };
@@ -94,7 +98,7 @@ export default {
     drawCharacter(ctx, g, {
       stem: '#16100e', stemEdge: '#6b5636', head: '#efe6d6', headEdge: '#6b5636', lineWidth: 1.5, foot: '#0d0908',
       mouth: '#3b1d1a', mouthInner: '#5c1d22', eye: '#1a1210', sprout: '#16100e',
-      shade: (c, gg) => { const r = c.createRadialGradient(-gg.rx * 0.3, -gg.ry * 0.4, 0, 0, 0, gg.rx * 1.1); r.addColorStop(0, 'rgba(255,255,255,0.5)'); r.addColorStop(0.6, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(90,60,40,0.35)'); c.fillStyle = r; c.beginPath(); c.ellipse(0, 0, gg.rx, gg.ry, 0, 0, TAU); c.fill(); },
+      shade: ivoryShade,
     });
     // Audience heads in the foreground
     ctx.fillStyle = '#070404';
@@ -105,6 +109,12 @@ export default {
     concertCaption(ctx, vm, L);
   },
 };
+
+function ivoryShade(c, gg) {
+  const r = c.createRadialGradient(-gg.rx * 0.3, -gg.ry * 0.4, 0, 0, 0, gg.rx * 1.1);
+  r.addColorStop(0, 'rgba(255,255,255,0.5)'); r.addColorStop(0.6, 'rgba(255,255,255,0)'); r.addColorStop(1, 'rgba(90,60,40,0.35)');
+  c.fillStyle = r; c.beginPath(); c.ellipse(0, 0, gg.rx, gg.ry, 0, 0, TAU); c.fill();
+}
 
 function concertCaption(ctx, vm, L) {
   const { w, h } = vm;
