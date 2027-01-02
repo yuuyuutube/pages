@@ -11,7 +11,7 @@ import { PerformanceEngine } from '../core/engine.js';
 import { MODEL_IDS, MODEL_INFO, MODEL_DEFAULTS } from '../core/models.js';
 import { RANGES, midiToPosition } from '../core/pitch.js';
 import { scaleChallenge, glideChallenge, longToneChallenge, freePlay, keyAt } from '../core/chart.js';
-import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart, hookChart, previewFile, PREVIEW_LEAD_MS } from '../core/songs.js';
+import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart, hookChart, previewFile, PREVIEW_LEAD_MS, songPicture } from '../core/songs.js';
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
@@ -35,7 +35,7 @@ import { Settings } from './settings.js';
 import { Encore } from './encore.js';
 import { Maw } from './maw.js';
 import { ShareDialog } from './share.js';
-import { drawCard } from './card.js';
+import { drawCard, drawSongCard } from './card.js';
 import { packTake, unpackTake, checkReplay } from '../share/format.js';
 import { uploadReplay, fetchReplay, linkOf } from '../share/client.js';
 import concert from '../render/themes/concert.js';
@@ -375,10 +375,14 @@ function again() { if (last.guest) pickChallenge(last.chart.challenge); start();
 // ── Sharing ───────────────────────────────────────────────────────────────
 const share = new ShareDialog($('share'));
 async function openShare() {
-  const take = last, blob = await drawCard({ theme, take, piece: pieceName(take.chart), layout: (w, h2) => soloLayout(theme.layout(w, h2), w, h2, { size: 0.72, floor: 0.9 }) });
+  const take = last, piece = pieceName(take.chart), font = theme.ui.font, blob = await drawCard({ theme, take, piece, layout: (w, h2) => soloLayout(theme.layout(w, h2), w, h2, { size: 0.72, floor: 0.9 }) });
   if (scene !== 'encore' || last !== take || share.isOpen) return;
   const p = parseChallenge(take.chart.challenge), song = p ? p.song.id : take.chart.challenge;
-  share.open({ take, blob, name: `otama-${song}${take.verdict.points == null ? '' : `-${take.verdict.points}`}.png`, own: !take.guest, upload: async () => uploadReplay(packTake(take, song)) });
+  const name = `otama-${song}${take.verdict.points == null ? '' : `-${take.verdict.points}`}`;
+  const pictures = [{ id: 'stage', label: '舞台', name: `${name}.png`, blob }];
+  // Exercises have no picture of their own; somebody else's take is passed on as a link only.
+  if (p && !take.guest) pictures.push({ id: 'song', label: '歌曲插畫', name: `${name}-song.png`, thumb: songPicture(p.song), blob: () => drawSongCard({ picture: songPicture(p.song), ground: p.song.ground, font, take, piece }) });
+  share.open({ take, pictures, own: !take.guest, upload: async () => uploadReplay(packTake(take, song)) });
 }
 
 // A link somebody sent: their result first, with the replay one tap away.

@@ -1,16 +1,32 @@
-// The picture of a result, 1080 × 1350: the performer on the player's own
-// stage, the award, and the whole performance drawn as one line.
+// The pictures of a result, 1080 × 1350. drawCard: the performer on the player's
+// own stage. drawSongCard: the song's own picture, whole, with the result below.
+// Both carry the award and the whole performance drawn as one line.
 import { CharacterBody } from '../character/body.js';
 import { RANGES } from '../core/pitch.js';
 import { Encore } from './encore.js';
+import { bloomPaths } from './dom.js';
 
 const W = 540, H = 675, SCALE = 2;
 
+function canvas() {
+  const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
+  const ctx = cv.getContext('2d'); ctx.scale(SCALE, SCALE);
+  return { ctx, blob: () => new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png')) };
+}
+
+// One centred line, made smaller when it would not fit. glow: a colour around the letters.
+function write(ctx, font, s, y, px, color, { weight = 400, space = 0.05, glow = null } = {}) {
+  ctx.font = `${weight} ${px}px ${font}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${px * space}px`;
+  const fit = Math.min(1, (W - 64) / ctx.measureText(s).width);
+  if (fit < 1) ctx.font = `${weight} ${px * fit}px ${font}`;
+  if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 16 * SCALE; }
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, W / 2 + px * space / 2, y); ctx.shadowBlur = 0;
+}
+
 // take: { log, chart, verdict }; layout: the stage with the performer alone; piece: the line above the award
 export function drawCard({ theme, layout, take, piece }) {
-  const cv = document.createElement('canvas'); cv.width = W * SCALE; cv.height = H * SCALE;
-  const ctx = cv.getContext('2d'), u = theme.ui, v = take.verdict, body = new CharacterBody();
-  ctx.scale(SCALE, SCALE);
+  const { ctx, blob } = canvas(), u = theme.ui, v = take.verdict, body = new CharacterBody();
   for (let i = 0; i < 90; i++) body.update({ dtMs: 16, pitchNorm: 0.3, midi: 69, voiced: i > 20, mouth: 0.9 });
   const pose = { ...body.pose(), eyes: 0 }, L = layout(W, H), live = theme.state;
   theme.state = live && { ...live };
@@ -24,19 +40,44 @@ export function drawCard({ theme, layout, take, piece }) {
   end.start({ ...take, clip: null }, 0, { instant: true });
   end.draw(ctx, 9000, W, H, L, theme);
 
-  const text = (s, y, px, color, weight = 400, x = W / 2, space = 0.05) => {
-    ctx.font = `${weight} ${px}px ${u.font}`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${px * space}px`;
-    const fit = Math.min(1, (W - 64) / ctx.measureText(s).width);
-    if (fit < 1) ctx.font = `${weight} ${px * fit}px ${u.font}`;
-    ctx.shadowColor = u.bg; ctx.shadowBlur = 16 * SCALE; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(s, x + px * space / 2, y); ctx.shadowBlur = 0;
-  };
-  text(piece, 76, 17, u.dim, 400, W / 2, 0.1);
-  text(v.award, 136, 54, u.ink, 600);
+  const text = (s, y, px, color, opts) => write(ctx, u.font, s, y, px, color, { glow: u.bg, ...opts });
+  text(piece, 76, 17, u.dim, { space: 0.1 });
+  text(v.award, 136, 54, u.ink, { weight: 600 });
   text(v.remark, 172, 17, u.ink);
-  if (v.points != null) text(String(v.points), 216, 32, u.ink, 500);
+  if (v.points != null) text(String(v.points), 216, 32, u.ink, { weight: 500 });
   drawTake(ctx, take, { x: 34, y: v.points == null ? 200 : 240, w: W - 68, h: 92 }, u);
-  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+  return blob();
+}
+
+// Dark or light letters, whichever reads better on this colour.
+export const INKS = ['#fffdf7', '#221f1c'];
+export function contrast(a, b) {
+  const lum = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(x => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+export const inkOn = ground => INKS.reduce((a, b) => (contrast(a, ground) >= contrast(b, ground) ? a : b));
+
+// picture: the URL of the song's picture; ground: the colour of the panel under it
+export async function drawSongCard({ picture, ground, font, take, piece }) {
+  const img = new Image(); img.src = picture; await img.decode();
+  const { ctx, blob } = canvas(), v = take.verdict, ink = inkOn(ground), top = W * img.naturalHeight / img.naturalWidth;
+  ctx.fillStyle = ground; ctx.fillRect(0, 0, W, H);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, W, top);
+  const text = (s, y, px, opts) => write(ctx, font, s, top + y, px, ink, opts);
+  text(piece, 50, 17, { space: 0.1 });
+  text(v.award, 112, 54, { weight: 600 });
+  text(v.remark, 148, 17);
+  if (v.points != null) { text(String(v.points), 200, 36, { weight: 500 }); drawBlooms(ctx, v.flowers, top + 214, ink); }
+  drawTake(ctx, take, { x: 34, y: top + (v.points == null ? 190 : 258), w: W - 68, h: 92 }, { ink, dim: ink });
+  return blob();
+}
+
+function drawBlooms(ctx, n, y, color, size = 22, gap = 5) {
+  const paths = bloomPaths.map(d => new Path2D(d));
+  ctx.save(); ctx.fillStyle = color; ctx.translate((W - 5 * size - 4 * gap) / 2, y); ctx.scale(size / 24, size / 24);
+  for (let i = 0; i < 5; i++) { ctx.globalAlpha = i < n ? 1 : 0.25; for (const p of paths) ctx.fill(p); ctx.translate((size + gap) * 24 / size, 0); }
+  ctx.restore();
 }
 
 // Every sounding moment against the notes it was aiming at.

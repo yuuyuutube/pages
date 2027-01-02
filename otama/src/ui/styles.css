@@ -191,14 +191,19 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .scores p { margin: 2px 0 0; font-size: 11px; color: var(--dim); line-height: 1.45; }
 
 /* Share */
-.share { grid-template-rows: minmax(0, 1fr) auto auto; gap: 12px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+.share { grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 12px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
 .share img { max-width: 100%; max-height: 100%; min-height: 0; align-self: end; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); -webkit-touch-callout: default; }
+.share .pics { margin: 0; gap: 4px; }
+.share .pics .choice { flex: none; width: 52px; height: 52px; padding: 0; place-content: center; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.share .pics span { width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--ink) 30%, transparent); background: center / cover no-repeat padding-box; transition: border-color .15s; }
+.share .pics span.face { background-size: 270% auto; background-position: 50% 73.4%; } /* the performer's face in drawCard */
+.share .pics [aria-checked="true"] span { border-color: var(--ink); }
 .share p { margin: 0; min-height: 1.5em; max-width: 100%; font-size: 15px; line-height: 1.5; letter-spacing: .02em; text-align: center; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .share p.busy { animation: breathe 1.2s ease-in-out infinite; }
 .share .acts { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .share .acts .round { width: 64px; height: 64px; }
-.share .acts .go { height: 56px; }
-.share .go:disabled { opacity: .45; }
+.share .main { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.share .main small { color: inherit; }
 .share .x { position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
 
 /* Coming back: one tap opens the sound */

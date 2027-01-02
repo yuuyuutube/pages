@@ -40,6 +40,7 @@ export function trapTab(el, e) {
 }
 
 const PETALS = '<path d="M12 11.2C8.4 9.8 8.6 4 12.4 2.6c3 1.9 3 6.900-.4 8.600z"/><path d="M12.300 11.400c1.900-3.500 6.900-3.600 8.500-.200-1.700 3.200-6.300 3.400-8.500.200z"/><path d="M11.700 11.600c-2.700 2.800-7.600 1.400-8.200-2 2.600-2.300 7.200-1.200 8.200 2z"/><path d="M12.200 12c3.200.7 4.700 5 2.500 7.400-3-.3-4.500-4.400-2.500-7.400z"/><path d="M11.700 12c.6 3.200-2.700 6.300-5.600 5.200-.4-3 2.300-5.800 5.600-5.200z"/>';
+export const bloomPaths = [...PETALS.matchAll(/ d="([^"]+)"/g)].map(m => m[1]);
 export const bloomSvg = '<svg viewBox="0 0 24 24" aria-hidden="true">' + PETALS + '</svg>';
 export function blooms(n, total = 5) {
   return `<span class="blooms" role="img" aria-label="${n} 朵花">${Array.from({ length: total }, (_, i) => `<i${i < n ? ' class="on"' : ''}>${bloomSvg}</i>`).join('')}</span>`;
