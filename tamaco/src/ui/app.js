@@ -1,7 +1,7 @@
 // BRAVO! TAMACO 大聲樂家: the game. Wires adapters, engine, audio, character and art
 // directions to one flow of scenes:
 //
-//   title → songs (⇄ settings) → play (READY 3 2 1 START, then the piece)
+//   title → songs (⇄ settings) → [the first lesson, once] → play (READY 3 2 1 START, then the piece)
 //         → encore (the curtain call, then what next) ⇄ replay
 //
 // A link to a shared replay (?r=…) opens on the encore of that take instead.
@@ -16,6 +16,7 @@ import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
 import { countInFromMs, countTimes, countLabel, resumeChart } from '../core/flow.js';
+import { Lesson, lessonChart } from '../core/lesson.js';
 import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
 import { verdictOf, verdictFrom, highlightOf } from '../core/verdict.js';
 import { Records } from '../core/records.js';
@@ -34,6 +35,7 @@ import { SongPicker } from './picker.js';
 import { Settings } from './settings.js';
 import { Encore } from './encore.js';
 import { Maw } from './maw.js';
+import { Coach, coachText } from './coach.js';
 import { ShareDialog } from './share.js';
 import { drawCard, drawSongCard } from './card.js';
 import { packTake, unpackTake, checkReplay } from '../share/format.js';
@@ -59,6 +61,7 @@ const defaults = {
   theme: 'concert', model: 'magnetic', params: JSON.parse(JSON.stringify(MODEL_DEFAULTS)), voice: 'tama',
   challenge: 'turkish-simplified', judge: 'standard', slider: 'off', mouth: 0.6, vibrato: 0,
   levels: { master: 0.9, backing: 0.75, synth: 1, fx: 0.7 }, touch: 'auto', scheme: 'two-hand', hand: 'right', mock: 'maestro',
+  taught: false, // has been through the first lesson, or skipped it
 };
 // URL options (?hand=left, ?mode=auto, ?touch=on) override saved settings for
 // this visit only; save() keeps the stored value for keys a URL pinned until
@@ -73,6 +76,7 @@ function load() {
   try { const s = JSON.parse(localStorage.getItem(STORE)); if (s) return { ...defaults, ...s, params: { ...defaults.params, ...(s.params || {}) }, levels: { ...defaults.levels, ...(s.levels || {}) } }; } catch { /* ignore */ }
   return JSON.parse(JSON.stringify(defaults));
 }
+if (URLOPT.lesson) S.taught = false;
 const save = () => {
   const out = { ...S };
   for (const k of pinned) out[k] = stored[k];
@@ -115,11 +119,13 @@ function buildChart(id) {
 const canvas = $('stage'), ctx = canvas.getContext('2d');
 const rig = new AudioRig(), bus = new InputBus(), body = new CharacterBody();
 const engine = new PerformanceEngine({ timeOf: perf => timeOf(perf) });
-const sim = new SliderSimulator(), maw = new Maw($('maw'));
+const sim = new SliderSimulator(), maw = new Maw($('maw')), coach = new Coach($('coach'));
 let storage = null; try { storage = window.localStorage; } catch { /* blocked: records last for this visit */ }
 const records = new Records(storage), takes = new Takes();
+if (!URLOPT.lesson && records.any) S.taught = true; // has played before the lesson existed
 let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
+let lesson = null; // { core, after, at }: the first lesson, while it is on
 let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved, link }; guest and watched for a shared one
 let guest = null; // the shared take this visit opened with, until the player starts playing
 let held = null; // an interrupted whole piece: { stoppedMs }, until the player goes on
@@ -128,6 +134,7 @@ let replay = null, demo = null, preview = null, running = false, live = null, sn
 let W = 0, H = 0, L = null;
 
 function timeOf(perf) {
+  if (lesson) return lesson.core.ms;
   if (rig.clock && rig.clock.running) return rig.clock.soundMs(perf);
   if (scene === 'play' && chart.kind === 'free') return perf - freeStart;
   return null;
@@ -178,7 +185,7 @@ const APPLY = {
 };
 function setSetting(k, v) { S[k] = v; unpin(k); save(); if (APPLY[k]) APPLY[k](); }
 const settings = new Settings($('panel'), {
-  get S() { return S; }, themes: THEMES, set: setSetting, audition, chart: () => chart,
+  get S() { return S; }, themes: THEMES, set: setSetting, audition, chart: () => chart, teach: () => teach(() => toSongs()),
   param: (k, v) => { S.params[S.model][k] = v; save(); applyModel(); },
   resetParams: d => { S.params[S.model] = { ...d }; save(); applyModel(); },
 });
@@ -193,6 +200,7 @@ bus.emit({ kind: 'mouth', value: S.mouth, source: 'ui' });
 function command(e) {
   if (e.repeat || maw.busy) return false;
   const k = e.key.toLowerCase();
+  if (k === 'r' && lesson) { teach(lesson.after); return true; }
   if (k === 'r') { start({ mock: demo && S.mock }); return true; }
   if (k === 'escape') { leavePlay(); return true; }
   if (/^[1-5]$/.test(k)) { setSetting('theme', THEMES[Number(k) - 1].id); return true; }
@@ -217,8 +225,9 @@ function setScene(next, { glide = false } = {}) {
   document.body.dataset.scene = next;
   $('title').hidden = next !== 'title';
   $('hud').hidden = next !== 'play' && next !== 'replay';
-  $('restartBtn').hidden = next !== 'play';
-  $('endBtn').hidden = !(next === 'play' && chart.kind === 'free');
+  $('restartBtn').hidden = next !== 'play' || !!lesson;
+  $('endBtn').hidden = !(next === 'play' && (chart.kind === 'free' || lesson));
+  $('endBtn').textContent = lesson ? '跳過' : '結束';
   $('count').textContent = '';
   if (next !== 'songs') { picker.close(); settings.close(); }
   if (next !== 'encore') { $('encore').hidden = true; encore.stop(); body.setOutcome(null); }
@@ -235,12 +244,12 @@ rig.onBuild = () => { if (preview && preview.timer) stopPreview(); stopHum(); en
 // Coming back, the tap itself swaps the AudioContext (SoundGuard runs before the
 // button). On arrival there is none yet, and the tap makes the first one.
 const waking = () => !$('wake').hidden;
-let wakeMock = null, wakeFrom = null;
-const guard = new SoundGuard(rig, { busy: () => running || !!replay, onAsk: askForSound });
+let wakeMock = null, wakeTeach = null, wakeFrom = null;
+const guard = new SoundGuard(rig, { busy: () => running || !!replay || !!lesson, onAsk: askForSound });
 function askForSound() {
   if (waking()) return;
   stopPreview(); stopHum();
-  wakeMock = demo && S.mock;
+  wakeMock = demo && S.mock; wakeTeach = lesson && lesson.after;
   if (scene === 'play') { if (!hold()) halt(); } // a whole piece goes on after the tap, a passage starts over
   else if (scene === 'replay') endReplay();
   else if (scene === 'encore') encore.skip(performance.now(), true);
@@ -272,6 +281,7 @@ $('wake').firstElementChild.onclick = async e => {
   else if (scene === 'songs') picker.focusCurrent();
   else if (scene === 'title' && !e.detail) $('title').focus({ preventScroll: true }); // opened by keyboard
   if (held) goOn();
+  else if (scene === 'play' && wakeTeach) teach(wakeTeach);
   else if (scene === 'play' && !running) start({ mock: wakeMock });
   else if (scene === 'replay' && !replay) toSongs();
   else if (scene === 'title') startHum(); // here the song itself is the proof
@@ -288,7 +298,7 @@ function halt() {
   if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
-  running = false; held = lead = null;
+  running = false; held = lead = lesson = null; coach.hide(); $('pad').classList.remove('cue');
   if (replay) { clearInterval(replay.timer); rig.synth.voiceOff(); rig.synth.setPreset(S.voice); rig.synth.setVibrato(S.vibrato, 5.6); replay = null; }
   encore.quiet();
   rig.stopSong();
@@ -306,8 +316,9 @@ async function toSongs(tab = 'songs') {
 function toTitle() { if (maw.busy) return; halt(); nextTune(); wipe(() => { setScene('title'); $('title').focus(); }).then(startHum); }
 
 const READY_MS = 1100;
-async function start({ mock = null } = {}) {
+async function start({ mock = null, wiped = true } = {}) {
   if (maw.busy) return;
+  if (!mock && !S.taught) { teach(() => start({ wiped: false })); return; }
   halt();
   const seq = seqNo;
   try { await unlock(); } catch (e) { toast(e.message); return; }
@@ -320,7 +331,7 @@ async function start({ mock = null } = {}) {
     engine.setChart(chart, S.judge); applyModel(); setScene('play');
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   };
-  if (scene === 'play') enter(); else await wipe(enter);
+  if (scene === 'play' && wiped) enter(); else await wipe(enter);
   const t0 = performance.now(); // READY is on screen from here
   if (chart.audio.type === 'backing') {
     try { await rig.load(chart.audio.url); }
@@ -336,6 +347,32 @@ async function start({ mock = null } = {}) {
   });
   running = true;
 }
+
+// The first lesson (core/lesson.js), on the player's own stage and with their own
+// hand and way of playing; after() is where it leads.
+async function teach(after) {
+  if (maw.busy) return;
+  halt();
+  const seq = seqNo;
+  try { await unlock(); } catch (e) { toast(e.message); return; }
+  await songReady;
+  if (seq !== seqNo) return;
+  const next = buildChart(S.challenge).audio;
+  if (next.type === 'backing') rig.load(next.url).catch(() => {}); // meanwhile; start() tells if it fails
+  await wipe(() => {
+    dropGuest();
+    chart = lessonChart(); demo = null;
+    lesson = { after, at: null, core: new Lesson(chart, { onPhrase: lessonBeats }) };
+    engine.setChart(chart, S.judge); applyModel(); engine.trail = []; setScene('play');
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  });
+}
+function lessonBeats() {
+  engine.trail = [];
+  const t = rig.ctx.currentTime, first = (chart.notes[chart.waits].startMs - chart.phraseFromMs) / chart.beatMs;
+  for (let b = 0; b < first + 4; b++) rig.click(t + 0.02 + b * chart.beatMs / 1000, b === first, rig.fxGain);
+}
+function endLesson() { const { after } = lesson; setSetting('taught', true); halt(); after(); }
 
 // Start the music so that four counts lead to the first note of `to`.
 function countIn(to) {
@@ -573,6 +610,7 @@ function tick() {
   const now = performance.now();
   if (scene === 'replay' || (preview && preview.timer) || (hum && hum.singing)) return;
   if (demo && running) driveDemo(now);
+  if (lesson) { driveLesson(now); return; }
   // While the performer sings on its own, the hand must not move its pitch.
   if (scene !== 'encore' || (encore.done && now > (encore.singUntil || 0))) { snap = engine.frame(now); live = snap.live; }
   if (running && chart.kind !== 'free' && snap.songMs != null && snap.songMs >= chart.playToMs) finish();
@@ -590,8 +628,9 @@ function frame(now) {
   const heard = rig.clock && rig.clock.running ? rig.clock.heardMs(now) : null;
   let player = { position: snap.position, midi: snap.midi, voiced: snap.voiced, mouth: snap.mouth, cents: snap.cents, targetMidi: snap.targetMidi }, trail = [], viewMs = now - freeStart;
   if (scene === 'play') {
-    if (running) trail = engine.trail;
-    if (chart.kind !== 'free') viewMs = heard ?? (held ? held.stoppedMs : countInFromMs(lead || chart));
+    if (running || lesson) trail = engine.trail;
+    if (lesson) { viewMs = lesson.core.ms; player.cents = null; }
+    else if (chart.kind !== 'free') viewMs = heard ?? (held ? held.stoppedMs : countInFromMs(lead || chart));
   } else if (scene === 'replay') {
     const ms = replay ? rig.clock.soundMs(now) : null, st = replay && stateAt(replay.take.log, ms);
     player = st ? { ...st } : IDLE;
@@ -625,11 +664,12 @@ function frame(now) {
     w: W, h: H, t: now / 1000, songMs: viewMs, chart: showChart ? chart : null, solo: scene !== 'play' && scene !== 'replay', narrow: H > W && W < 900, touch: document.body.classList.contains('touchmode'),
     range: engine.model.range, curve: engine.model.params.curve, player, live: scene === 'play' ? live : null, pose, trail, countdown: 0,
     title: scene === 'play' || scene === 'replay' ? chart.title : '',
-    peek: scene === 'play' && engine.judge ? k => engine.judge.peek(k) : result ? k => result.results[k] : null,
+    peek: lesson ? k => lesson.core.peek(k) : scene === 'play' && engine.judge ? k => engine.judge.peek(k) : result ? k => result.results[k] : null,
   }, L);
   if (scene === 'title') drawLogo(ctx, { ...logoBox(), colors: theme.logo, pose: reduced.matches ? null : pose });
   if (encore.on) encore.draw(ctx, now, W, H, L, theme);
   updateCount(heard);
+  updateCoach(now);
   updateProgress();
   updateTouchMarks(player);
 }
@@ -638,7 +678,7 @@ function frame(now) {
 let countTimer = 0;
 function updateCount(heard) {
   const el = $('count');
-  if (scene !== 'play') return;
+  if (scene !== 'play' || lesson) return;
   const label = countLabel(lead || chart, running || heard != null ? heard : null);
   if (label) { clearTimeout(countTimer); countTimer = 0; }
   if (label && el.textContent !== label) {
@@ -652,9 +692,40 @@ function updateProgress() {
   if ($('hud').hidden) return;
   let p = 0;
   if (scene === 'replay' && replay) p = (rig.clock.soundMs(performance.now()) - replay.startMs) / (replay.endMs - replay.startMs);
+  else if (lesson) p = lesson.core.ms / chart.playToMs;
   else if (held) p = (held.stoppedMs - chart.notes[0].startMs) / (chart.playToMs - chart.notes[0].startMs);
   else if (running && chart.kind !== 'free' && snap.songMs != null) p = (snap.songMs - chart.notes[0].startMs) / (chart.playToMs - chart.notes[0].startMs);
   $('progress').style.transform = `scaleX(${clamp(p, 0, 1) || 0})`;
+}
+
+function driveLesson(now) {
+  const { core } = lesson;
+  snap = engine.frame(now);
+  if (!maw.busy) core.step(lesson.at == null ? 0 : Math.min(100, now - lesson.at), snap);
+  lesson.at = now; live = core.live;
+  if (core.done) endLesson();
+}
+// The hand's own place (before sensitivity and direction) for a pitch.
+function handFor(midi) {
+  const { params: p, range } = engine.model, pos = midiToPosition(midi, p.curve, range);
+  return clamp(0.5 + ((p.invert ? 1 - pos : pos) - 0.5) / p.sensitivity, 0, 1);
+}
+function updateCoach(now) {
+  if (!lesson || scene !== 'play') return;
+  const { core } = lesson, touch = !$('touchLayer').hidden, hand = touch ? (S.scheme === 'one-hand' ? 'one' : 'two') : 'mouse';
+  const ribbon = touch && $('ribbon').getBoundingClientRect();
+  const neck = pos => (touch ? [ribbon.left + ribbon.width / 2, ribbon.top + (1 - pos) * ribbon.height] : [L.nowX, L.axis.top + (1 - pos) * (L.axis.bottom - L.axis.top)]);
+  const here = neck(engine.state.position);
+  const { needs, cue } = core, pitch = needs.some(n => n === 'up' || n === 'down'), voice = needs.includes('voice');
+  const keep = pitch && !voice && engine.state.voiced && hand !== 'one'; // the other hand stays where it is
+  $('touchLayer').classList.toggle('solo', hand === 'two' && core.k === 0);
+  $('pad').classList.toggle('cue', hand === 'two' && (voice || keep));
+  coach.show({
+    text: coachText({ needs: keep ? [...needs, 'voice'] : needs, cue }, hand, !!engine.model.params.invert),
+    at: [scoreCentre()[0], L.axis.bottom - (L.axis.bottom - L.axis.top) * 0.12],
+    slide: pitch ? { from: here, to: neck(handFor(core.note.midi)) } : null,
+    press: voice && hand !== 'two' && !pitch ? here : null, still: reduced.matches, now,
+  });
 }
 
 function driveDemo(now) {
@@ -702,7 +773,7 @@ function updateTouchMarks(player) {
 $('restartBtn').innerHTML = icon('restart'); $('exitBtn').innerHTML = icon('close');
 $('restartBtn').onclick = () => { $('restartBtn').blur(); start({ mock: demo && S.mock }); };
 $('exitBtn').onclick = () => { $('exitBtn').blur(); if (scene === 'replay') endReplay(); else toSongs(); };
-$('endBtn').onclick = () => { if (running) finish(); };
+$('endBtn').onclick = () => { if (lesson) endLesson(); else if (running) finish(); };
 
 const title = $('title');
 const follow = e => { pointerSeen = true; bus.emit({ kind: 'position', value: clamp(1 - (e.clientY - H * 0.15) / (H * 0.7), 0, 1), source: 'title', timeMs: e.timeStamp }); };
@@ -915,4 +986,4 @@ songReady.then(() => { list = programme(new Date(), s => (songData.has(s.id) ? b
 if (URLOPT.replay) openGuest(URLOPT.replay); else askForSound(); // a shared replay opens the sound with its own button
 setInterval(tick, 5);
 requestAnimationFrame(frame);
-window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), openGuest, setChallenge: pickChallenge, set: setSetting };
+window.__otama = { engine, rig, guard, bus, sim, body, encore, records, takes, picker, settings, maw, get scene() { return scene; }, get running() { return running; }, get lesson() { return lesson && lesson.core; }, teach, get hum() { return hum; }, get tune() { return tune; }, get turn() { return turn; }, set turn(n) { turn = n; tune = null; }, get last() { return last; }, get chart() { return chart; }, get settingsState() { return S; }, start, finish, toSongs, startReplay: () => startReplay(last, 'encore'), openGuest, setChallenge: pickChallenge, set: setSetting };

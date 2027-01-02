@@ -65,6 +65,18 @@ svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-widt
 .touch.left .ribbon { right: auto; left: calc(10px + var(--safe-l)); }
 .touch.left .pad { left: auto; right: calc(16px + var(--safe-r)); }
 
+/* The first lesson */
+.coach { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.coach p { position: absolute; margin: 0; transform: translate(-50%, -50%); white-space: nowrap; font-size: clamp(24px, 7.4vmin, 44px); font-weight: 600; letter-spacing: .08em; text-indent: .08em; color: var(--accent); text-shadow: 0 0 20px var(--bg), 0 0 4px var(--bg), 0 0 2px var(--bg); }
+.coach i { position: absolute; left: -29px; top: -29px; width: 58px; height: 58px; border-radius: 50%; }
+.coach i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: color-mix(in srgb, var(--accent) 42%, transparent); border: 2.5px solid var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 60%, transparent); }
+.coach i.tap::before { animation: tap 1.3s ease-in-out infinite; }
+@keyframes tap { 0%, 100% { transform: scale(1.25); opacity: .55; } 35%, 75% { transform: scale(.86); opacity: 1; } }
+.touch .ribbon, .touch .pad { transition: opacity .3s; }
+.touch.solo .ribbon { opacity: .3; }
+.touch .pad.cue { border-color: var(--accent); animation: cue 1.3s ease-in-out infinite; }
+@keyframes cue { 0%, 100% { box-shadow: 0 0 0 2px var(--accent); } 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--accent) 50%, transparent), 0 0 34px var(--accent); } }
+
 /* Encore */
 .encore { position: fixed; inset: 0; pointer-events: none; }
 .encore .cap { position: absolute; left: 20px; right: 20px; top: calc(7.6vh + var(--safe-t)); text-align: center; }

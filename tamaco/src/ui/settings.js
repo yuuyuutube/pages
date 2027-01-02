@@ -16,7 +16,7 @@ const FEEL_NOTE = { magnetic: '靠近音符時，輕輕幫你對準', continuous
 const pct = v => `${Math.round(v * 100)}`;
 
 export class Settings {
-  // app: { S, themes, save, set(key, value), param(key, value), resetParams(), audition(id), chart(), error() }
+  // app: { S, themes, save, set(key, value), param(key, value), resetParams(), audition(id), chart(), teach() }
   constructor(el, app) {
     Object.assign(this, { el, app, deep: false });
     el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.close(); } else trapTab(el, e); });
@@ -50,6 +50,7 @@ export class Settings {
         slider('樂器', S.levels.synth, 0, 1.5, 0.01, pct, level('synth')),
         slider('伴奏', S.levels.backing, 0, 1, 0.01, pct, level('backing')),
         slider('觀眾', S.levels.fx, 0, 1, 0.01, pct, level('fx'))),
+      h('button', { class: 'mini teach', 'data-act': 'teach', onclick: () => app.teach() }, '重看教學'),
       h('button', { class: 'fold', 'aria-expanded': String(this.deep), onclick: () => { this.deep = !this.deep; this.refresh(); this.el.querySelector('.fold').focus({ preventScroll: true }); } }, '進階'),
       this.deep ? this.advanced(S, mp, set, group) : null);
     this.el.replaceChildren(h('div', { class: 'sheet' }, h('button', { class: 'round x', 'data-act': 'close', 'aria-label': '關閉設定', html: icon('close'), onclick: () => this.close() }), list));

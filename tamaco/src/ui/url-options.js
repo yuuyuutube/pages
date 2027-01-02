@@ -4,6 +4,7 @@
 //   ?song=<id>          open that song (ids: core/songs.js)
 //   ?level=easy|full   輕鬆 or 原譜 (used with ?song)
 //   ?length=part|whole 精華 or 完整, for songs that have both (used with ?song)
+//   ?lesson=on         the first lesson again, before the next piece
 //   ?r=<id>             a shared replay (see share/format.js)
 //   ?touch=on|off|auto force the touch layout (handy for testing on desktop)
 // Several can be combined: ?hand=left&mode=auto
@@ -17,6 +18,7 @@ const PICK = {
   length: { part: 'part', whole: 'whole' },
   hand: { left: 'left', right: 'right', l: 'left', r: 'right' },
   mode: { auto: 'auto', demo: 'auto', play: 'play' },
+  lesson: { on: 'on' },
   touch: { on: 'on', off: 'off', auto: 'auto' },
 };
 
