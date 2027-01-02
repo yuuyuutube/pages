@@ -1,7 +1,7 @@
 // Real-time pitch judgment prototype. No final scoring formula: the judge
 // collects raw per-note measurements, and several interchangeable scoring
 // methods read them, so different ideas can be compared on the same take.
-import { targetMidiAt, noteIndexAt } from './chart.js';
+import { targetMidiAt, noteIndexAt, lengthOf } from './chart.js';
 
 export const JUDGE_PROFILES = Object.freeze({
   lenient: { label: '寬鬆', toleranceCents: 50, onsetMs: 180, releaseMs: 220, graceMs: 140 },
@@ -169,7 +169,7 @@ export class Judge {
       longStability: longs.length ? longs.reduce((s, r) => s + r.stability, 0) / longs.length : null,
       vibratoNotes: results.filter(r => r.vibrato).length,
     };
-    summary.scores = scoreAll(results, summary, p);
+    summary.scores = scoreAll(results, summary, p, lengthOf(this.chart));
     this.finalized = { results, summary };
     return this.finalized;
   }
@@ -195,7 +195,7 @@ export function detectVibrato(cents, durationMs) {
   return rateHz >= 3.5 && rateHz <= 9 && depth >= 8 && depth <= 90 ? { rateHz, depthCents: depth } : null;
 }
 
-export function scoreAll(results, summary, profile) {
+export function scoreAll(results, summary, profile, length = 1) {
   if (!results.length) return { timeInTune: null, deviation: null, articulation: null };
   const totalMs = results.reduce((s, r) => s + (r.endMs - r.startMs), 0);
   const timeInTune = 100 * summary.inTune;
@@ -210,7 +210,7 @@ export function scoreAll(results, summary, profile) {
     const rel = !r.needsRelease ? 1 : r.releaseErrMs === null ? 0.3 : 1 - Math.min(1, Math.abs(r.releaseErrMs) / profile.releaseMs) * 0.5;
     return (on + arrive + rel) / 3;
   });
-  const unexpectedPenalty = Math.min(0.3, summary.unexpectedMs / 10000);
+  const unexpectedPenalty = Math.min(0.3, summary.unexpectedMs / 10000 / length);
   const articulation = 100 * Math.max(0, art.reduce((a, b) => a + b, 0) / art.length - unexpectedPenalty);
   return { timeInTune, deviation, articulation };
 }

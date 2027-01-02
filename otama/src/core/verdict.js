@@ -3,6 +3,8 @@
 // the playing, and the few seconds worth hearing again.
 // Every award is praise; only the angle differs.
 
+import { lengthOf } from './chart.js';
+
 const clamp01 = x => Math.max(0, Math.min(1, x));
 
 // Provisional single number, mixed from the three methods in judge.js.
@@ -52,15 +54,15 @@ function award(res, log, chart, flowers) {
   const s = res.summary;
   if (s.coverage < 0.05) return '致敬 4 分 33 秒';
   if (flowers === 5) return TIER[5];
-  const t = traits(log);
+  const t = traits(log), length = lengthOf(chart);
   let path = 0;
   for (let i = 1; i < chart.notes.length; i++) path += Math.abs(chart.notes[i].midi - chart.notes[i - 1].midi);
   // [strength ≥ 1 qualifies, name]: the most pronounced trait wins.
   const c = [
-    [s.vibratoNotes / 4, '顫音詩人'],
+    [s.vibratoNotes / 4 / length, '顫音詩人'],
     [s.longStability == null || s.coverage < 0.5 ? 0 : 12 / Math.max(1, s.longStability), '長音守護者'],
-    [s.overrunMs / 2500, '捨不得停'],
-    [s.unexpectedMs / 4000, '即興作曲家'],
+    [s.overrunMs / 2500 / length, '捨不得停'],
+    [s.unexpectedMs / 4000 / length, '即興作曲家'],
     [s.onsetMeanMs == null || s.onsetHit < 5 ? 0 : -s.onsetMeanMs / 45, '搶先一步'],
     [s.onsetMeanMs == null || s.onsetHit < 5 ? 0 : s.onsetMeanMs / 60, '慢半拍的浪漫'],
     [t.bias / 35, '飛得比譜高'],

@@ -24,6 +24,17 @@ export class PerformanceRecorder {
     f.t.push(r(songMs, 2)); f.pos.push(r(position, 5)); f.midi.push(r(midi, 4)); f.v.push(voiced ? 1 : 0);
     f.mouth.push(r(mouth, 3)); f.target.push(r(targetMidi, 3)); f.cents.push(voiced ? r(cents, 1) : null);
   }
+  // Forget everything from song time ms on; the voice is off where the take goes on.
+  cut(ms) {
+    const f = this.frames;
+    let n = f.t.length;
+    while (n && f.t[n - 1] >= ms) n--;
+    for (const k of Object.keys(f)) f[k].length = n;
+    this.events = this.events.filter(e => e.t < ms);
+    if (!n || !f.v[n - 1]) return;
+    this.event({ kind: 'voice', value: false, source: 'pause' }, ms);
+    this.frame({ songMs: ms, position: f.pos[n - 1], midi: f.midi[n - 1], voiced: false, mouth: f.mouth[n - 1], targetMidi: f.target[n - 1], cents: null });
+  }
   stop(extra = {}) {
     this.recording = false;
     return this.toJSON(extra);

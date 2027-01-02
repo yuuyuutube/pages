@@ -18,12 +18,14 @@ export function voiceEdges(log) {
   return out;
 }
 
-export function rejudge(log, chart, profile = 'standard') {
-  const j = new Judge(chart, profile), f = log.frames, edges = voiceEdges(log);
+// Play the log into a judge, up to its last frame.
+export function feed(j, log) {
+  const f = log.frames, edges = voiceEdges(log);
   let e = 0;
   for (let i = 0; i < f.t.length; i++) {
     if (e < edges.length && edges[e].i === i) { j.voice(edges[e].on, edges[e].ms); e++; }
     j.sample(f.t[i], !!f.v[i], f.midi[i]);
   }
-  return j.finalize();
+  return j;
 }
+export const rejudge = (log, chart, profile = 'standard') => feed(new Judge(chart, profile), log).finalize();

@@ -144,13 +144,16 @@ export function turkishChallenge(melody, { variant = 'simplified', window = TURK
 //              first onset. Slots that repeat a pitch inside one pair of slots
 //              join into one held note. Every pitch stays an original lead
 //              pitch at its original place, so it still fits the backing.
-// Inside song.hold the slots are longer and take their downbeat note as it is.
+// Fast runs that the package marks as grace notes count where song.runs says so.
+// Inside song.hold (one stretch or a list) the slots are longer and take their downbeat note as it is.
 // song.octaveDownFromMs (to octaveDownToMs) lowers phrases that would leave the neck.
+const within = (spans, ms) => [].concat(spans || []).find(s => ms >= s.fromMs && ms < s.toMs);
 export const lowered = (song, ms) => ms >= song.octaveDownFromMs && ms < (song.octaveDownToMs ?? Infinity); // no start: never
 export function songChallenge(song, melody, tempoMap, { variant = 'simplified', backingUrl = null, startOffsetMs = 0 } = {}) {
   const lead = (melody.tracks || []).find(t => t.id === 'lead');
   if (!lead) throw new Error('melody.json 缺少 lead 單音主旋律');
-  const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && n.kind !== 'grace' && n.durationMs >= 50)
+  const runs = (song.runs || []).map(([fromMs, toMs]) => ({ fromMs, toMs }));
+  const src = lead.notes.filter(n => n.timeMs >= song.fromMs && n.timeMs < song.toMs && (n.kind !== 'grace' || (within(runs, n.timeMs) && (variant === 'full' || within(song.hold, n.timeMs)))) && n.durationMs >= 50)
     .map(n => (lowered(song, n.timeMs) ? { ...n, midi: n.midi - 12 } : n));
   const beats = tempoMap.beatsMs, at = beatIndex(beats, src[0].timeMs);
   const beatMs = (beats[at + 1] - beats[at]) * song.pulse;
@@ -161,8 +164,8 @@ export function songChallenge(song, melody, tempoMap, { variant = 'simplified', 
   } else {
     const slots = [];
     for (const n of src) {
-      const held = !!song.hold && n.timeMs >= song.hold.fromMs && n.timeMs < song.hold.toMs;
-      const s = { ...slotOf(tempoMap, n.timeMs, held ? song.hold.slotBeats : song.slotBeats), held }, last = slots[slots.length - 1];
+      const hold = within(song.hold, n.timeMs), held = !!hold;
+      const s = { ...slotOf(tempoMap, n.timeMs, held ? hold.slotBeats : song.slotBeats), held }, last = slots[slots.length - 1];
       if (last && last.bar === s.bar && last.slot === s.slot && last.held === held) last.notes.push(n);
       else slots.push({ ...s, notes: [n] });
     }
@@ -178,11 +181,13 @@ export function songChallenge(song, melody, tempoMap, { variant = 'simplified', 
     }
     notes = notes.map(({ bar, pair, ...n }) => ({ ...n, kind: kindOf(n.endMs - n.startMs) }));
   }
+  // Where the lead slurs, one note may ring a little into the next: one voice sings one at a time.
+  notes.forEach((n, i) => { if (notes[i + 1]) n.endMs = Math.min(n.endMs, notes[i + 1].startMs); });
   return finish({
     id: `${song.id}-${variant}`, title: song.title, subtitle: `${song.composer}・${variant === 'full' ? '原譜' : '輕鬆'}`,
     kind: 'song', variant, bpm: 60000 / beatMs, beatMs, playFromMs: song.playFromMs, playToMs: song.playToMs,
     audio: backingUrl ? { type: 'backing', url: backingUrl, startOffsetMs } : { type: 'metronome', beats: Math.ceil(song.playToMs / beatMs) },
-    beatsMs: beats, scale: song.scale, tonic: song.tonic, ...(song.keyChange ? { keyChange: song.keyChange } : {}),
+    beatsMs: beats, barsMs: tempoMap.barsMs, pulse: song.pulse, scale: song.scale, tonic: song.tonic, ...(song.keyChange ? { keyChange: song.keyChange } : {}),
     song: { songId: melody.songId, arrangementId: melody.arrangementId, track: 'lead' },
     notes,
   });
@@ -212,9 +217,14 @@ export function targetMidiAt(note, ms) {
 
 // The key in force at ms: { scale, tonic }. Most charts keep one key throughout.
 export function keyAt(chart, ms) {
-  const k = chart && chart.keyChange;
-  return k && ms != null && ms >= k.fromMs ? k : { scale: chart && chart.scale, tonic: chart && chart.tonic };
+  const k = chart && ms != null && [].concat(chart.keyChange || []).filter(c => ms >= c.fromMs).pop();
+  return k || { scale: chart && chart.scale, tonic: chart && chart.tonic };
 }
+
+// How many 精華 passages long a whole piece is (1 for everything else). What is
+// counted up over a take is measured against this, so length alone wins no award
+// and costs no points.
+export const lengthOf = chart => (chart.whole ? Math.max(1, (chart.playToMs - chart.playFromMs) / 35000) : 1);
 
 // Binary search: index of the last note starting at or before ms.
 export function noteIndexAt(notes, ms) {

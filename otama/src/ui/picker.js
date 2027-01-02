@@ -5,7 +5,7 @@
 // just that phrase, lit note by note. Choosing it again stops.
 import { icon } from './icons.js';
 import { h, blooms, trapTab } from './dom.js';
-import { parseChallenge, challengeId } from '../core/songs.js';
+import { parseChallenge, challengeId, lengthsOf } from '../core/songs.js';
 
 const SHORT = { free: '自由', scale: '音階', glide: '滑音', long: '長音' };
 const clock = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -36,20 +36,25 @@ export function takeLine(log) {
 
 export class SongPicker {
   constructor(el, opts) {
-    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.current = null; this.tab = 'songs'; this.asking = null; this.heard = null;
+    Object.assign(this, { el, ...opts }); this.level = 'simplified'; this.length = 'part'; this.current = null; this.tab = 'songs'; this.asking = null; this.heard = null;
     el.addEventListener('keydown', e => this.key(e));
   }
   get isOpen() { return !this.el.hidden; }
 
-  open(id, tab = 'songs') {
+  // Level and length stay as chosen from song to song; a song with one length leaves the choice alone.
+  follow(id) {
     const p = parseChallenge(id);
     if (p) this.level = p.level.id;
+    if (p && p.song.whole) this.length = p.length.id;
+  }
+  idOf(song, level = this.level, length = this.length) { return challengeId(song.id, level, song.whole ? length : 'part'); }
+  open(id, tab = 'songs') {
+    this.follow(id);
     this.current = id; this.tab = tab; this.asking = null; this.el.hidden = false; this.render(); this.focusCurrent();
   }
   close() { this.el.hidden = true; this.el.replaceChildren(); }
   pick(id) {
-    const p = parseChallenge(id);
-    if (p) this.level = p.level.id;
+    this.follow(id);
     this.current = id; this.onPick(id);
     const top = this.el.querySelector('.list').scrollTop;
     this.render(); this.el.querySelector('.list').scrollTop = top;
@@ -85,19 +90,21 @@ export class SongPicker {
     this.el.innerHTML = `<div class="sheet">${tabs}${this.tab === 'takes' ? '<div class="list takes"></div>' : this.songsHtml()}</div>`;
     if (this.tab === 'takes') this.renderTakes(takes);
     if (this.heard) this.redraw(this.heard.id);
-    for (const b of this.el.querySelectorAll('button[data-id],button[data-level],button[data-act],button[data-tab]')) b.onclick = () => this.act(b.dataset);
+    for (const b of this.el.querySelectorAll('button[data-id],button[data-level],button[data-length],button[data-act],button[data-tab]')) b.onclick = () => this.act(b.dataset);
   }
   songsHtml() {
     const cur = parseChallenge(this.current), radio = on => `role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"`;
     const songs = this.songs.map(s => {
-      const id = challengeId(s.id, this.level), c = this.chartOf(id), on = !!cur && cur.song === s, best = this.bestOf(id);
+      const id = this.idOf(s), c = this.chartOf(id), on = !!cur && cur.song === s, best = this.bestOf(id);
       return `<button class="song" data-id="${id}" ${radio(on)}${c ? '' : ' disabled'}>${c ? contour(c) : '<i></i>'}<span><b>${s.title}</b><small>${s.composer}</small></span><span class="end"><time>${c ? clock(c.playToMs - c.playFromMs) : ''}</time>${best ? blooms(best.flowers) : ''}</span></button>`;
     });
     const drills = this.exercises.map(x => `<button data-id="${x.id}" aria-label="${x.label}" ${radio(x.id === this.current)}>${SHORT[x.id]}</button>`);
     const levels = this.levels.map(l => `<button data-level="${l.id}" ${radio(l.id === this.level)}>${l.label}</button>`);
+    const lengths = cur && cur.song.whole ? lengthsOf(cur.song).map(l => { const c = this.chartOf(this.idOf(cur.song, this.level, l.id)); return `<button data-length="${l.id}" ${radio(l.id === this.length)}>${l.label}${c ? `<time>${clock(c.playToMs - c.playFromMs)}</time>` : ''}</button>`; }) : [];
     const credit = cur && cur.song.credit;
     return `<div class="list" role="radiogroup" aria-label="曲目">${songs.join('')}<div class="drills" role="presentation">${drills.join('')}</div></div>
       ${credit ? `<div class="credit"><a href="${credit.url}" target="_blank" rel="noopener">${credit.text}</a></div>` : ''}
+      ${lengths.length ? `<div class="lengths"><div class="levels" role="radiogroup" aria-label="長度">${lengths.join('')}</div></div>` : ''}
       <div class="foot">
         <div class="levels${cur ? '' : ' off'}" role="radiogroup" aria-label="難度">${levels.join('')}</div>
         <button class="round" data-act="settings">${icon('sliders')}<small>設定</small></button>
@@ -118,20 +125,20 @@ export class SongPicker {
       return h('div', { class: 'take' }, row, del);
     }));
   }
-  act({ id, level, act, tab }) {
+  act({ id, level, length, act, tab }) {
     if (id) {
       const stop = !!this.heard && this.heard.id === id;
       this.onStop();
       this.pick(id); this.focusCurrent();
       if (!stop) this.onPreview(id);
     }
-    else if (level) {
+    else if (level || length) {
       const cur = parseChallenge(this.current);
       const sounding = !!this.heard;
       this.onStop();
-      if (cur) this.pick(challengeId(cur.song.id, level));
+      if (cur) this.pick(this.idOf(cur.song, level, length));
       if (sounding && cur) this.onPreview(this.current);
-      this.el.querySelector(`[data-level="${this.level}"]`).focus();
+      this.el.querySelector(level ? `[data-level="${this.level}"]` : `[data-length="${this.length}"]`).focus();
     } else if (tab) { this.onStop(); this.tab = tab; this.asking = null; this.render(); this.el.querySelector(`[data-tab="${tab}"]`).focus(); }
     else if (act === 'settings') this.onSettings();
     else if (act === 'demo') this.onDemo();

@@ -23,6 +23,18 @@ export function countTimes(chart) {
   return times;
 }
 
+// Where an interrupted piece goes on: the last bar line at least `backMs` before
+// it stopped. Returns what the count-in needs, a chart that begins there, or
+// null when so little was played that it starts over.
+export function resumeChart(chart, stoppedMs, backMs = 2000) {
+  const bars = chart.barsMs || [], beats = chart.beatsMs || [];
+  const at = bars.filter(b => b <= stoppedMs - backMs).pop();
+  if (at == null || !chart.notes.length || at <= chart.notes[0].startMs) return null;
+  const i = beats.findIndex(b => Math.abs(b - at) < 2);
+  const lead = { ...chart, beatMs: i > 0 ? (beats[i] - beats[i - 1]) * (chart.pulse || 1) : chart.beatMs, notes: [{ startMs: at, endMs: at }] };
+  return { ...lead, playFromMs: Math.max(chart.playFromMs, at - 4 * countStepMs(lead)) };
+}
+
 // 'READY' | '3' | '2' | '1' | 'START' | null. songMs null = clock not started.
 export function countLabel(chart, songMs) {
   if (!chart.notes.length) return null;

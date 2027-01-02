@@ -12,10 +12,15 @@
 //   hold        { fromMs, toMs, slotBeats }: a fast stretch where the easy version
 //               only holds the note on each slot's downbeat
 //   scale/tonic pitch classes for the guide lines
-//   keyChange   { fromMs, tonic, scale }: the piece modulates here
+//   keyChange   { fromMs, tonic, scale }: the piece modulates here (or a list, in order)
 //   octaveDownFromMs  from here on the lead is played an octave lower, where it
 //               would otherwise leave the neck (whole phrases only)
 //   octaveDownToMs  where it returns to its own octave (default: never)
+//   runs        [[fromMs, toMs], …]: fast runs that the package files under grace
+//               notes because they are so short; here they belong to the tune. The
+//               easy version sings them only where it holds the downbeats (hold)
+//   whole       the same piece from start to end (完整). Holds only what differs
+//               from the passage (精華) above; songs without it have one length
 //   credit      shown in the song picker where the score's licence asks for it
 //   ground      the colour under its picture (assets/og/og-<id>.png) when a
 //               result is shared as that picture; see ui/card.js
@@ -36,6 +41,15 @@ export const SONGS = [
     // Theme A complete; stops on the held G5, before the pickup into theme B.
     fromMs: 0, toMs: 41300, playFromMs: 0, playToMs: 41886,
     pulse: 1, slotBeats: 0.5, tonic: 0, scale: [0, 2, 4, 5, 7, 9, 11],
+    // Theme B darkens from Mixolydian to Phrygian, theme A comes back bright,
+    // the mambo lifts to E and the last dive falls home to C.
+    whole: { fromMs: 0, toMs: 113100, playFromMs: 0, playToMs: 115500, runs: [[94392, 107720], [111059, 112720]],
+      hold: [{ fromMs: 79308, toMs: 90736, slotBeats: 1 }],
+      keyChange: [
+        { fromMs: 41885.562, tonic: 0, scale: [0, 2, 4, 5, 7, 9, 10] }, { fromMs: 49464.792, tonic: 0, scale: [0, 1, 4, 5, 7, 8, 10] },
+        { fromMs: 61886.325, tonic: 0, scale: [0, 2, 4, 5, 7, 8, 10] }, { fromMs: 72895.8, tonic: 0, scale: [0, 1, 3, 5, 7, 8, 10] },
+        { fromMs: 79308.619, tonic: 0, scale: [0, 2, 4, 5, 7, 9, 11] }, { fromMs: 94392.928, tonic: 4, scale: [4, 6, 8, 9, 11, 0, 2] },
+        { fromMs: 111059.6, tonic: 0, scale: [0, 1, 3, 5, 7, 8, 10] }] },
     credit: { text: '樂譜打譜 Nicolas Sceaux', url: 'https://github.com/nsceaux/Ravel_Bolero' } },
   { id: 'william-tell', package: 'william-tell/hardcore-hooves', title: '威廉泰爾序曲', composer: '羅西尼', ground: '#2b6e49', hook: [68790, 74290],
     // Slow theme → build → gallop. The last two sixteenths are a pickup into
@@ -61,7 +75,8 @@ export const SONGS = [
   { id: 'swan-lake', package: 'swan-lake/swan-trance', title: '天鵝湖：情景', composer: '柴可夫斯基', ground: '#bfdcea', hook: [59125, 66890],
     // The last full statement of the theme, up to its closing B.
     fromMs: 59100, toMs: 90400, playFromMs: 55652, playToMs: 91300,
-    pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10] },
+    pulse: 1, slotBeats: 1, tonic: 11, scale: [11, 1, 2, 4, 6, 7, 9, 10],
+    whole: { fromMs: 0, toMs: 90400, playFromMs: 0, playToMs: 98600 } },
   { id: 'bumblebee', package: 'bumblebee/metal-stinger', title: '大黃蜂的飛行', composer: '林姆斯基-高沙可夫', ground: '#ff8143', hook: [56780, 62990],
     // The theme's return and the whole climax, landing on the B that opens the
     // final dive. From the run into the climax on the lead goes up to G6, so it
@@ -93,7 +108,12 @@ export const SONGS = [
     // keeps half-beat slots and holds one note a beat through the runs.
     fromMs: 46510, toMs: 74600, playFromMs: 42874, playToMs: 75300,
     pulse: 1, slotBeats: 0.5, hold: { fromMs: 49930, toMs: 58500, slotBeats: 1 }, tonic: 2, scale: [2, 4, 5, 7, 9, 10, 1],
-    keyChange: { fromMs: 60224, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] } },
+    keyChange: { fromMs: 60224, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] },
+    // Lento, the fast theme, the slow melody in D major, and the race to the end.
+    whole: { fromMs: 0, toMs: 114000, playFromMs: 0, playToMs: 115900,
+      runs: [[21055, 22873], [24691, 30146], [31964, 44691], [75462, 88795]],
+      hold: [[21055, 22873], [24691, 30146], [31964, 44691], [49930, 58500], [75462, 88795], [91953, 93532], [95111, 99848], [104427, 105927], [107427, 111662]].map(([fromMs, toMs]) => ({ fromMs, toMs, slotBeats: 1 })).concat({ fromMs: 99848, toMs: 101427, slotBeats: 2 }),
+      keyChange: [{ fromMs: 60224, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] }, { fromMs: 75462.5, tonic: 2, scale: [2, 4, 5, 7, 9, 10, 1] }, { fromMs: 88795.5, tonic: 2, scale: [2, 4, 6, 7, 9, 11, 1] }] } },
   { id: 'summer', package: 'summer/thunderstorm', title: '四季：夏 第三樂章', composer: '韋瓦第', ground: '#8f5a1c', hook: [77241, 82759],
     // From the thunder to the last note of the piece: the chords, the eye of the
     // storm, the theme, the lightning runs, the sprint. The chords reach G6, so
@@ -131,7 +151,12 @@ export const SONGS = [
 
 export const LEVELS = [{ id: 'simplified', label: '輕鬆' }, { id: 'full', label: '原譜' }];
 
-export const challengeId = (songId, level) => `${songId}-${level}`;
+// 精華 is the passage each song began with, so its ids carry no word for it:
+// records, saved takes and shared links from before 完整 still find their level.
+export const LENGTHS = [{ id: 'part', label: '精華' }, { id: 'whole', label: '完整' }];
+export const lengthsOf = song => (song.whole ? LENGTHS : LENGTHS.slice(0, 1));
+
+export const challengeId = (songId, level, length = 'part') => `${songId}-${length === 'whole' ? 'whole-' : ''}${level}`;
 
 // The song's own picture, 1200 × 630, no text; drawn by tools/og/.
 export const songPicture = song => `assets/og/og-${song.id}.png`;
@@ -139,9 +164,9 @@ export const songPicture = song => `assets/og/og-${song.id}.png`;
 // The page a shared replay of this song opens: '' is the game's own page.
 export const sharePage = songId => (SONGS.some(s => s.id === songId && s.og) ? `${songId}.html` : '');
 
-// 'magic-flute-full' → { song, level }; anything else → null.
+// 'magic-flute-full' → { song, level, length }; anything else → null.
 export function parseChallenge(id) {
-  for (const song of SONGS) for (const level of LEVELS) if (id === challengeId(song.id, level.id)) return { song, level };
+  for (const song of SONGS) for (const length of lengthsOf(song)) for (const level of LEVELS) if (id === challengeId(song.id, level.id, length.id)) return { song, level, length };
   return null;
 }
 
@@ -158,7 +183,11 @@ export function hookChart(chart, [fromMs, toMs]) {
 }
 
 // data: { melody, tempoMap, backingUrl, startOffsetMs }
-export function buildSongChart(song, level, data) {
+export function buildSongChart(song, level, data, length = 'part') {
   const opts = { variant: level, backingUrl: data.backingUrl || null, startOffsetMs: data.startOffsetMs || 0 };
+  if (length === 'whole') {
+    const c = songChallenge({ ...song, ...song.whole, id: `${song.id}-whole` }, data.melody, data.tempoMap, opts);
+    return { ...c, subtitle: `${song.composer}・完整・${level === 'full' ? '原譜' : '輕鬆'}`, whole: true };
+  }
   return song.build ? song.build(data.melody, opts) : songChallenge(song, data.melody, data.tempoMap, opts);
 }

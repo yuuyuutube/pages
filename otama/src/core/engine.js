@@ -5,6 +5,7 @@
 import { ControlState } from './input.js';
 import { PitchModel } from './models.js';
 import { Judge } from './judge.js';
+import { feed } from './rejudge.js';
 import { PerformanceRecorder } from './recorder.js';
 import { assistTarget, activeNote, targetMidiAt, keyAt } from './chart.js';
 
@@ -32,11 +33,34 @@ export class PerformanceEngine {
   begin(meta) {
     if (this.judge) this.judge.reset();
     this.recorder.start(meta);
-    this.trail = []; this.running = true;
+    this.trail = []; this.running = true; this.fromMs = null;
+  }
+  // An interrupted piece: pause() keeps the take, resume(ms) takes it back to song
+  // time ms and goes on from there. What is sung before ms, while the music runs
+  // up to it, sounds but does not count. pause() returns the song time it stopped
+  // at, or null.
+  pause() {
+    if (!this.running) return null;
+    this.releaseAll(); this.running = false;
+    return this.lastSongMs;
+  }
+  resume(ms) {
+    this.recorder.cut(ms);
+    if (this.judge) { this.judge.reset(); feed(this.judge, this.recorder); }
+    this.trail = []; this.running = true; this.fromMs = ms;
+  }
+  // Does song time ms count? A voice already on when it starts to is an attack there.
+  counts(ms) {
+    if (!this.running || ms == null) return false;
+    if (this.fromMs === null) return true;
+    if (ms < this.fromMs) return false;
+    this.fromMs = null;
+    if (this.state.voiced) { this.recorder.event({ kind: 'voice', value: true, source: 'resume' }, ms); if (this.judge) this.judge.voice(true, ms); }
+    return true;
   }
   end(extra = {}) {
     if (!this.running) return null;
-    this.running = false;
+    this.running = false; this.fromMs = null;
     const result = this.judge ? this.judge.finalize() : null;
     const log = this.recorder.stop({ ...extra, summary: result ? result.summary : null });
     return { result, log };
@@ -45,10 +69,10 @@ export class PerformanceEngine {
   songTime(perfMs) { const t = this.timeOf(perfMs); return t == null ? null : t; }
 
   handle(ev) {
+    const songMs = this.songTime(ev.timeMs), counts = this.counts(songMs);
     const change = this.state.apply(ev);
     this.lastPerf = ev.timeMs;
-    const songMs = this.songTime(ev.timeMs);
-    if (this.running && songMs != null) this.recorder.event(ev, songMs);
+    if (counts) this.recorder.event(ev, songMs);
     if (ev.kind === 'position' || ev.kind === 'bend') this.recompute(ev.timeMs, songMs);
     if (ev.kind === 'mouth' && this.instrument) this.instrument.setMouth(this.state.mouth);
     if (ev.kind === 'volume' && this.instrument) this.instrument.setVolume(this.state.volume);
@@ -57,7 +81,7 @@ export class PerformanceEngine {
   voiceChanged(on, songMs) {
     if (on) this.recompute(this.lastPerf, songMs); // make sure the attack starts on the current pitch
     if (this.instrument) { if (on) this.instrument.voiceOn(); else this.instrument.voiceOff(); }
-    if (this.running && this.judge && songMs != null) this.judge.voice(on, songMs);
+    if (this.judge && this.running && songMs != null && this.fromMs === null) this.judge.voice(on, songMs);
     for (const fn of this.listeners) fn(on, songMs);
   }
   releaseAll() { const change = this.state.releaseAll(); if (change) this.voiceChanged(false, this.songTime(this.lastPerf)); }
@@ -73,7 +97,7 @@ export class PerformanceEngine {
   // Once per animation frame (or test tick).
   frame(perfMs) {
     this.lastPerf = perfMs;
-    const songMs = this.songTime(perfMs);
+    const songMs = this.songTime(perfMs), counts = this.counts(songMs);
     this.recompute(perfMs, songMs);
     const voiced = this.state.voiced, midi = this.out.midi;
     let live = null, targetMidi = null, cents = null;
@@ -81,9 +105,9 @@ export class PerformanceEngine {
       const n = activeNote(this.chart, songMs);
       targetMidi = n ? targetMidiAt(n, songMs) : null;
       cents = targetMidi != null && voiced ? 100 * (midi - targetMidi) : null;
-      if (this.running && this.judge) live = this.judge.sample(songMs, voiced, midi);
+      if (counts && this.judge) live = this.judge.sample(songMs, voiced, midi);
     }
-    if (this.running && songMs != null) {
+    if (counts) {
       this.recorder.frame({ songMs, position: this.out.position, midi, voiced, mouth: this.state.mouth, targetMidi, cents });
     }
     const t = songMs != null ? songMs : perfMs;

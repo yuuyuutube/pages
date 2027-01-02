@@ -15,7 +15,7 @@ import { SONGS, LEVELS, challengeId, parseChallenge, buildSongChart, hookChart, 
 import { JUDGE_PROFILES, SCORING_METHODS } from '../core/judge.js';
 import { rejudge } from '../core/rejudge.js';
 import { stateAt } from '../core/recorder.js';
-import { countInFromMs, countTimes, countLabel } from '../core/flow.js';
+import { countInFromMs, countTimes, countLabel, resumeChart } from '../core/flow.js';
 import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
 import { verdictOf, verdictFrom, highlightOf } from '../core/verdict.js';
 import { Records } from '../core/records.js';
@@ -65,7 +65,7 @@ const defaults = {
 const URLOPT = parseUrlOptions(location.search);
 const AUTO = URLOPT.mode === 'auto';
 const stored = load();
-if (URLOPT.song) URLOPT.challenge = challengeId(URLOPT.song, URLOPT.level || 'simplified');
+if (URLOPT.song) URLOPT.challenge = challengeId(URLOPT.song, URLOPT.level || 'simplified', SONGS.find(s => s.id === URLOPT.song).whole ? URLOPT.length : 'part');
 const pinned = new Set(['hand', 'touch', 'challenge'].filter(k => URLOPT[k]));
 let S = { ...stored, ...Object.fromEntries([...pinned].map(k => [k, URLOPT[k]])) };
 function load() {
@@ -105,7 +105,7 @@ const EXERCISES = [
 const available = id => { const p = parseChallenge(id); return p ? songData.has(p.song.id) : EXERCISES.some(e => e.id === id); };
 function buildChart(id) {
   const p = parseChallenge(id), x = EXERCISES.find(e => e.id === id) || EXERCISES[0];
-  const c = p && songData.has(p.song.id) ? buildSongChart(p.song, p.level.id, songData.get(p.song.id)) : x.build();
+  const c = p && songData.has(p.song.id) ? buildSongChart(p.song, p.level.id, songData.get(p.song.id), p.length.id) : x.build();
   c.challenge = p ? id : x.id; // what records and saved takes are filed under
   return c;
 }
@@ -121,6 +121,8 @@ let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
 let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved, link }; guest and watched for a shared one
 let guest = null; // the shared take this visit opened with, until the player starts playing
+let held = null; // an interrupted whole piece: { stoppedMs }, until the player goes on
+let lead = null; // what the count-in leads to: the chart, or the bar an interrupted piece goes on from
 let replay = null, demo = null, preview = null, running = false, live = null, snap = null, lastFrame = performance.now();
 let W = 0, H = 0, L = null;
 
@@ -238,14 +240,27 @@ function askForSound() {
   if (waking()) return;
   stopPreview(); stopHum();
   wakeMock = demo && S.mock;
-  if (scene === 'play') halt(); // the piece starts over after the tap
+  if (scene === 'play') { if (!hold()) halt(); } // a whole piece goes on after the tap, a passage starts over
   else if (scene === 'replay') endReplay();
   else if (scene === 'encore') encore.skip(performance.now(), true);
+  showWake();
+}
+function showWake() {
   wakeFrom = document.activeElement;
+  $('wake').setAttribute('aria-label', held ? '繼續演奏' : '開聲音');
+  $('wake').firstElementChild.innerHTML = held ? `<span>${icon('play')}繼續</span>` : `<span>${icon('sound')}開聲音</span>`;
   $('wake').hidden = false;
   $('wake').firstElementChild.focus({ preventScroll: true });
 }
-$('wake').firstElementChild.innerHTML = `<span>${icon('sound')}開聲音</span>`;
+// Keep an interrupted whole piece, to go on from a few seconds earlier.
+function hold() {
+  if (held) { seqNo++; return true; }
+  if (!chart.whole || demo || !running) return false;
+  const stoppedMs = engine.pause();
+  seqNo++; running = false; held = { stoppedMs };
+  rig.stopSong();
+  return true;
+}
 $('wake').firstElementChild.onclick = async e => {
   if (!rig.ctx) { try { await unlock(); } catch (e) { $('wake').hidden = true; toast(e.message); return; } }
   const ok = await guard.opened();
@@ -255,7 +270,8 @@ $('wake').firstElementChild.onclick = async e => {
   if (wakeFrom && wakeFrom.isConnected && wakeFrom !== document.body) wakeFrom.focus({ preventScroll: true });
   else if (scene === 'songs') picker.focusCurrent();
   else if (scene === 'title' && !e.detail) $('title').focus({ preventScroll: true }); // opened by keyboard
-  if (scene === 'play' && !running) start({ mock: wakeMock });
+  if (held) goOn();
+  else if (scene === 'play' && !running) start({ mock: wakeMock });
   else if (scene === 'replay' && !replay) toSongs();
   else if (scene === 'title') startHum(); // here the song itself is the proof
   else hello(); // hearing this glide means the sound is really open
@@ -271,7 +287,7 @@ function halt() {
   if (demo) { bus.emit({ kind: 'voice', value: false, holder: 'mock', source: 'mock' }); demo = null; }
   engine.releaseAll();
   const out = running ? engine.end({ endedAt: new Date().toISOString() }) : null;
-  running = false;
+  running = false; held = lead = null;
   if (replay) { clearInterval(replay.timer); rig.synth.voiceOff(); rig.synth.setPreset(S.voice); rig.synth.setVibrato(S.vibrato, 5.6); replay = null; }
   encore.quiet();
   rig.stopSong();
@@ -312,14 +328,31 @@ async function start({ mock = null } = {}) {
   if (chart.kind !== 'free') await new Promise(r => setTimeout(r, Math.max(0, READY_MS - (performance.now() - t0))));
   if (seq !== seqNo || scene !== 'play') return;
   if (chart.kind === 'free') freeStart = performance.now();
-  else {
-    const zero = rig.startSong({ fromMs: countInFromMs(chart), audioFromMs: chart.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
-    if (chart.audio.type === 'backing') rig.countIn(countTimes(chart), zero);
-  }
+  else countIn(chart);
   engine.begin({
     chart: chart.id, title: chart.title, model: S.model, params: modelParams(), voice: S.voice, theme: theme.id,
     judge: S.judge, vibrato: S.vibrato, slider: S.slider, input: mock ? `mock:${mock}` : 'human', song: chart.song || null, userAgent: navigator.userAgent,
   });
+  running = true;
+}
+
+// Start the music so that four counts lead to the first note of `to`.
+function countIn(to) {
+  lead = to;
+  const zero = rig.startSong({ fromMs: countInFromMs(to), audioFromMs: to.playFromMs, toMs: chart.playToMs, audio: chart.audio, beatMs: chart.beatMs });
+  if (chart.audio.type === 'backing') rig.countIn(countTimes(to), zero);
+}
+// On with an interrupted piece, from a bar line a few seconds before it stopped.
+async function goOn() {
+  const to = resumeChart(chart, held.stoppedMs);
+  if (!to) { start(); return; }
+  const seq = seqNo;
+  lead = to;
+  if (chart.audio.type === 'backing') { try { await rig.load(chart.audio.url); } catch { toast('伴奏讀不到'); } }
+  if (seq !== seqNo || !held) return;
+  held = null;
+  engine.resume(to.notes[0].startMs);
+  countIn(to);
   running = true;
 }
 
@@ -369,7 +402,7 @@ function showEncore(instant) {
 }
 $('stage').addEventListener('pointerdown', () => { if (scene === 'encore' && !encore.done && performance.now() - encore.t0 > 350) encore.skip(performance.now()); });
 
-const pieceName = c => { const p = parseChallenge(c.challenge); return p ? `${p.song.title}　${p.level.label}` : c.title; };
+const pieceName = c => { const p = parseChallenge(c.challenge); return p ? `${p.song.title}　${p.length.id === 'whole' ? `${p.length.label}・` : ''}${p.level.label}` : c.title; };
 function again() { if (last.guest) pickChallenge(last.chart.challenge); start(); }
 
 // ── Sharing ───────────────────────────────────────────────────────────────
@@ -550,7 +583,7 @@ function frame(now) {
   let player = { position: snap.position, midi: snap.midi, voiced: snap.voiced, mouth: snap.mouth, cents: snap.cents, targetMidi: snap.targetMidi }, trail = [], viewMs = now - freeStart;
   if (scene === 'play') {
     if (running) trail = engine.trail;
-    if (chart.kind !== 'free') viewMs = heard ?? countInFromMs(chart);
+    if (chart.kind !== 'free') viewMs = heard ?? (held ? held.stoppedMs : countInFromMs(lead || chart));
   } else if (scene === 'replay') {
     const ms = replay ? rig.clock.soundMs(now) : null, st = replay && stateAt(replay.take.log, ms);
     player = st ? { ...st } : IDLE;
@@ -597,7 +630,7 @@ let countTimer = 0;
 function updateCount(heard) {
   const el = $('count');
   if (scene !== 'play') return;
-  const label = countLabel(chart, running || heard != null ? heard : null);
+  const label = countLabel(lead || chart, running || heard != null ? heard : null);
   if (label) { clearTimeout(countTimer); countTimer = 0; }
   if (label && el.textContent !== label) {
     const [cx, cy] = scoreCentre(); el.style.left = `${cx}px`; el.style.top = `${cy}px`;
@@ -610,6 +643,7 @@ function updateProgress() {
   if ($('hud').hidden) return;
   let p = 0;
   if (scene === 'replay' && replay) p = (rig.clock.soundMs(performance.now()) - replay.startMs) / (replay.endMs - replay.startMs);
+  else if (held) p = (held.stoppedMs - chart.notes[0].startMs) / (chart.playToMs - chart.notes[0].startMs);
   else if (running && chart.kind !== 'free' && snap.songMs != null) p = (snap.songMs - chart.notes[0].startMs) / (chart.playToMs - chart.notes[0].startMs);
   $('progress').style.transform = `scaleX(${clamp(p, 0, 1) || 0})`;
 }
@@ -861,7 +895,7 @@ function hideToast() { clearTimeout(toastTimer); if (toastEl) { toastEl.remove()
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   engine.releaseAll();
-  if (scene === 'play') { if (!maw.busy) toSongs(); } else if (scene === 'replay') endReplay(); else if (scene === 'encore') encore.skip(performance.now(), true);
+  if (scene === 'play') { if (hold()) { if (!waking()) showWake(); } else if (!maw.busy) toSongs(); } else if (scene === 'replay') endReplay(); else if (scene === 'encore') encore.skip(performance.now(), true);
 });
 window.addEventListener('blur', () => engine.releaseAll());
 
