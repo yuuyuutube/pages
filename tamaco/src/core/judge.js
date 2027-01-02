@@ -18,7 +18,7 @@ export const SCORING_METHODS = Object.freeze({
 
 function newAcc(note) {
   return {
-    note, voicedMs: 0, inTuneMs: 0, absCentsMs: 0, centsSum: 0, centsSq: 0, settledN: 0,
+    note, voicedMs: 0, inTuneMs: 0, absCentsMs: 0, centsSum: 0, centsSq: 0, settledN: 0, settledMs: 0,
     settled: [], onsetErrMs: null, onsetKind: null, arrivalMs: null, releaseErrMs: null, overrunMs: 0,
   };
 }
@@ -108,7 +108,7 @@ export class Judge {
       if (acc.arrivalMs === null && live.inTune) acc.arrivalMs = ms - n.startMs;
       // Stability ignores the first 25 % (max 120 ms) of the note: the approach.
       const settleAt = n.startMs + Math.min(120, 0.25 * (n.endMs - n.startMs));
-      if (ms >= settleAt) { acc.centsSum += cents; acc.centsSq += cents * cents; acc.settledN++; acc.settled.push(cents); }
+      if (ms >= settleAt) { acc.centsSum += cents; acc.centsSq += cents * cents; acc.settledN++; acc.settledMs += dt; acc.settled.push(cents); }
       // Legato entry: voice was already on before the note → judge arrival.
       if (acc.onsetErrMs === null && this.voiceOnMs !== null && this.voiceOnMs < n.startMs - p.onsetMs && live.inTune) {
         acc.onsetErrMs = ms - n.startMs; acc.onsetKind = 'legato';
@@ -132,7 +132,7 @@ export class Judge {
       if (acc.settledN >= 4) {
         const mean = acc.centsSum / acc.settledN;
         stability = Math.sqrt(Math.max(0, acc.centsSq / acc.settledN - mean * mean));
-        vibrato = detectVibrato(acc.settled, dur * (acc.settledN / Math.max(1, acc.settled.length)));
+        vibrato = detectVibrato(acc.settled, acc.settledMs);
       }
       const needsRelease = (() => { const next = this.chart.notes[n.index + 1]; return !next || next.startMs - n.endMs >= 60; })();
       const grade = inTune >= 0.7 ? 'clean' : coverage >= 0.5 && meanAbsCents !== null && meanAbsCents <= p.toleranceCents * 2.5 ? 'rough' : coverage > 0.1 ? 'sour' : 'miss';
@@ -181,18 +181,32 @@ function weightedMean(pairs) {
 }
 function std(xs) { const m = xs.reduce((a, b) => a + b, 0) / xs.length; return Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / xs.length); }
 
-// A vibrato is a regular oscillation of 3.5–9 Hz and 8–90 cents around a
-// steady centre. Counted from zero crossings of the detrended deviation.
+// A vibrato is a deliberate, regular wave: at least two full cycles in a row,
+// 3.5–9 Hz, up to 90 cents either side, each swing much like the one before.
+// Sliding into a note and then correcting it also turns back and forth, but
+// unevenly and only once or twice, so it does not count.
+const TURN_CENTS = 10, MIN_SWINGS = 4;
 export function detectVibrato(cents, durationMs) {
-  if (cents.length < 12 || durationMs < 400) return null;
-  const k = Math.max(3, Math.round(cents.length / 6));
-  const trend = cents.map((_, i) => { let s = 0, c = 0; for (let j = Math.max(0, i - k); j <= Math.min(cents.length - 1, i + k); j++) { s += cents[j]; c++; } return s / c; });
-  const d = cents.map((c, i) => c - trend[i]);
-  let crossings = 0;
-  for (let i = 1; i < d.length; i++) if ((d[i - 1] < 0) !== (d[i] < 0)) crossings++;
-  const rateHz = crossings / 2 / (durationMs / 1000);
-  const depth = std(d) * Math.SQRT2;
-  return rateHz >= 3.5 && rateHz <= 9 && depth >= 8 && depth <= 90 ? { rateHz, depthCents: depth } : null;
+  if (cents.length < 12 || durationMs < 300) return null;
+  const dt = durationMs / cents.length, turns = [];
+  let top = 0, low = 0, dir = 0; // indexes of the highest and lowest point since the last turn
+  for (let i = 1; i < cents.length; i++) {
+    if (cents[i] > cents[top]) top = i;
+    if (cents[i] < cents[low]) low = i;
+    if (dir >= 0 && cents[top] - cents[i] >= TURN_CENTS) { if (top) turns.push(top); dir = -1; low = i; }
+    else if (dir <= 0 && cents[i] - cents[low] >= TURN_CENTS) { if (low) turns.push(low); dir = 1; top = i; }
+  }
+  const alike = (a, b, least) => Math.min(a, b) >= least * Math.max(a, b);
+  let run = [], best = [];
+  for (let k = 1; k < turns.length; k++) {
+    const s = { ms: (turns[k] - turns[k - 1]) * dt, size: Math.abs(cents[turns[k]] - cents[turns[k - 1]]) }, last = run[run.length - 1];
+    if (s.ms < 1000 / 18 - dt || s.ms > 1000 / 7 + dt || s.size > 180) { run = []; continue; }
+    run = last && alike(s.ms, last.ms, 0.5) && alike(s.size, last.size, 0.5) ? [...run, s] : [s];
+    if (run.length > best.length) best = run;
+  }
+  if (best.length < MIN_SWINGS) return null;
+  const sum = k => best.reduce((a, s) => a + s[k], 0);
+  return { rateHz: best.length * 500 / sum('ms'), depthCents: sum('size') / best.length / 2 };
 }
 
 export function scoreAll(results, summary, profile, length = 1) {

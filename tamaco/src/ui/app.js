@@ -20,6 +20,7 @@ import { Lesson, lessonChart } from '../core/lesson.js';
 import { programme, slips, withSlip, humAt, CAROLS } from '../core/hum.js';
 import { verdictOf, verdictFrom, highlightOf } from '../core/verdict.js';
 import { Records } from '../core/records.js';
+import { Career } from '../core/career.js';
 import { Takes } from '../core/takes.js';
 import { SliderSimulator, SLIDER_PRESETS } from '../core/slider-sim.js';
 import { AudioRig } from '../audio/rig.js';
@@ -121,12 +122,12 @@ const rig = new AudioRig(), bus = new InputBus(), body = new CharacterBody();
 const engine = new PerformanceEngine({ timeOf: perf => timeOf(perf) });
 const sim = new SliderSimulator(), maw = new Maw($('maw')), coach = new Coach($('coach'));
 let storage = null; try { storage = window.localStorage; } catch { /* blocked: records last for this visit */ }
-const records = new Records(storage), takes = new Takes();
+const records = new Records(storage), career = new Career(storage, records.map), takes = new Takes();
 if (!URLOPT.lesson && records.any) S.taught = true; // has played before the lesson existed
 let theme = THEMES.find(t => t.id === S.theme) || THEMES[0];
 let scene = 'title', chart = buildChart('free'), freeStart = performance.now();
 let lesson = null; // { core, after, at }: the first lesson, while it is on
-let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, saved, link }; guest and watched for a shared one
+let last = null; // the take on stage: { log, chart, result, verdict, clip, tonic, isNew, rank, saved, link }; guest and watched for a shared one
 let guest = null; // the shared take this visit opened with, until the player starts playing
 let held = null; // an interrupted whole piece: { stoppedMs }, until the player goes on
 let lead = null; // what the count-in leads to: the chart, or the bar an interrupted piece goes on from
@@ -398,9 +399,10 @@ async function goOn() {
 function finish() {
   const wasDemo = !!demo, played = chart, out = halt();
   if (wasDemo || !out || !out.log.frames.t.length) { toSongs(); return; }
-  const verdict = verdictOf(out.result, out.log, played);
+  const verdict = verdictOf(out.result, out.log, played, career.recent);
   const isNew = out.result ? records.submit(played.challenge, verdict) : false;
-  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic, isNew, saved: false };
+  const rank = out.result ? career.add(verdict) : null; // free play has no flowers
+  last = { log: out.log, chart: played, result: out.result, verdict, clip: highlightOf(out.log, out.result ? verdict.flowers : 1), tonic: keyAt(played, played.playToMs).tonic, isNew, rank, saved: false };
   showEncore(false);
 }
 function leavePlay() { if (scene === 'play' && chart.kind === 'free' && running) finish(); else toSongs(); }
@@ -433,13 +435,16 @@ function showEncore(instant) {
       h('p', { class: 'piece' }, pieceName(c)),
       h('h2', {}, v.award),
       h('p', { class: 'remark' }, v.remark),
-      v.points == null ? null : h('div', { class: 'tally' }, h('span', { html: blooms(0) }), h('b', {}, String(v.points)), last.isNew ? h('em', {}, '新紀錄') : null)),
+      v.points == null ? null : h('div', { class: 'tally' }, h('span', { html: blooms(0) }), h('b', {}, String(v.points)), last.isNew ? h('em', {}, '新紀錄') : null),
+      last.rank ? rankLine(last.rank) : null),
     h('div', { class: 'acts' }, acts));
   if (last.saved) box.querySelector('[data-act="save"]').disabled = true;
   encore.start(last, performance.now(), { instant: instant || reduced.matches });
 }
 $('stage').addEventListener('pointerdown', () => { if (scene === 'encore' && !encore.done && performance.now() - encore.t0 > 350) encore.skip(performance.now()); });
 
+// The career rank under the result; a take that raised it says so.
+const rankLine = r => h('p', { class: `rank${r.up ? ' up' : ''}` }, r.up ? '晉升　' : null, h('b', {}, r.name), r.up || !r.next ? null : `　再 ${r.toNext} 朵花升${r.next}`);
 const pieceName = c => { const p = parseChallenge(c.challenge); return p ? `${p.song.title}　${p.length.id === 'whole' ? `${p.length.label}・` : ''}${p.level.label}` : c.title; };
 function again() { if (last.guest) pickChallenge(last.chart.challenge); start(); }
 
